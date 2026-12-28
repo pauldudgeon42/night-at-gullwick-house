@@ -39,12 +39,22 @@
     pin: () => { burst(.05, 900, 3, 'bandpass', 3); seq([69, 76], .07, .12); },
     nope: () => seq([52, 49], .12, .12, 'triangle', .3),
     unlock: () => { burst(.06, 1800, 3, 'bandpass', 4); setTimeout(() => seq([72, 76, 79, 84], .08), 120); },
+    ratchet: () => { burst(.018, 3400, 2.2, 'bandpass', 6); burst(.03, 900, 1.2, 'bandpass', 4); },
+    rattle: () => [0, 70, 130, 210].forEach((d, i) => setTimeout(() => burst(.04, 1500 - i * 180, 2.4 - i * .4, 'bandpass', 5), d)),
+    latch: () => { burst(.05, 2400, 2.6, 'bandpass', 5); setTimeout(() => burst(.07, 700, 3.2, 'bandpass', 3), 190); },
+    drawer: () => { burst(.85, 340, 2.6, 'lowpass'); burst(.7, 1300, .5, 'bandpass', 2); setTimeout(() => burst(.12, 150, 4, 'lowpass'), 780); },
+    rotary: () => { burst(.03, 1500, 2.6, 'bandpass', 5); setTimeout(() => burst(.04, 620, 3, 'bandpass', 4), 130); },
+    spark: () => { burst(.05, 5200, .9, 'bandpass', 2); setTimeout(() => burst(.04, 6400, .6, 'bandpass', 2), 60); },
+    lever: () => { burst(.05, 420, 3.6, 'lowpass'); setTimeout(() => burst(.06, 1900, 1.8, 'bandpass', 4), 60); },
+    hum: () => { if (!ctx || !on.sound) return; const t = ctx.currentTime; [[60, .10], [120, .07], [180, .03]].forEach(([f, v]) => tone(f, t, 2.6, v, 'sawtooth')); [0, 110, 260, 430].forEach(d => setTimeout(() => burst(.04, 5600, .8, 'bandpass', 2), d)); },
+    hatch: () => { burst(.55, 900, 1.3, 'bandpass', 2); setTimeout(() => burst(.09, 260, 4, 'lowpass'), 560); },
     click: () => burst(.03, 2200, 2, 'bandpass', 5),
     win: () => seq([69, 73, 76, 81, 85, 88], .13, .16, 'sine', 1.4),
     lose: () => seq([64, 60, 57, 52], .24, .16, 'triangle', 1.2),
     bark: () => { if (!ctx || !on.sound) return; [0, .22].forEach(d => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d; o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(240, t + .12); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); o.connect(g); g.connect(master); o.start(t); o.stop(t + .16); }); },
     thunder: () => { burst(2.6, 110, 5, 'lowpass'); setTimeout(() => burst(1.6, 80, 4, 'lowpass'), 500); },
-    key: i => { if (ctx && on.sound) { const n = [60, 62, 64, 65, 67, 69, 71, 72][i], t = ctx.currentTime; tone(hz(n), t, 1.3, .22, 'triangle'); tone(hz(n + 12), t, .6, .06); } },
+    note: n => { if (!ctx || !on.sound) return; const t = ctx.currentTime, k = Math.pow(2, (60 - n) / 24); tone(hz(n), t, 1.5 * k, .22, 'triangle'); tone(hz(n + 12), t, .7 * k, .07); tone(hz(n + 19), t, .35 * k, .025); burst(.02, 900, 1.1, 'bandpass', 3); },
+    lift: () => burst(.07, 3200, .8, 'bandpass', 1),
   };
   window.Sound = { start, on, set(k, v) { on[k] = v; if (!ctx) return; if (k === 'music') musicBus.gain.setTargetAtTime(v ? .5 : 0, ctx.currentTime, .2); else rainBus.gain.setTargetAtTime(v ? .16 : 0, ctx.currentTime, .2); }, play: (k, a) => { try { if (ctx) fx[k](a); } catch (err) { /* sound is never worth stopping the game for */ } } };
 })();

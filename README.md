@@ -34,6 +34,7 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `js/scenes.js` | Puts a room together from its light layers and tonight's variations |
 | `js/lights.js` | Flickering candles, faulty lamps, the fire, rain, lightning, dust and drips |
 | `js/rooms.js` | Which room pictures exist. Written by `art-src/rooms/finals.py`. |
+| `js/closeup.js` | The close-up view the puzzles are built on. It stops everything a puzzle started as soon as you step away. |
 | `js/puzzles.js` | The drawer lock, torn letter, cipher wheel, piano and fuse box |
 | `js/audio.js` | Rain, thunder, music box and effects, all made in code |
 | `js/game.js` | Screens, clock, notebook, accusations, saving |
@@ -48,6 +49,7 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `node tests/case-test.js 500` | 500 random weeks: every case has exactly one answer, can be solved, and no true clue ever rules that answer out |
 | `node tests/play-test.js` | Plays the game in a browser: a won week, a lost one, every puzzle, every twist and small screens |
 | `node tests/notebook-test.js` | The notebook: reading is free, connections are kept and explained, your own marks stay apart from the evidence, older saves still open, and nothing is given away |
+| `node tests/puzzle-test.js` | The puzzles: every moving part answers to the real puzzle, progress is kept when you step away, nothing is given twice, and they work by mouse, touch and keyboard |
 | `node tests/picture-test.js` | Every clue has its own picture and none are missing |
 | `node tests/lights-test.js` | Every room picture exists. Lamps flicker, always come back, never flash more than three times a second, and stay still when the Mac asks for reduced motion. |
 | `node tests/spell-test.js` | Spelling of every line, against a British dictionary (needs `hunspell` with `en_GB`) |

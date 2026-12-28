@@ -73,7 +73,7 @@
     book.runs++; store.set(BOOK, book); startNight(1);
   }
   function startNight(n) {
-    Object.assign(S, { night: n, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, phase: 'intro' });
+    Object.assign(S, { night: n, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, prog: {}, wrong: [], late: false, spent: {}, phase: 'intro' });
     C = Case.make(S.seed, n); pick = {}; nb = nbNew(); mend();
     if (S.facts.includes(`next:${n}`)) S.known.push('tip:next');
     if (S.night > 1 && !C.last) for (const s of S.told) if (C.cast.includes(s)) S.known.push(`worry:${s}`);   // you remember what they told you
@@ -106,6 +106,7 @@
   }
   function render() {
     const play = S && S.phase !== undefined; document.body.classList.toggle('playing', !!play); $('hud').hidden = !play; if (!play) return;
+    for (const q of Object.values(D.SPOTS[S.room])) if (q.puzzle && C.puzzles[q.puzzle] && !S.solved[q.puzzle]) Puzzles.preload(q.puzzle);
     scene(S.room); guest(); spots(); hud(); $('torch').hidden = !C.twists.includes('blackout');
   }
   function guest() {
@@ -193,8 +194,8 @@
 
   /* ---------- sheets: everything that covers the scene ---------- */
   let back = null;
-  function openSheet(name, html, cls = '') { if (!sheet) back = document.activeElement; const still = sheet === name; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; b.focus({ preventScroll: true }); }
-  function closeSheet() { sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+  function openSheet(name, html, cls = '') { Closeup.end(); if (!sheet) back = document.activeElement; const still = sheet === name; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; b.focus({ preventScroll: true }); }
+  function closeSheet() { Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
   const shut = '<button class="x" data-a="close" aria-label="Close">×</button>';
 
   function title() {
@@ -261,7 +262,7 @@
 
   /* Older saved games don't say when a clue was found or why a name was crossed off. Work out what can be worked out, and leave the rest blank. */
   function mend() {
-    for (const k of ['when', 'proof', 'tried', 'tale', 'noted']) S[k] = S[k] || {};
+    for (const k of ['when', 'proof', 'tried', 'tale', 'noted', 'prog']) S[k] = S[k] || {};
     const set = (v, m, how) => { if (!S.proof[v] && S.marks[v] === m) S.proof[v] = { m, ...how }; }, hits = {};
     for (const [id, p] of Object.entries(S.pins)) {
       const r = Case.relate(C, p.a, p.b); if (!r) continue; r.cross.forEach(c => set(c.join('.'), 'x', { by: 'link', id })); [].concat(r.lie || []).forEach(s => set(`who.${s}`, '?', { by: 'link', id }));
@@ -460,12 +461,14 @@
 
   /* ---------- puzzles ---------- */
   function puzzle(kind) {
-    const [h, t] = Puzzles.TITLES[kind], k = clue(C.puzzles[kind]);
-    openSheet('puzzle', `<div class="paper puz p-${kind}">${shut}<h2>${h}</h2><p>${t}</p><div id="puz"></div><div class="row">${gear('picks') && !S.spent.picks ? '<button class="btn" data-a="pick">Use the lock picks</button>' : ''}<button class="link" data-a="force" data-v="${kind}">Give up and force it ${mins('force')}</button></div></div>`, 'dim');
-    puzzle.kind = kind;
-    Puzzles.open[kind]($('puz'), C, has, () => solved(kind), ({ size: D.SIZE, metal: D.METAL, tone: D.TONE, grudge: D.GRUDGE }[k.type]?.[k.value] || { lines: ['', ''] }).lines);
+    const h = Puzzles.TITLES[kind], k = clue(C.puzzles[kind]), lines = ({ size: D.SIZE, metal: D.METAL, tone: D.TONE, grudge: D.GRUDGE }[k.type]?.[k.value] || { lines: ['', ''] }).lines;
+    const picks = gear('picks') && !S.spent.picks, o = { keep: v => { if (v) S.prog[kind] = v; else delete S.prog[kind]; save(); }, done: paid => { if (paid) paid(); solved(kind); } };
+    const id = Object.keys(D.SPOTS[S.room]).find(i => D.SPOTS[S.room][i].puzzle === kind), q = id && D.SPOTS[S.room][id].box, st = $('stage').getBoundingClientRect(), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
+    openSheet('close', `<div class="cu-box" role="dialog" aria-label="${h}"><div id="puz"></div><nav class="cu-tags">${tag('close', 'Step back')}${kind === 'wires' ? '' : tag('again', 'Start again')}${picks ? tag('pick', 'Use the lock picks') : ''}${tag('force', `Force it ${mins('force')}`, kind)}</nav></div>`);
+    const me = Closeup.begin(o); if (q) { const px = (q[0] + q[2] / 2) / 16, py = (q[1] + q[3] / 2) / 9; me.from = { px, py, x: st.left + st.width * px / 100, y: st.top + st.height * py / 100 }; }
+    Puzzles.open[kind]($('puz'), C, has, me, lines, S.prog[kind]);
   }
-  function solved(kind) { if (S.solved[kind]) return; S.solved[kind] = 1; S.done[`${Case.roomOf(kind)}.${kind}`] = 1; spend('look'); closeSheet(); Sound.play('unlock'); const id = C.puzzles[kind]; learn(id); save(); spots(); scene(S.room); showClue(clue(id), true); }
+  function solved(kind) { if (S.solved[kind]) return; S.solved[kind] = 1; delete S.prog[kind]; S.done[`${Case.roomOf(kind)}.${kind}`] = 1; spend('look'); closeSheet(); Sound.play('unlock'); const id = C.puzzles[kind]; learn(id); save(); spots(); scene(S.room); showClue(clue(id), true); }
 
   /* ---------- accusing ---------- */
   function accuse() {
@@ -553,7 +556,7 @@
     suspect: v => { nb.who = v; nb.tab === 'suspects' && !nb.note ? (Sound.play('paper'), notebook({ to: '.pg.r', narrow: 1 })) : turnTo('suspects', { who: v }); }, why: v => { nb.note = { cell: v }; Sound.play('paper'); notebook(); }, set: setMark, sort: v => { nb.sort = v; notebook(); }, tray: v => { nb.tray = v; notebook(); },
     think: () => S.late ? toast('No time left to think!') : think(), mark: cycle,
     accuse: () => { hush(); Sound.play('paper'); accuse(); }, choose: v => { const [c, i] = v.split('.'); pick[c] = i; Sound.play('click'); accuse(); }, point, lastlook: () => { hush(); notebook(); },
-    pick: () => { S.spent.picks = 1; solved(puzzle.kind); }, force: v => { spend('force'); solved(v); },
+    pick: () => Closeup.give(() => { S.spent.picks = 1; }), force: () => Closeup.give(() => spend('force')), again: () => Closeup.again(),
     close: () => { if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); } else title(); },
     begin, take, seal, after: () => S.phase === 'choice' ? choice() : gadgets(), fate: decide, deal, next: () => S.phase === 'dealt' && startNight(S.night + 1), endtitle: () => { store.del(SAVE); S = null; title(); },
     new: v => { Sound.start(); newRun(v); }, resume, title: () => { save(); title(); }, how, casebook, seed: () => seedSheet(), prefs: prefSheet, menu: () => { hush(); prefSheet(); },

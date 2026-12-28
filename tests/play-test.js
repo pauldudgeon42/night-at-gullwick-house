@@ -16,15 +16,13 @@ async function solvePuzzle(pg, kind) {
   if (kind === 'piano') { const t = await find(pg, () => Game.C.tune); await pg.click('[data-k="3"]'); for (const k of t) await pg.click(`[data-k="${k}"]`); }
   if (kind === 'cipher') { const c = await find(pg, () => Game.C.cipher); for (let i = 0; i < 2; i++) { await pg.click(`[data-l="${i}"]`); for (let k = 0; k < c[i]; k++) await pg.click('[data-t="1"]'); } }
   if (kind === 'letter') for (let g = 0; g < 12; g++) {
-    const o = await pg.$$eval('.bit span', a => a.map(e => -parseInt(e.style.left) / 100 + -parseInt(e.style.top) / 100 * 3)); const i = o.findIndex((v, k) => v !== k); if (i < 0) break;
+    const o = await pg.$$eval('.bit', a => a.sort((x, y) => x.dataset.i - y.dataset.i).map(e => +e.dataset.p)), i = o.findIndex((v, k) => v !== k); if (i < 0) break;
     await pg.click(`.bit[data-i="${i}"]`); await pg.click(`.bit[data-i="${o.indexOf(i)}"]`);
   }
   if (kind === 'wires') {   // work the route out from the drawn tiles, then click each tile round
     const plan = await pg.evaluate(() => {
-      const W = 5, H = 4, tiles = [...document.querySelectorAll('.tile')], P = { 'M50 0V100': [0, 2], 'M50 0V50H100': [0, 1], 'M50 0V100M50 50H100': [0, 1, 2] }, dx = [0, 1, 0, -1], dy = [-1, 0, 1, 0];
-      const t = tiles.map(b => P[b.querySelector('.w').getAttribute('d')]), r = tiles.map(b => Math.round(parseFloat(/rotate\(([-\d.]+)/.exec(b.firstElementChild.style.transform)[1]) / 90));
-      const row = q => +document.querySelectorAll('.term')[q].style.gridRow.split(' ')[0] - 1, a = row(0), z = row(1);
-      const go = (x, y, from, seen) => { const i = y * W + x; for (let k = 0; k < 4; k++) { const ports = t[i].map(d => (d + r[i] + k) % 4); if (!ports.includes(from)) continue; for (const d of ports) { if (d === from) continue; if (x === W - 1 && y === z && d === 1) return [[i, k]]; const X = x + dx[d], Y = y + dy[d]; if (X < 0 || X >= W || Y < 0 || Y >= H || seen.has(Y * W + X)) continue; const rest = go(X, Y, (d + 2) % 4, new Set([...seen, Y * W + X])); if (rest) return [[i, k], ...rest]; } } return null; };
+      const W = 5, H = 4, dx = [0, 1, 0, -1], dy = [-1, 0, 1, 0], t = [...document.querySelectorAll('.tile')].map(b => b.dataset.ports.split(',').map(Number)), row = side => +document.querySelector(`.link[data-side="${side}"]`).dataset.row, a = row(-1), z = row(1);
+      const go = (x, y, from, seen) => { const i = y * W + x; for (let k = 0; k < 4; k++) { const ports = t[i].map(d => (d + k) % 4); if (!ports.includes(from)) continue; for (const d of ports) { if (d === from) continue; if (x === W - 1 && y === z && d === 1) return [[i, k]]; const X = x + dx[d], Y = y + dy[d]; if (X < 0 || X >= W || Y < 0 || Y >= H || seen.has(Y * W + X)) continue; const rest = go(X, Y, (d + 2) % 4, new Set([...seen, Y * W + X])); if (rest) return [[i, k], ...rest]; } } return null; };
       return go(0, a, 3, new Set([a * W]));
     });
     assert(plan, 'wires can be solved'); for (const [i, k] of plan) for (let n = 0; n < k; n++) if (await pg.locator(`.tile[data-i="${i}"]`).count()) await pg.click(`.tile[data-i="${i}"]`);
@@ -77,7 +75,7 @@ const parts = {
     const pg = await open(b); await start(pg, 'PUZZLES'); await tap(pg, 'begin'); let n = 0;
     for (const [kind, room] of [['code', 'study'], ['letter', 'library'], ['cipher', 'attic'], ['piano', 'gallery'], ['wires', 'boathouse']]) for (let k = 0; k < 3; k++) {
       const seed = await pg.evaluate(([kind, k]) => { for (let i = k * 50; ; i++) { const c = Case.make('P' + i + 'P', 4); if (c.puzzles[kind] && !c.locked && !c.twists.includes('blackout')) return 'P' + i + 'P'; } }, [kind, k]);
-      await pg.evaluate(([seed, room]) => { const S = Object.assign({}, Game.S, { seed, room, night: 4, phase: 'play', solved: {}, done: {}, used: 10, marks: {}, pins: {}, facts: [], met: [], told: [], pacts: [], known: Object.keys(Case.make(seed, 4).clue).filter(x => x.startsWith('item')) }); localStorage.setItem('gullwick.run4', JSON.stringify(S)); }, [seed, room]);
+      await pg.evaluate(([seed, room]) => { const S = Object.assign({}, Game.S, { seed, room, night: 4, phase: 'play', solved: {}, done: {}, used: 10, marks: {}, prog: {}, pins: {}, facts: [], met: [], told: [], pacts: [], known: Object.keys(Case.make(seed, 4).clue).filter(x => x.startsWith('item')) }); localStorage.setItem('gullwick.run4', JSON.stringify(S)); }, [seed, room]);
       await pg.reload(); await tap(pg, 'resume'); const id = await pg.evaluate(([k, r]) => Object.keys(D.SPOTS[r]).find(i => D.SPOTS[r][i].puzzle === k), [kind, room]);
       await pg.locator(`#spots [data-v="${id}"]`).dispatchEvent('click'); if (!k) await shot(pg, 'puzzle-' + kind); await solvePuzzle(pg, kind); assert((await pg.textContent('#say')).includes('Added to your notebook')); n++;
     }
