@@ -47,7 +47,9 @@ body.playing #play { overflow: clip; } body:not(.playing) #play { justify-conten
 #guest .tag { bottom: auto; top: -30px; }
 button:hover > .tag, button:focus-visible > .tag { opacity: 1; transform: translate(-50%, 0); }
 #spots button { border-radius: 14px; }
-#spots button:hover, #spots button:focus-visible { background: radial-gradient(closest-side, rgba(255, 224, 160, .32), rgba(255, 224, 160, .12) 65%, transparent); z-index: 2; }
+#spots button:hover, #spots button:focus-visible { background: radial-gradient(closest-side, rgba(255, 224, 160, .32), rgba(255, 224, 160, .12) 65%, transparent); }   /* never raised: a big thing under the pointer would cover the small one lying on it */
+#spots .tag { z-index: 4; pointer-events: none; } #spots.show i { z-index: 3; } #spots.show i::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; }   /* a dot that can be seen can be pressed, whatever stands in front */
+@media (hover: none) { #spots.show i::before { inset: -9px; } }
 #spots i { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff3cf 0 8%, #e0b768 26%, #8b6b39 78%, #55401f); box-shadow: 0 3px 5px rgba(0, 0, 0, .7), 0 0 12px rgba(255, 214, 140, .5); opacity: 0; transition: opacity .2s; }
 #spots.show i { opacity: 1; } #spots.show .seen i { background: radial-gradient(circle at 34% 28%, #a9bcc2, #698c9c 40%, #28535c); box-shadow: none; opacity: .7; }
 

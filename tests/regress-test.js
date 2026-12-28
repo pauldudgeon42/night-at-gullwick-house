@@ -29,6 +29,18 @@ const parts = {
     const rest = ['game', 'house', 'talk', 'cast'].map(f => fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8')).join('\n'), names = new Set([...rest.matchAll(/class="([^"]*)"/g)].flatMap(m => m[1].match(/[a-z][\w-]*/g) || [])), both = [...inside].filter(c => names.has(c) && new RegExp(`(^|[}\\n,] ?)\\.${c} ?[{,]`).test(css) && !/^cu-|^btn$|^sr$/.test(c)); assert.deepStrictEqual(both, [], 'one style name for two things');
     return 'the question, the title links and the photographs, on three screens';
   },
+  /* A small thing lying on a big one, reached the way a hand moves: across the big one first. And every dot presses the thing it marks. */
+  async reach(b) {
+    const c = find(c => !c.locked && !c.twists.includes('blackout')); let pg = await open(b, { seed: c.seed, room: 'kitchen', mode: 'calm' }), n = 0;
+    for (const r of Object.keys(D.ROOMS)) {
+      if (r !== await pg.evaluate(() => Game.S.room)) { await pg.click('#hud [data-a=map]'); await pg.click(`.cell[data-v=${r}]`); await pg.waitForSelector('#stage:not(.turning)'); } await pg.evaluate(() => { document.getElementById('say').hidden = true; document.querySelectorAll('.pass').forEach(e => e.remove()); });
+      const B = await pg.$$eval('#spots button', a => a.map(e => { const r = e.getBoundingClientRect(); return { v: e.dataset.v, a: e.dataset.a, x: r.x, y: r.y, w: r.width, h: r.height }; }));
+      for (const s of B) for (const o of B) if (o !== s && s.a === 'look' && s.w * s.h < o.w * o.h && s.x > o.x && s.y > o.y && s.x + s.w < o.x + o.w && s.y + s.h < o.y + o.h) { const x = s.x + s.w / 2, y = s.y + s.h / 2; for (const [fx, fy] of [[o.x + 3, y], [x, o.y + o.h - 3], [x, o.y + 3]]) { await pg.mouse.move(fx, fy); await pg.mouse.move(x, y, { steps: 6 }); assert.strictEqual(await pg.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('button').dataset.v, [x, y]), s.v, `${r}: ${o.v} gets in front of ${s.v}`); n++; } }
+    }
+    assert(n > 2); await shut(pg); let dots = 0;
+    for (const size of [{}, PHONE, SIDE]) { pg = await open(b, { seed: c.seed, mode: 'calm' }, size); if (size === undefined || !size.mob) await pg.click('#hud [data-a=spots]'); for (const r of Object.keys(D.ROOMS)) { await pg.evaluate(r => { if (r !== Game.S.room) { document.querySelector('[data-a=map]').click(); document.querySelector(`.cell[data-v=${r}]`).click(); } }, r); await pg.waitForSelector('#stage:not(.turning)'); const bad = await pg.evaluate(() => { document.getElementById('say').hidden = true; document.querySelectorAll('.pass').forEach(e => e.remove()); return [...document.querySelectorAll('#spots.show [data-a=look] i')].map(i => { const r = i.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), b = i.parentElement; return t && t.closest('button') === b ? 0 : `${b.dataset.v}'s dot presses ${t && t.closest('button') ? t.closest('button').dataset.v : 'nothing'}`; }); }); dots += bad.length; assert.deepStrictEqual(bad.filter(Boolean), [], r); } await shut(pg); }
+    return `${n} ways to a small thing on a big one, and ${dots} dots on three screens`;
+  },
 };
 (async () => {
   const b = await chromium.launch(), want = process.argv.slice(2), run = Object.entries(parts).filter(([k]) => !want.length || want.includes(k)); let bad = 0;
