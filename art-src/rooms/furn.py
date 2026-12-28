@@ -62,7 +62,7 @@ def piano(x, y, rot=0, circuit='candle'):
         # lid, raised
         a = math.radians(38); hx = -W / 2; lid = [(p[0] - hx, p[1]) for p in out if p[1] > .3 or True]; lid = [(p, max(q, .34)) for p, q in lid]; m = np.array([[hx + p * math.cos(a), q, 1.01 + p * math.sin(a)] for p, q in lid]); nr = np.array([-math.sin(a), 0, math.cos(a)]) * .022; k2 = len(m); mesh(np.concatenate([m, m + nr]), [list(range(k2))[::-1], [i + k2 for i in range(k2)]] + [[i, (i + 1) % k2, (i + 1) % k2 + k2, i + k2] for i in range(k2)], bl, bevel=.004)
         rod([(W / 2 - .10, .75, 1.0), (hx + (W - .28) * math.cos(a), .72, 1.0 + (W - .28) * math.sin(a))], .012, bl, 8)
-        box(0, .34, 1.0, .62, .03, .30, bl, .008, 0, 14); pane(-.13, .305, 1.03, .23, .28, paper(sheetmusic(), .8), 0, 14); pane(.11, .305, 1.03, .23, .28, paper(sheetmusic(1), .8), 0, 14)
+        box(0, .34, 1.0, .62, .03, .30, bl, .008, 0, 14)      # an empty music desk: the page has to be found
         for q in ((-W / 2 + .14, .22), (W / 2 - .14, .22), (-W / 2 + .3, 1.45)): turn(q[0], q[1], 0, [(0, 0), (.03, 0), (.032, .05), (.045, .06), (.04, .1), (.055, .3), (.075, .6), (.08, .69), (0, .69)], bl, 16); turn(q[0], q[1], 0, [(0, 0), (.034, 0), (.034, .05), (0, .05)], b, 14)
         for s in (-.07, .07): rod([(s, .42, .7), (s * 1.5, .42, .12)], .014, bl, 8)
         box(0, .42, .1, .26, .06, .05, bl, .01)
@@ -89,14 +89,8 @@ def case(x, y, mark='', full=None):
     w = wood((.10, .042, .018), 'z', .28); d = wood((.05, .022, .012), 'x', .28); b = brass(.2); W, D = 1.2, .66
     box(x, y, 0, W + .16, D + .14, .10, d, .012); box(x, y, .1, W + .08, D + .06, .06, w, .012); box(x, y, .16, W, D, .62, w, .01); box(x, y, .78, W + .12, D + .1, .07, d, .016); box(x, y, .85, W + .04, D + .04, .03, b, .006)
     for s in (-1, 1): hollow(rect(x + s * .3, .24, .46, .46), rect(x + s * .3, .29, .36, .36), y - D / 2 - .012, .025, d, .006)
-    box(x, y - D / 2 - .02, .40, .30, .02, .13, b, .004); pane(x, y - D / 2 - .032, .405, .28, .12, paper(T.label('plaque', 'The Gullwick Treasures', (182, 134, 58), (40, 24, 10), 'Please do not touch'), .4, metal=.5))
-    # cushion with a dent where the treasure sat
-    n = 25; g = []
-    for i in range(n):
-        for j in range(n): u, v = i / (n - 1) * 2 - 1, j / (n - 1) * 2 - 1; h = .11 * (1 - abs(u) ** 4) ** .5 * (1 - abs(v) ** 4) ** .5 - .062 * math.exp(-((u * 2.6) ** 2 + (v * 1.9) ** 2)); g.append([x + u * .33, y + v * .22, .885 + h])
-    mesh(g, [[i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1] for i in range(n - 1) for j in range(n - 1)], cloth((.36, .02, .035), 'velvet'), sub=1)
-    for sx in (-1, 1):
-        for sy in (-1, 1): rod([(x + sx * .32, y + sy * .21, .90), (x + sx * .37, y + sy * .235, .885), (x + sx * .385, y + sy * .24, .882)], [.013, .02], b, 8)
+    [ball(x + s * .13, y - D / 2 - .006, .465, .008, paint((.012, .008, .006), .9), n=8) for s in (-1, 1)]      # two screw holes where the nameplate was
+    # nothing on the shelf: the cushion went with the treasure, and it turns up somewhere else
     z0, z1 = .88, 1.68; X, Y_ = W / 2 - .02, D / 2 - .02; t = .034
     for sx in (-1, 1):
         box(x + sx * X, y + Y_, z0, t, t, z1 - z0, b, .005)

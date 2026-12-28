@@ -129,10 +129,9 @@ def _(v):
     for o in parts:
         me = o.data; q = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', q); q = q.reshape(-1, 3); uv = np.array(uvm(q)); L = me.uv_layers.new(name='UV'); ix = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', ix); L.data.foreach_set('uv', uv[ix].astype(np.float32).ravel())
     tr = flat((.62, .58, .48)); [rod(spline([(x, -.08, .165), (x * 1.05, -.20, .172), (x * .9, -.32, .145)], 12), .006, tr, 6) for x in (-.09, 0, .09)]; rod([(.203 * math.cos(t), -.545, .07 + .06 * math.sin(t)) for t in np.linspace(0, 6.3, 40)], .012, m, 8)
-    w = material('drip', (.60, .82, .88), .03, spec=1, emit=.12); bk = paint((.012, .010, .010), .06, .9)
+    w = material('drip', (.60, .82, .88), .03, spec=1, emit=.12)
     if v == 'damp':
         mesh([(-.03 + .54 * math.cos(t) * (1 + .10 * math.sin(3 * t)), -.14 + .50 * math.sin(t) * (1 + .08 * math.sin(4 * t)), .004) for t in np.linspace(0, 2 * math.pi, 60, endpoint=False)], [list(range(60))], material('pool', (.03, .09, .11), .04, spec=1)); [turn(x, y, z, [(0, 0), (.022, .004), (.018, .022), (0, .030)], w, 14, sharp=180) for x, y, z in ((.13, .30, .15), (-.09, .28, .16), (.0, -.10, .185), (.10, -.22, .16), (.42, -.30, .0), (-.38, -.40, 0), (.45, .18, 0))]
-    if v == 'oily': [mesh([(x + k * math.cos(t) * (1 + .12 * math.sin(3 * t + x * 9)), y + k * .8 * math.sin(t), .004) for t in np.linspace(0, 2 * math.pi, 30, endpoint=False)], [list(range(30))], bk) for x, y, k in ((.10, .54, .10), (-.13, .50, .06), (.34, .50, .05), (-.48, .22, .05))]
     if v == 'dusty': r = np.random.RandomState(5); [ball(r.uniform(-.5, .5), r.uniform(.1, .62), .008, r.uniform(.006, .016), flat((.36, .31, .24)), n=6) for _ in range(46)]
 @many('level', ['up', 'ground', 'out'], 44, -30)
 def _(v):

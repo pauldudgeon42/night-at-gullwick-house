@@ -54,6 +54,8 @@ def wetglass(name='wetglass', w=900, h=1300, seed=8):
     p = T.path(name); Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(p); return p
 def misted():
     m = clean(material('misted', (.60, .74, .76), .35, spec=.6)); n, l, p = kit._nodes(m); i = n.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(wetglass(), check_existing=True); i.image.colorspace_settings.name = 'Non-Color'; q = n.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; q.inputs[1].default_value = .34; l.new(i.outputs['Color'], q.inputs[0]); l.new(q.outputs[0], p.inputs['Alpha']); return m
+def soft(o): o.data.spread = SPREAD[0]; o.visible_camera = False      # hung close to the ironwork: a full spread would end in a hard line across it
+SPREAD = [1.7]
 def conservatory(v):
     world((.05, .10, .12), .56); b = brass(.36); st = v['state']; ir = worn('verdigris2', (.21, .33, .28), .55, .5, (.11, .062, .030)); br = plaster((.17, .165, .135), .85, .55, 5, .4); lime = plaster((.40, .385, .31), .62, .5, 5, .3); k = 4.0
     fl = chequer((.255, .245, .195), (.175, .185, .150), .46, .34, .75, 'flagstones', 8); mesh([[-k, -9.4, 0], [k, -9.4, 0], [k, 1.7, 0], [-k, 1.7, 0]], [[0, 1, 2, 3]], fl, uv=[(0, 0), (8, 0), (8, 11.1), (0, 11.1)])
@@ -75,8 +77,8 @@ def conservatory(v):
     [box(x_, -.03, .74, .030 if i % 3 else .07, .07, 3.9, ir, .006) for i, x_ in enumerate(list(np.linspace(-4, BX - BR, 6)[:-1]) + list(np.linspace(4, BX + BR, 6)[:-1]))]
     for z in (1.42, 2.10, 2.78, 3.46): [box((a + c) / 2, -.03, z, c - a, .06, .026, ir, .005) for a, c in ((-k, BX - BR), (BX + BR, k))]
     mi = misted(); [mesh([[a, .03, .75], [c, .03, .75], [c, .03, 3.9], [a, .03, 3.9]], [[0, 1, 2, 3]], mi, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]) for a, c in ((-k, BX - BR), (BX + BR, k))]; [mesh([[p[0], p[1] - .02, .75], [q[0], q[1] - .02, .75], [q[0], q[1] - .02, 2.4], [p[0], p[1] - .02, 2.4]], [[0, 1, 2, 3]], mi, uv=[(.2 * i, .1), (.2 * i + .2, .1), (.2 * i + .2, .7), (.2 * i, .7)]) for i, (p, q) in enumerate(zip(Q[:-1], Q[1:]))]
-    [rod([(4.0 * math.cos(a), y, 1.55 + 3.0 * math.sin(a)) for a in np.linspace(0, math.pi, 50)], .055, ir, 8) for y in (-1.7, -3.4)]; [rod([(4.0 * math.cos(a), -.12, 1.55 + 3.0 * math.sin(a)), (4.0 * math.cos(a), -9, 1.55 + 3.0 * math.sin(a))], .026, ir, 8) for a in np.radians((18, 36, 54, 126, 144, 162))]; [rod([(s * 3.9, y, 0), (s * 3.9, y, 1.6)], .06, ir, 8) for s in (-1, 1) for y in (-.12, -1.7, -3.4)]
-    moonlight((-1.6, 1.5, .9, 3.6), 128, (.38, .70, .86), (-.2, -3.2, 0), shaft=0, bolt_=8); light('AREA', (-3.0, -.3, 3.2), (-2.4, -2.6, 0), 34, (.38, .70, .84), 1.2).visible_camera = False; light('AREA', (3.0, -.3, 3.2), (2.4, -2.6, 0), 34, (.38, .70, .84), 1.2).visible_camera = False; o = light('SPOT', (.7, -.5, 4.3), (-.05, -1.4, .7), 340, (.55, .80, .95), .10, 40, blend=.5); o.visible_camera = o.visible_glossy = False
+    [rod([(4.0 * math.cos(a), y, 1.55 + 3.0 * math.sin(a)) for a in np.linspace(0, math.pi, 50)], .055, ir, 8) for y in (-1.7, -3.4)]; rod([(3.97 * math.cos(a), -.12, 1.55 + 3.0 * math.sin(a)) for a in np.linspace(0, math.pi, 50)], .045, ir, 8).visible_shadow = False; [rod([(4.0 * math.cos(a), -.12, 1.55 + 3.0 * math.sin(a)), (4.0 * math.cos(a), -9, 1.55 + 3.0 * math.sin(a))], .026, ir, 8) for a in np.radians((18, 36, 54, 126, 144, 162))]; [rod([(s * 3.9, y, 0), (s * 3.9, y, 1.6)], .06, ir, 8) for s in (-1, 1) for y in (-.12, -1.7, -3.4)]
+    moonlight((-1.6, 1.5, .9, 3.6), 128, (.38, .70, .86), (-.2, -3.2, 0), shaft=0, bolt_=8); soft(light('AREA', (-3.0, -.3, 3.2), (-2.4, -2.6, 0), 34, (.38, .70, .84), 1.2)); soft(light('AREA', (3.0, -.3, 3.2), (2.4, -2.6, 0), 34, (.38, .70, .84), 1.2)); o = light('SPOT', (.7, -.5, 4.3), (-.05, -1.4, .7), 340, (.55, .80, .95), .10, 40, blend=.5); o.visible_camera = o.visible_glossy = False
     shaft([(-.8, 0, 3.4), (.4, 0, 3.4), (.9, -2.4, 0), (-1.2, -2.0, 0)], (.46, .74, .86), .26); SKIES.append([(-4, 0, .8), (4, 0, .8), (4, 0, 4), (-4, 0, 4)])
     with spot('fountain'): fountain(-.05, -1.25)
     # ---- potting bench on the left, orchids on their shelf over it
@@ -93,7 +95,7 @@ def conservatory(v):
     terra(3.62, -.60, 0, .27, .34, 3); nightlily(3.60, -.60, .30, 1.42, 7, 3, -1.05); nightlily(3.66, -.52, .30, 1.0, 3, 6, .22)
     with spot('door'): wateringcan(1.36, -1.42, 0, .95, 14)
     # ---- the garden indoors: tall at the back, broad in the middle, trailing overhead
-    z = terra(-1.98, -.26, 0, .24, .32, 11); banana(-1.98, -.26, z, 2.5, 7, 4, skip=(3, 4)); z = terra(1.86, -.24, 0, .22, .30, 12); monstera(1.86, -.24, z, 1.35, 9, 5, k=1.15); z = terra(1.62, -1.02, 0, .17, .22, 13); fern(1.62, -1.02, z, .42, 15, 3)
+    z = terra(-1.98, -.26, 0, .24, .32, 11); banana(-1.98, -.26, z, 2.5, 7, 4, skip=(3, 4, 5)); z = terra(1.86, -.24, 0, .22, .30, 12); monstera(1.86, -.24, z, 1.35, 9, 5, k=1.15); z = terra(1.62, -1.02, 0, .17, .22, 13); fern(1.62, -1.02, z, .42, 15, 3)
     z = terra(-1.56, -.62, 0, .16, .22, 14); swords(-1.56, -.62, z, .62, 13, 3); z = terra(-1.24, -.34, 0, .13, .17, 15); fern(-1.24, -.34, z, .34, 13, 8, (.07, .19, .045)); z = terra(1.22, -.40, 0, .13, .19, 16); swords(1.22, -.40, z, .40, 16, 9, (.10, .19, .12), 1.0, .040)
     [(terra(BX + q, .62, .0, .20, .60, 20 + i), (fern, monstera, fern)[i](BX + q, .62, .50, (.55, .9, .55)[i], (15, 7, 15)[i], 30 + i)) for i, q in enumerate((-.86, .02, .90))]; [trail(BX + q, .92, .80, .5, 6, 40 + i, r=.12) for i, q in enumerate((-.6, .55))]
     with spot('gerald'): snail(-1.72, -1.05)

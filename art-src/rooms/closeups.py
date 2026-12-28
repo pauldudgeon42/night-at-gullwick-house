@@ -9,7 +9,7 @@ state = lambda room, box, **k: {f'{room}-{s}': (room, dict(state=s), k.get(s, bo
 SHOTS = {
     **{f'mark-{m}': ('gallery', dict(mark=m), [878, 424, 57, 38]) for m in ('picked', 'clean')}, 'mark-prised': ('gallery', dict(mark='prised'), [868, 356, 156, 104]),
     'level-ground': ('hall', dict(level='ground'), [130, 540, 540, 360]), 'level-up': ('hall', dict(level='up'), [770, 530, 540, 360]), 'level-out': ('hall', dict(level='out'), [480, 500, 540, 360]),
-    **tool('hatpin', 'hall', [1084, 230, 150, 100]), **tool('icepick', 'kitchen', [1285, 352, 156, 104]), **tool('poker', 'library', [870, 520, 246, 164]), **tool('palette', 'attic', [275, 478, 117, 78]), **tool('key', 'study', [1116, 196, 231, 154]), **tool('magnet', 'boathouse', [150, 420, 345, 230]),
+    **tool('hatpin', 'hall', [1084, 230, 150, 100]), **tool('icepick', 'kitchen', [1285, 352, 156, 104]), **{f'poker-{n}': ('library', dict(state='bare', **g), [872, 535, 192, 128]) for n, g in (('there', {}), ('gone', dict(gone=1)))}, **tool('palette', 'attic', [275, 478, 117, 78]), **tool('key', 'study', [1116, 196, 231, 154]), **tool('magnet', 'boathouse', [150, 420, 345, 230]),
     **state('library', [1019, 440, 195, 130]), **state('kitchen', [560, 510, 270, 180], empty=[595, 300, 900, 600], passed=[595, 300, 900, 600]), 'study': ('study', dict(), [1120, 400, 195, 130]), 'hall': ('hall', dict(), [140, 400, 195, 130]), **state('attic', [1018, 440, 420, 280], passed=[760, 440, 660, 440]),
     **state('conservatory', [1100, 420, 480, 320], passed=[900, 440, 660, 440]), **state('boathouse', [960, 500, 330, 220], empty=[985, 550, 330, 220]),
 }

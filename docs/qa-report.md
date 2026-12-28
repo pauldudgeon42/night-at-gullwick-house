@@ -49,6 +49,7 @@ Seven AI testers played the version before these fixes (commit `0c6b990`). A beg
 | 32 | The sealed envelope took the first press | Press a name | A question first | Sealed for good | It asks, and says when it's your last chance (`4052152`) | `regress truth` |
 | 33 | Forcing a lock cost more than it said | Force a lock | 20 minutes | 23 | Fixed (`4052152`) | `puzzle-test force` |
 | 34 | A long search ran past the ferry unannounced | Search with four minutes left | A warning | The night ended, with the clock past the ferry | It warns you, and the clock stops at the ferry (`4052152`) | `regress truth` |
+| 35 | Pictures that disagreed with the words, or with each other: the hatpin’s head, the attic trunk’s labels, music on the piano before its page is found, the cushion and nameplate still in the music room, an oily glove with loose blobs, no candle wax in the attic, a candle by the library irons that wasn’t in the room, a hidden seventh orchid, and glasshouse bars that stopped in mid-air | Compare rooms, close-ups and descriptions | They agree | They didn’t | Sets corrected and photographed again. Words changed for the clock, chandelier and mirror | `picture-test`, `examine-test`, `regress count`, by eye |
 
 ## Known and not fixed
 
@@ -62,7 +63,6 @@ None of these stops anybody finishing or solving a night.
 | Medium | Screen readers: pages have no names, and arriving in a room isn't announced | Name every page and announce rooms |
 | Medium | The notebook is cramped on a phone held sideways, and some talk questions start below the fold | A layout for short screens |
 | Low | Night 5 is easier than night 4 | Tune once the other changes have settled |
-| Low | Small picture mismatches: hatpin head, trunk labels, piano music, the grandfather clock always at 9:30, found objects still in the music room, glasshouse roof bars that stop in mid-air | An art pass |
 | Low | Small buttons on upright phones, some faint text, sound that carries on in a hidden tab | A polish pass |
 
 ## What was tested

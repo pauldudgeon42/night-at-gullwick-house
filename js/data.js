@@ -74,7 +74,7 @@
       umbrella: { kind: 'slot', label: 'Umbrella stand', box: [994, 451, 86, 218], near: 'behind the umbrella stand', dud: 'Three umbrellas and a croquet mallet. All bone dry, all innocent.' },
       coats:    { kind: 'tool', tool: 'hatpin', label: 'Coat stand', box: [1058, 256, 176, 420] },
       rug:      { kind: 'level', label: 'Hall rug', box: [250, 746, 892, 132] },
-      count:    { kind: 'count', label: 'Chandelier', box: [586, 0, 325, 186], text: 'An iron chandelier. Only some of the candles are lit.' },
+      count:    { kind: 'count', label: 'Chandelier', box: [586, 0, 325, 186], text: 'An iron chandelier, with as many candles alight as the draught has left it.' },
     },
     gallery: {
       case:     { kind: 'mark', label: 'Display case', box: [688, 323, 268, 358] },
@@ -111,7 +111,7 @@
     attic: {
       cot:      { kind: 'state', label: 'Old cot', box: [1022, 468, 384, 235] },
       bath:     { kind: 'hide', label: 'Tin bath under the leak', box: [515, 584, 348, 153] },
-      mirror:   { kind: 'slot', label: 'Tall mirror', box: [401, 280, 177, 389], near: 'behind the tall mirror', dud: 'Just you, holding a torch and looking suspicious.' },
+      mirror:   { kind: 'slot', label: 'Tall mirror', box: [401, 280, 177, 389], near: 'behind the tall mirror', dud: 'Just you, looking suspicious.' },
       dummy:    { kind: 'slot', label: 'Dressmaker’s dummy', box: [943, 355, 81, 316], near: 'behind the dressmaker’s dummy', dud: 'It’s wearing a half-finished waistcoat and an air of mystery. Only the waistcoat is real.' },
       easel:    { kind: 'tool', tool: 'palette', label: 'Easel', box: [194, 292, 189, 386] },
       trunk:    { kind: 'puzzle', puzzle: 'cipher', label: 'Travelling trunk', box: [1076, 668, 352, 193], dud: 'The trunk is full of theatre costumes. You resist the pirate hat.' },
@@ -231,7 +231,7 @@
   const FITS = { mark: { prised: ['poker', 'palette'], picked: ['icepick', 'hatpin'], clean: ['key', 'magnet'] } };
 
   const HIDES = {
-    clock:    { room: 'hall',         name: 'Grandfather clock', a: 'the grandfather clock',   level: 'ground', touch: 'oily',  metal: false, look: 'It ticks as if nothing had happened.' },
+    clock:    { room: 'hall',         name: 'Grandfather clock', a: 'the grandfather clock',   level: 'ground', touch: 'oily',  metal: false, look: 'It says half past nine. It has said half past nine since Easter.' },
     horn:     { room: 'gallery',      name: 'Gramophone',        a: 'the gramophone horn',     level: 'ground', touch: 'dusty', metal: true,  look: 'The brass horn is big enough to lose a cat in.' },
     kettle:   { room: 'kitchen',      name: 'Copper kettle',     a: 'the big copper kettle',   level: 'ground', touch: 'damp',  metal: true,  look: 'It holds four gallons and weighs about the same as you.' },
     atlas:    { room: 'library',      name: 'Giant atlas',       a: 'the hollow atlas',        level: 'up',     touch: 'dusty', metal: false, slim: true, look: 'It’s as thick as a doorstep. It sounds a little hollow.' },
