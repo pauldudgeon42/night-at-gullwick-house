@@ -12,6 +12,7 @@ BOX = (.60, 1.12, 1.20, 1.24)       # the picture, in guest heights: left of the
 # a small lamp of the guest's own, as a film crew would hold: which side the room's warm light comes from, and how strong
 KEY = dict(hall=(1, 1.), gallery=(1, 1.), kitchen=(-1, 1.), library=(-1, 1.), study=(-1, .9), attic=(1, 1.), conservatory=(-1, .9), boathouse=(-1, 1.))
 EXPOSE = dict()
+DRAWN = ('boathouse',)       # rooms whose floor differs from night to night (puddles, a dry patch): only the shadow is laid down, never a piece of this floor
 def place(name, x, y, h):
     """Build a puppet and set its feet on the floor at a spot on the page."""
     old = set(bpy.data.objects); PP.FINE[0] = 1. if K >= .9 else 1.5; CAST[name](); new = [o for o in bpy.data.objects if o not in old]; g = ground(x, y); s = h * (g[1] - CY) / F / 1.44; e = bpy.data.objects.new('stand', None); bpy.context.scene.collection.objects.link(e); e.location = g; e.scale = (s,) * 3; e.rotation_euler = (0, 0, math.atan2(g[0], g[1] - CY) * -.7)
@@ -57,7 +58,7 @@ def develop(room, o, k, want, got, feet=()):
     # the floor: the real photograph wherever the guest changed it, by shadow or by reflection, and a dark line where the soles meet the boards
     d = np.abs(np.stack([B(room_[..., i] - E[..., i], 3.2) for i in range(3)], -1)).max(-1); ch = DV.smooth(.030, .105, d); near = np.zeros_like(al)
     for x, y, h in feet: near = np.maximum(near, np.clip(1.5 - np.hypot((gx - x) / (.52 * h), (gy - y) / (.50 * h)), 0, 1) * (gy > y - .34 * h))
-    edge = np.clip(np.minimum(np.minimum(xx + 1e3 * (got[0] <= 0), S.W - xx), yy) / (26 * px), 0, 1); ch = B(ch, 1.2) * np.clip(near * 1.6, 0, 1) * edge
+    edge = np.clip(np.minimum(np.minimum(xx + 1e3 * (got[0] <= 0), S.W - xx), yy) / (26 * px), 0, 1); ch = B(ch, 1.2) * np.clip(near * 1.6, 0, 1) * edge * (room not in DRAWN)
     foot = np.zeros_like(al)
     for x, y, h in feet: foot = np.maximum(foot, al * (gy > y - .055 * h) * (np.abs(gx - x) < .4 * h))
     m = np.float32([[1, 0, 0], [0, 1, 4 * px]]); f2 = cv2.warpAffine(foot, m, (S.W, S.H)); pool = np.clip(np.maximum(np.maximum(B(f2, 3) * 1.3, B(f2, 9) * 1.45), B(f2, 20) * 1.5), 0, 1) * .80
