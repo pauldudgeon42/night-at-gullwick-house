@@ -641,7 +641,14 @@
     toggle: v => { prefs[v] = !prefs[v]; Sound.set(v, prefs[v]); store.set(PREFS, prefs); prefSheet(); }, full: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('Full screen isn’t available here.')); },
     spots: () => { prefs.spots = !prefs.spots; store.set(PREFS, prefs); spots(); hud(); },
   };
-  document.addEventListener('click', ev => { Sound.start(); const b = ev.target.closest('[data-a]'); if (b && !b.disabled) return act[b.dataset.a](b.dataset.v); if (ev.target.id === 'sheet' && ['map', 'book', 'puzzle', 'accuse', 'prefs', 'how', 'history'].includes(sheet) && !S?.late) act.close(); });
+  /* The second half of a double press lands on whatever has just appeared under the finger. It mustn't choose anything there, or pay for the same thing twice. */
+  let press = { t: -1e4 }; const PAID = ['think', 'search', 'ask', 'go', 'point', 'force'];
+  function again(ev, b) {
+    if (!ev.detail) return false; const p = press, a = b && b.dataset.a;      // Enter and the space bar have no place on the screen
+    if (ev.timeStamp - p.t < 500 && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 16 && b !== p.b && (a !== p.a || PAID.includes(a))) return true;
+    press = { t: ev.timeStamp, x: ev.clientX, y: ev.clientY, b, a }; return false;
+  }
+  document.addEventListener('click', ev => { Sound.start(); const b = ev.target.closest('[data-a]'); if (again(ev, b)) return; if (b && !b.disabled) return act[b.dataset.a](b.dataset.v); if (ev.target.id === 'sheet' && ['map', 'book', 'puzzle', 'accuse', 'prefs', 'how', 'history'].includes(sheet) && !S?.late) act.close(); });
   /* A tap on the slip, or on a bare bit of the room, puts the slip away. */
   $('play').addEventListener('click', ev => { if (!$('say').hidden && !talk && !sheet && !ev.target.closest('button')) hush(); });
   document.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.id !== 'seedform') return; const v = $('seedbox').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length < 3) return seedSheet('A case number has at least three letters or numbers.'); newRun(ev.submitter?.dataset.m || 'timed', v); });
