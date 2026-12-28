@@ -73,7 +73,7 @@
       clock:    { kind: 'hide', label: 'Grandfather clock', box: [350, 140, 148, 531] },
       umbrella: { kind: 'slot', label: 'Umbrella stand', box: [994, 451, 86, 218], near: 'behind the umbrella stand', dud: 'Three umbrellas and a croquet mallet. All bone dry, all innocent.' },
       coats:    { kind: 'tool', tool: 'hatpin', label: 'Coat stand', box: [1058, 256, 176, 420] },
-      rug:      { kind: 'level', label: 'Hall rug', box: [300, 700, 840, 165] },
+      rug:      { kind: 'level', label: 'Hall rug', box: [250, 746, 892, 132] },
       count:    { kind: 'count', label: 'Chandelier', box: [586, 0, 325, 186], text: 'An iron chandelier. Only some of the candles are lit.' },
     },
     gallery: {
@@ -115,7 +115,7 @@
       dummy:    { kind: 'slot', label: 'Dressmaker’s dummy', box: [943, 355, 81, 316], near: 'behind the dressmaker’s dummy', dud: 'It’s wearing a half-finished waistcoat and an air of mystery. Only the waistcoat is real.' },
       easel:    { kind: 'tool', tool: 'palette', label: 'Easel', box: [194, 292, 189, 386] },
       trunk:    { kind: 'puzzle', puzzle: 'cipher', label: 'Travelling trunk', box: [1076, 668, 352, 193], dud: 'The trunk is full of theatre costumes. You resist the pirate hat.' },
-      count:    { kind: 'count', label: 'Hat boxes', box: [1400, 345, 190, 380], text: 'Striped hat boxes, stacked any old how.' },
+      count:    { kind: 'count', label: 'Hat boxes', box: [1436, 345, 124, 378], text: 'Striped hat boxes, stacked any old how.' },
     },
     conservatory: {
       bench:    { kind: 'state', label: 'Garden bench', box: [1087, 450, 500, 282] },
@@ -166,7 +166,7 @@
       bread:    { label: 'Loaf of bread', box: [396, 556, 112, 66], text: 'You knock on it. It’s either done or somebody’s in.' },
       bells:    { label: 'Servants’ bells', box: [755, 110, 232, 123], lamp: 'buzz', on: 'The little red bulb is back, buzzing like a wasp in a jam jar.', out: 'You tap the red bulb and it goes out. The silence is delicious.' },
       pans:     { label: 'Pots and pans', box: [775, 249, 206, 102], text: 'You try not to touch them. You touch them. Everybody in the house now knows you’re in the kitchen.' },
-      bucket:   { label: 'Mop and bucket', box: [1273, 384, 98, 331], text: 'Grey water and a very tired mop. You know exactly how it feels.' },
+      bucket:   { label: 'Mop and bucket', box: [1268, 634, 112, 88], text: 'Grey water and a very tired mop. You know exactly how it feels.' },
       mouse:    { label: 'Mouse hole', box: [877, 600, 58, 58], text: 'Two bright eyes and a crumb of cheese. The mouse would like to speak to a solicitor.' },
     },
     library: {
@@ -174,7 +174,7 @@
       steps:    { label: 'Little steps', box: [1357, 400, 132, 278], text: 'For reaching the third shelf. A second, smaller set would be handy for reaching these.' },
       mclock:   { label: 'Mantel clock', box: [721, 336, 87, 58], text: 'It stopped at twenty to four in 1926, and has been right twice a day ever since.' },
       bellows:  { label: 'Bellows', box: [590, 542, 58, 139], text: 'You give them a squeeze. The fire perks up and so do you.' },
-      standlamp: { label: 'Standard lamp', box: [1311, 346, 94, 333], lamp: 'buzz', on: 'It hums, blinks twice and gets on with it.', out: 'Off. The armchair looks a good deal more suspicious now.' },
+      standlamp: { label: 'Standard lamp', box: [1311, 346, 94, 100], lamp: 'buzz', on: 'It hums, blinks twice and gets on with it.', out: 'Off. The armchair looks a good deal more suspicious now.' },
     },
     study: {
       lamp:     { label: 'Desk lamp', box: [835, 461, 85, 85], lamp: 'lamp', on: 'The desk comes back, and nothing on it has moved. Good.', out: 'Dark. You can hear the filing cabinet settling.' },
@@ -182,14 +182,14 @@
       moths:    { label: 'Case of moths', box: [163, 144, 173, 133], text: 'Every one is labelled in tiny handwriting. The last label just says “ate my scarf”.' },
       radio:    { label: 'Wireless', box: [1007, 399, 87, 96], text: '“…gales in all areas. Repeat, all areas. Please stop asking.”' },
       keylamp:  { label: 'Picture light', box: [1156, 142, 82, 58], lamp: 'buzz', on: 'A smart tap, and on it comes again.', out: 'It goes out with a small, offended ping.' },
-      bin:      { label: 'Wastepaper bin', box: [343, 594, 75, 80], text: 'Nine drafts of a letter to the council about the gulls. They get shorter, and ruder.' },
+      bin:      { label: 'Leather armchair', box: [305, 550, 118, 200], text: 'Down the side of the seat are nine drafts of a letter to the council about the gulls. They get shorter, and ruder.' },
     },
     attic: {
       star:     { label: 'Theatre star', box: [1043, 186, 212, 253], lamp: 'buzz', on: 'Fizz, flicker, and there it is. Still a star, whatever the bulbs think.', out: 'You pull the plug. Somewhere a ghost says “Well, really”.' },
       cage:     { label: 'Birdcage', box: [65, 494, 101, 119], text: 'Empty, with the door open and a tiny ladder outside. Good for him.' },
       masks:    { label: 'Theatre masks', box: [560, 141, 93, 121], text: 'One has just heard the joke. The other one was told it.' },
       horse:    { label: 'Rocking horse', box: [158, 550, 283, 241], text: 'He creaks forward, creaks back, and gives you a look that says he remembers a better class of rider.' },
-      ghost:    { label: 'Something under a sheet', box: [1306, 406, 230, 270], text: 'You count to three and lift the sheet. It’s a chair. You both pretend that didn’t happen.' },
+      ghost:    { label: 'Something under a sheet', box: [1398, 404, 66, 250], text: 'You count to three and lift the sheet. It’s a chair. You both pretend that didn’t happen.' },
       lantern:  { label: 'Storm lantern', box: [289, 128, 58, 105], lamp: 'lamp', on: 'Lit again. The rafters look almost friendly.', out: 'You turn it down. Now there’s only the moon, and she isn’t saying anything.' },
     },
     conservatory: {

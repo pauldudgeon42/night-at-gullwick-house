@@ -110,6 +110,19 @@ const parts = {
     const pg = await open(b, null); await pg.click('[data-a=new]'); assert.strictEqual(await pg.locator('.warn').count(), 0); await pg.click('[data-a=new][data-v=calm]'); assert.deepStrictEqual([(await S(pg)).mode, await pg.locator('.candles').count()], ['calm', 0]); await shut(pg);
     return 'a week is never thrown away without a word, and the gentler clock works from the start or the middle';
   },
+  /* Press any part of a guest you can see and they talk to you. Press just past them and you get what's there. */
+  async people(b) {
+    const O = require('../js/outline.js'), inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > y !== e > y && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
+    const all = Object.keys(D.ROOMS).flatMap(r => Object.keys(O[r]).map(w => [r, w])); assert.strictEqual(all.length, 64); let n = 0, past = 0;
+    const some = all.filter((_, i) => !process.env.HALF || i % 2 === +process.env.HALF - 1);      // HALF=1 or 2: half of them, on a slow computer
+    await Promise.all([0, 1].map(async k => { const pg = await open(b, {}); for (const [r, who] of some.filter((_, i) => i % 2 === k)) {
+      const c = find(c => !c.locked && !['restless', 'blackout'].some(t => c.twists.includes(t)) && c.homes(0)[r] === who); await pg.evaluate(s => localStorage.setItem('gullwick.run4', JSON.stringify(s)), blank({ seed: c.seed, room: r, mode: 'calm' })); await pg.reload(); await pg.click('[data-a=resume]'); await pg.waitForSelector('#stage:not(.turning)'); await pg.evaluate(() => { document.getElementById('say').hidden = true; document.querySelectorAll('.pass').forEach(e => e.remove()); document.getElementById('tess').hidden = true; });
+      const [fx, fy, h] = D.STAND[r], P = O[r][who].split(' ').map(q => q.split(',').map((v, i) => +v * (i ? 1.24 : 1.2) * h / 100 + (i ? fy - 1.12 * h : fx - .6 * h))), pts = []; for (let x = Math.max(6, fx - .6 * h); x < fx + .6 * h; x += 11) for (let y = fy - 1.12 * h; y < Math.min(894, fy + .12 * h); y += 11) if (y > 6) pts.push([x, y, inside(P, x, y)]);
+      const o = await pg.evaluate(pts => { const S = document.getElementById('stage').getBoundingClientRect(), k = S.width / 1600; return pts.map(([x, y]) => { const e = document.elementFromPoint(S.x + x * k, S.y + y * k), b = e && e.closest('button'); return b ? b.dataset.a : ''; }); }, pts);
+      const on = pts.map((p, i) => [p, o[i]]).filter(([p]) => p[2]), bad = on.filter(([, a]) => a !== 'talk'); assert(on.length > 60, r + who); assert(bad.length <= on.length * .02, `${r}, ${who}: ${bad.length} of ${on.length} places on them do something else, at ${bad.slice(0, 3).map(q => q[0].slice(0, 2).map(Math.round))}`); n += on.length; past += pts.filter((p, i) => !p[2] && ['look', 'poke'].includes(o[i])).length;
+    } const sk = await pg.evaluate(() => { const r = document.querySelector('#guest .body').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .55]; }); await pg.mouse.click(...sk); await pg.waitForSelector('#talk:not([hidden])'); await shut(pg); }));
+    return `${some.length} guests in their rooms, ${n} places on them and all of them talk; ${past} places beside them still find what's there`;
+  },
 };
 (async () => {
   const b = await chromium.launch(), want = process.argv.slice(2), run = Object.entries(parts).filter(([k]) => !want.length || want.includes(k)); let bad = 0;

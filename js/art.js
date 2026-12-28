@@ -42,7 +42,7 @@
   const por = (id, cls = 'por') => pic(`people/${id}-head`, cls), bust = id => `<span class="bust">${pic(`people/${id}-talk`, '')}</span>`;     // the first of the six faces, cut down to head and shoulders by the style sheet
   const fig = (id, cls = 'fig') => pic('people/' + id, cls);
   /* A guest photographed inside the 3D set, with their own shadow on its floor (art-src/people-and-props/inroom.py). Guests who have not been photographed there yet use the plain figure. */
-  const INROOM = ['brine', 'odette', 'quill', 'pottle', 'crane', 'sable', 'rory', 'thrupp'], inroom = (id, room) => INROOM.includes(id) ? pic(`rooms/guests/${room}-${id}`, 'fig inroom') : fig(id);
+  const INROOM = ['brine', 'odette', 'quill', 'pottle', 'crane', 'sable', 'rory', 'thrupp'], inroom = (id, room) => INROOM.includes(id) ? pic(`rooms/guests/${room}-${id}`, 'fig inroom') + `<span class="body" style="clip-path:polygon(${OUTLINE[room][id].split(' ').map(q => q.replace(',', '% ') + '%')})"></span>` : fig(id);
   /* Which picture goes with a clue. Things people say show the person who said them; things a thief passed on show a letter. */
   const clueIcon = (k, last) => {
     const by = t => icon(t, k.value), told = () => icon('letter');
