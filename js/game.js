@@ -673,7 +673,7 @@
     if (sheet && !{ n: 'book', h: 'map' }[k]) return; if (sheet && sheet !== { n: 'book', h: 'map' }[k]) return;
     if (talk && /^[1-6]$/.test(k)) { const b = $('talk').querySelectorAll('.asks button')[k - 1]; if (b) b.click(); return; } if (talk && Talk.waiting && k === 'enter' && ev.target.dataset.a !== 'goon') return Talk.goon(); if (k === 'n') sheet ? act.close() : act.book(); if (k === 'h') sheet ? act.close() : act.map(); if (k === 's' && !sheet) act.spots();
   });
-  $('stage').addEventListener('pointermove', ev => { const b = $('stage').getBoundingClientRect(), t = $('torch'); if (t.hidden) return; t.style.setProperty('--x', (ev.clientX - b.left) / b.width * 100 + '%'); t.style.setProperty('--y', (ev.clientY - b.top) / b.height * 100 + '%'); });
+  for (const e of ['pointermove', 'pointerdown']) $('stage').addEventListener(e, ev => { const b = $('stage').getBoundingClientRect(), t = $('torch'); if (t.hidden) return; t.style.setProperty('--x', (ev.clientX - b.left) / b.width * 100 + '%'); t.style.setProperty('--y', (ev.clientY - b.top) / b.height * 100 + '%'); });
   $('spots').addEventListener('focusin', ev => { const t = $('torch'), s = ev.target.style; if (!t.hidden && s.left) { t.style.setProperty('--x', parseFloat(s.left) + parseFloat(s.width) / 2 + '%'); t.style.setProperty('--y', parseFloat(s.top) + parseFloat(s.height) / 2 + '%'); } });
 
   window.Game = { get S() { return S; }, get C() { return C; }, get at() { return homes(); }, get talk() { return talk; } };

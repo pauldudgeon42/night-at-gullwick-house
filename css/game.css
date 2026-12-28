@@ -30,7 +30,7 @@ body.playing #play { overflow: clip; } body:not(.playing) #play { justify-conten
 #scene { background: #071214; } #scene .layer { opacity: 0; transition: opacity .45s; isolation: isolate; } #scene .layer.in { opacity: 1; } #scene .layer.cut { transition: none; }
 /* Each set of lamps is its own picture. 'screen' adds their light together, and js/lights.js dims them one by one. */
 .lay { mix-blend-mode: screen; } .lay-base { mix-blend-mode: normal; } .lay-bolt { opacity: 0; } .lay .cut { position: absolute; display: block; }
-#rain, #torch, #guest, #spots { pointer-events: none; }
+#rain, #torch, #guest, #spots { pointer-events: none; } body.playing #stage:has(#torch:not([hidden])), body.playing #stage:has(#torch:not([hidden])) button { touch-action: none; }   /* the torch follows a finger */
 #stage[data-room=title] .lay-beam { transform-origin: 35.9% 43%; }   /* the lighthouse, which the beam swings about */
 .porch img { position: absolute; width: auto; filter: brightness(.82) drop-shadow(0 3px 5px rgba(2, 8, 10, .8)); } .porch img:first-child { height: 31%; left: 66.5%; top: 63.5%; } .porch img:last-child { height: 13.5%; left: 73.4%; top: 80.5%; }
 #torch { --x: 45%; --y: 50%; background: radial-gradient(circle at var(--x) var(--y), rgba(255, 220, 150, .1) 0, transparent 9%, rgba(10, 6, 20, .55) 17%, rgba(10, 6, 20, .95) 27%); }
