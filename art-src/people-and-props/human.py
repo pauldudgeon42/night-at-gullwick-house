@@ -198,9 +198,9 @@ class Puppet:
         raw_mesh('btn', [spun([(0, .035), (r * .62, .035), (r * .72, .062), (r * .92, .062), (r, .035), (r, 0)], w, n)], mat); u = unit(np.cross(n, (0, 1, .2))); v = np.cross(n, u); k = r * .27; H = [w + n * .04 + a * u * k + b * v * k for a in (-1, 1) for b in (-1, 1)]
         if thread: raw_mesh('thr', [tube(line([H[i] - n * .02, (H[i] + H[j]) / 2 + n * .03, H[j] - n * .02], 6), .017, 6) for i, j in ((0, 3), (1, 2))], thread)
     # ---- arms and hands ----
-    def arm(s, side, S, W, mat, up=.95, lo=.95, pole=(0, -.4, -1), r=(.46, .40, .30), name=None, cuff=None, seed=0, fold=.035, extra=None):
+    def arm(s, side, S, W, mat, up=.95, lo=.95, pole=(0, -.4, -1), r=(.46, .40, .30), name=None, cuff=None, seed=0, fold=.035, extra=None, join=.1):
         """A stuffed sleeve from shoulder to wrist; the elbow finds its own place."""
-        S, W = V(*S), V(*W); d = W - S; L = np.linalg.norm(d); a = (up ** 2 - lo ** 2 + L ** 2) / (2 * L); h = math.sqrt(max(up ** 2 - a ** 2, 0)); q = V(*pole); q = unit(q - unit(d) * (q @ unit(d))); E = S + unit(d) * a + q * h; c = unit(W - E); mid = E * .7 + (S + W) * .15; P = line([S, S * .5 + E * .5 + q * .03, mid, E * .45 + W * .55 + q * .02, W], 9); R = np.interp(np.linspace(0, 1, 9), [0, .5, 1], r); F = path(P, R, .1); F0 = F
+        S, W = V(*S), V(*W); d = W - S; L = np.linalg.norm(d); a = (up ** 2 - lo ** 2 + L ** 2) / (2 * L); h = math.sqrt(max(up ** 2 - a ** 2, 0)); q = V(*pole); q = unit(q - unit(d) * (q @ unit(d))); E = S + unit(d) * a + q * h; c = unit(W - E); mid = E * .7 + (S + W) * .15; P = line([S, S * .5 + E * .5 + q * .03, mid, E * .45 + W * .55 + q * .02, W], 9); R = np.interp(np.linspace(0, 1, 9), [0, .5, 1], r); F = path(P, R, join); F0 = F
         F = grow(F0, lambda p: fold * wob(p, 5.5, 3 + seed) + .4 * fold * wob(p, 13, seed)); F = keep(F, -c, W, .06); F = blend(F, *extra, k=.1) if extra else F; lo_, hi_ = P.min(0) - .65, P.max(0) + .65; nm = name or f'sleeve{side}'; s.make(nm, F, (lo_, hi_), mat, .034); s.__dict__.setdefault('arms', {})[side] = dict(E=E, W=W, d=c, S=S)
         if cuff:
             m, rc, ln = cuff; G = keep(keep(cone(W - c * (ln + .3), W + c * .3, rc, rc * 1.06), c, W - c * ln, .05), -c, W + c * .03, .05); s.make(nm + 'cuff', carve(G, cone(W - c * .05, W + c * .5, rc * .72, rc * .78), .03), (W - .75, W + .75), m, .026)

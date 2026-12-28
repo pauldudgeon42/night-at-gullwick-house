@@ -1,6 +1,8 @@
 """Stands a guest in the real 3D set and photographs them there, so the room's own lamps, moonlight and reflected light
    fall on them, and their shadow falls on the room's own floor.
-   inroom.py ROOM NAME[@x,y] [NAME[@x,y] ...] [s=64] [k=1]      needs GULLWICK_ART, with the finished room in out/fin
+   inroom.py ROOM NAME[@x,y] [NAME[@x,y] ...] [s=64] [k=1]      everybody in one picture
+   inroom.py ROOM each NAME NAME ... [s=64] [k=1]               one picture each; the room is only built once
+        needs GULLWICK_ART, with the finished room in out/fin
    Leaves out/inroom/ROOM-NAME.png: a clear picture holding the guest and their shadow, to be laid over the room."""
 import sys, os, re, json, math, time; H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(H, '..', 'rooms'), H]
 import roomshot as R, develop as DV, kit, stage; from roomshot import *; import human as PP; from people2 import CAST; import numpy as np, cv2
@@ -20,8 +22,17 @@ def follow(room, g, s, c):
     side, k = KEY[room]; at = lambda x, y, z: (g[0] + x * s, g[1] + y * s, z * s); to = at(0, 0, 1.0)
     for p, w, col, size in ((at(side * 1.3, -1.9, 1.9), 17 * k, (1, .70, .40), .5), (at(-side * 1.5, .9, 1.7), 30, (.38, .66, 1), .5), (at(-side * .9, -2.4, 1.1), 3, (.52, .74, .95), 1.2)):
         o = stage.light('AREA', p, to, w * s * s, col, size * s); o.lightgroup = 'base'; o.light_linking.receiver_collection = c
-def run(room, who, smp=64, k=1.):
-    global K; K = k; t = time.time(); s = fresh(); kit.reset(); kit.clear(); mats._img.clear(); ROOMS[room](V()); eye(); sc = bpy.context.scene; setobj = [o for o in bpy.data.objects if o.type not in ('CAMERA', 'LIGHT', 'EMPTY')]; new = []; X, Y, HH = STAND[room]; spots = []
+def build(room): fresh(); kit.reset(); kit.clear(); mats._img.clear(); ROOMS[room](V()); eye()
+def each(room, names, smp=64, k=1.):
+    build(room); keep = set(bpy.data.objects); coll = set(bpy.data.collections)
+    for n in names:
+        run(room, [n], smp, k, False)
+        for o in set(bpy.data.objects) - keep: bpy.data.objects.remove(o)
+        for c in set(bpy.data.collections) - coll: bpy.data.collections.remove(c)
+        for o in keep: o.is_holdout = False
+        bpy.ops.outliner.orphans_purge(do_recursive=True)
+def run(room, who, smp=64, k=1., fresh_=True):
+    global K; K = k; t = time.time(); fresh_ and build(room); s = sc = bpy.context.scene; setobj = [o for o in bpy.data.objects if o.type not in ('CAMERA', 'LIGHT', 'EMPTY')]; new = []; X, Y, HH = STAND[room]; spots = []
     for q in who: n, _, at = q.partition('@'); x, y = map(float, at.split(',')) if at else (X, Y); h = HH * (y - kit.HY) / (Y - kit.HY); o, g, sz, c = place(n, x, y, h); follow(room, g, sz, c); new += o; spots.append((x, y, h))
     x0 = min(x - BOX[0] * h for x, y, h in spots); x1 = max(x + (BOX[2] - BOX[0]) * h for x, y, h in spots); y0 = min(y - BOX[1] * h for x, y, h in spots); y1 = max(y + (BOX[3] - BOX[1]) * h for x, y, h in spots); a, b, c_, d = max(0, x0), max(0, y0), min(1600, x1), min(900, y1); a, b, c_, d = [round(v * 1.2) / 1.2 for v in (a, b, c_, d)]
     s.render.use_border = s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = a / 1600, c_ / 1600, 1 - d / 900, 1 - b / 900; o = OUT + f'{room}-' + '-'.join(q.split('@')[0] for q in who); f = lambda P: [view(p) for p in P]; W, Hh = int(1920 * k), int(1080 * k)
@@ -62,4 +73,4 @@ if __name__ == '__main__':
         for q in sorted(os.listdir(OUT)):
             if q.endswith('-w.json') and os.path.exists(OUT + q[:-7] + '-a.exr') and (len(sys.argv) < 3 or q[:-7] in sys.argv): w, g, sp = json.load(open(OUT + q)); develop(q.split('-')[0], OUT + q[:-7], 1., w, g, sp); print('DEVELOPED', q[:-7], flush=True)
         sys.exit()
-    a = [q for q in sys.argv[1:] if '=' not in q]; v = dict(q.split('=') for q in sys.argv[1:] if '=' in q); run(a[0], a[1:], int(v.get('s', 64)), float(v.get('k', 1)))
+    a = [q for q in sys.argv[1:] if '=' not in q]; v = dict(q.split('=') for q in sys.argv[1:] if '=' in q); (each if a[1] == 'each' else run)(a[0], a[2:] if a[1] == 'each' else a[1:], int(v.get('s', 64)), float(v.get('k', 1)))

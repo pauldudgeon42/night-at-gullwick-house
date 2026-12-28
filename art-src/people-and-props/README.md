@@ -9,16 +9,19 @@ Each head, hand and coat is a clay-like shape described in numbers, turned into 
 | File | What it holds |
 | --- | --- |
 | `human.py` | How a puppet is made: clay, cloth, yarn, face, lids, hands, sleeves, hair |
+| `wardrobe.py` | What the redesigned guests share: posture, trousers, rolled sleeves, eyelashes, sculpted locks of hair, fur, ribbons, moths, the staff's green key cord |
 | `people.py` | Tess, Captain Brine, Odette, Quill, Mrs Pottle, and the tailoring everyone shares |
 | `people2.py` | Crane, Sable, Rory, Thrupp, Lady Gullwick, and the admiral in the painting |
 | `shoot.py` | The studio photographs: whole figure and talking bust |
 | `inroom.py` | Stands a guest inside a real room set, so the room's lamps light them and their shadow falls on its floor |
 
 - A quick look: `python shoot.py brine`. Full quality: `python shoot.py brine k=.7 s=64`
-- In a room: `python inroom.py boathouse brine s=48`. Needs the finished rooms from `../rooms`
+- In a room: `python inroom.py boathouse brine s=48`. Needs the finished rooms from `../rooms`. `python inroom.py boathouse each odette quill s=48` takes one picture of each guest and only builds the room once
 - A guest who has been photographed in all eight rooms goes on the `INROOM` list in `js/art.js`
 
 Three rules for changing a guest: hair colour and height must match `js/data.js`, because they are clues. The order of heights must stay the same. And nobody may look guilty.
+
+Costumes can give false clues too. Nobody wears anything that looks like one of the tools (a hatpin, for example), one of the treasures (a tiara) or a magpie feather. The green key cord belongs to the staff only: Mrs Pottle, Rory and Mr Thrupp all wear it, and no guest does.
 
 ## Props and Tess's things
 
