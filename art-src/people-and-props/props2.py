@@ -23,7 +23,7 @@ def _(v):
         for sy in (-1, 1):
             x, y = sx * .485, sy * .405; ball(x * 1.05, y * 1.05, .15, .035, gold(), n=12)
             for i in range(9): a = math.atan2(sy, sx) + (i - 4) * .16; rod(spline([(x * 1.06, y * 1.06, .14), (x * 1.06 + .06 * math.cos(a), y * 1.06 + .06 * math.sin(a), .11), (x * 1.06 + .12 * math.cos(a), y * 1.06 + .12 * math.sin(a), .03)], 8), .010, gold(), 6)
-    c = {'dark': (.006, .004, .005), 'red': (.95, .22, .04), 'silver': (.92, .92, .90)}[v]; m = material('hair', c, .3, spec=.8, emit=0 if v == 'dark' else .35)
+    c = {'dark': (.006, .004, .005), 'red': (.50, .07, .012), 'silver': (.92, .92, .90)}[v]; m = material('hair', c, .3, spec=.8, emit={'dark': 0, 'red': .16, 'silver': .35}[v])
     # one long hair, curled on the pile, and a pool of lamplight under it so it can be seen
     P = spline([(-.36, -.10, 0), (-.20, .12, 0), (.02, .16, 0), (.17, .02, 0), (.06, -.12, 0), (-.08, -.02, 0), (.04, .12, 0), (.26, .06, 0), (.38, -.16, 0)], 160); h = .30
     def top(x, y): u, w = 2 * x, 2 * y / .84; k = max(0, (1 - u ** 4) * (1 - w ** 4)) ** .55; return h / 2 + h / 2 * k - .18 * h * math.exp(-((u - .05) ** 2 + (w + .05) ** 2) * 5)
