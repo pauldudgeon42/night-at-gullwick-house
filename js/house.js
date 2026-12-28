@@ -17,11 +17,11 @@
   }
   const html = ({ rooms, note, close, dog, count }) => `<div class="house${dog ? ' withdog' : ''}">
     <div class="model"><picture><source media="(max-aspect-ratio: 1/1)" srcset="img/ui/house-tall.webp"><img class="shell" src="img/ui/house-wide.webp" alt="" draggable="false"></picture>${ORDER.map(id => room(rooms.find(o => o.id === id))).join('')}</div>
-    <header><h2>Gullwick House</h2><p>${note}${count ? '<span class="hm-key"> Red numbers are clues still to find.</span>' : ''}</p></header>${dog ? `<footer>${dog}</footer>` : ''}${close}</div>`;
-  /* Two doors, already shut when you see them, swing open on the new room. They never stop a click. */
-  function enter(stage, name, level) {
-    stage.querySelectorAll('.pass').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'pass'; d.setAttribute('aria-hidden', 'true');
-    d.innerHTML = `<i></i><i></i><b>${name}<small>${LEVEL[level]}</small></b>`; stage.append(d); setTimeout(() => d.remove(), 1100);
+    <header><h2>Gullwick House</h2><p>${note}${count ? '<span class="hm-key"> Red numbers are clues still to find.</span>' : ''}</p><p class="tess-in" role="status" hidden></p></header>${dog ? `<footer>${dog}</footer>` : ''}${close}</div>`;
+  /* Two doors, already shut when you see them, swing open on the new room as soon as its picture is `ready`. They never stop a click. */
+  function enter(stage, name, level, ready) {
+    stage.querySelectorAll('.pass').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'pass wait'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = `<i></i><i></i><b>${name}<small>${LEVEL[level]}</small></b>`; stage.append(d); ready.then(() => { d.classList.remove('wait'); setTimeout(() => d.remove(), 1100); });
   }
   const preload = () => { new Image().src = `img/ui/house-${innerWidth <= innerHeight ? 'tall' : 'wide'}.webp`; };
   window.House = { html, enter, preload, ORDER, LEVEL, places: P };

@@ -17,6 +17,8 @@
   /* Resolves when every picture the room needs is ready to show, or after eight seconds, whichever comes first. */
   const files = (id, v) => [...P[id].layers.map(l => `${id}-${l}`), ...cuts(id, v).flatMap(t => P[id].cuts[t].map((_, i) => `${id}-${t}-${i}`))], kept = new Map();
   const one = n => kept.get(n) || kept.set(n, new Promise(ok => { const m = new Image(); m.onload = () => (m.decode ? m.decode().catch(() => {}) : Promise.resolve()).then(() => ok(m)); m.onerror = () => { kept.delete(n); ok(); }; m.src = url(n); })).get(n);
-  const load = (id, v) => Promise.race([Promise.all(files(id, v).map(one)), new Promise(ok => setTimeout(ok, 8000))]);
-  window.Scenes = { html, load, files, img: id => img(id + '-small').replace('<img', '<img class="art"'), pics: P };
+  const load = (id, v, more = []) => Promise.race([Promise.all([...files(id, v), ...more].map(one)), new Promise(ok => setTimeout(ok, 8000))]);
+  /* Only fetches, a file at a time, so it never gets in the way of the room on the screen. */
+  const fetch = (list, go) => { const L = list.filter(n => !kept.has(n)), next = () => { const n = go() && L.shift(); if (!n) return; const m = new Image(); m.onload = m.onerror = () => setTimeout(next, 30); m.src = url(n); }; next(); };
+  window.Scenes = { html, load, files, fetch, img: id => img(id + '-small').replace('<img', '<img class="art"'), pics: P };
 })();

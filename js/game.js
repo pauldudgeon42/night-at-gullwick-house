@@ -82,7 +82,7 @@
     if (C.last) for (const id of Object.keys(C.clue)) if (S.facts.includes(id) || id.startsWith('absent:') || (id.startsWith('pointed:') && pointedOn(C.clue[id].who))) { S.known.push(id); if (/^(absent|not|pointed):/.test(id)) mark('who', C.clue[id].who, 'x', { by: 'clue', id }); }
     save(); render(); intro();
   }
-  function resume() { drop(); S = store.get(SAVE, null); if (!S) return title(); C = Case.make(S.seed, S.night); pick = {}; nb = nbNew(); mend(); render(); if (S.phase === 'intro') intro(); else if (S.phase === 'gadget') gadgets(); else if (S.phase === 'dealt') startNight(S.night + 1); else if (S.phase === 'choice') choice(); else if (S.phase === 'over' || S.phase === 'won') finale(); else if (S.late) lateSheet(); else { closeSheet(); say(null, `Back to it. ${cap(T())} is still missing.`); } }
+  function resume() { drop(); S = store.get(SAVE, null); if (!S) return title(); C = Case.make(S.seed, S.night); pick = {}; nb = nbNew(); mend(); render(); if (S.phase === 'intro') intro(); else if (S.phase === 'gadget') gadgets(); else if (S.phase === 'dealt') startNight(S.night + 1); else if (S.phase === 'choice') choice(); else if (S.phase === 'over' || S.phase === 'won') finale(); else if (S.late) lateSheet(); else { closeSheet(); House.enter($('stage'), D.ROOMS[S.room].name, D.ROOMS[S.room].level, ready); say(null, `Back to it. ${cap(T())} is still missing.`); } }
 
   let lateT;
   function spend(k) {
@@ -99,15 +99,19 @@
   const OPENS = { kitchen: ['sink'], study: ['cabinet', 'desk'], attic: ['trunk'] };
   const isOpen = (r, id) => { const s = D.SPOTS[r][id]; return s.kind === 'puzzle' && C.puzzles[s.puzzle] ? !!S.solved[s.puzzle] : !!S.done[`${r}.${id}`]; };
   const variant = r => ({ n: C.counts[r] || 5, gone: Object.values(D.SPOTS[r]).some(s => s.tool && C.missing.includes(s.tool)), mark: r === 'gallery' && C.clue.mark.value, state: C.clue[`state:${r}`] && (C.clue[`state:${r}`].two ? 'pair' : C.clue[`state:${r}`].value), level: r === 'hall' && C.clue.level.value, open: (OPENS[r] || []).filter(id => isOpen(r, id)) });
-  let drawn = null;
+  const standing = r => homes()[r] ? [`guests/${r}-${homes()[r]}`] : [];      // the picture of whoever is in there
+  let drawn = null, inRoom = null, ready = Promise.resolve();
+  /* The guest and the spots belong to the picture. Until the new room's picture is on the screen, they stay out of sight. */
   function scene(id) {
-    const v = id === 'title' ? null : variant(id), html = Scenes.html(id, v); if (drawn === html) return; drawn = html;
-    Scenes.load(id, v).then(() => {
-      if (drawn !== html) return; const box = $('scene'), t = document.createElement('div'); t.className = 'layer'; t.innerHTML = html; box.append(t); Lights.show(id, t, Scenes.pics[id]);
-      requestAnimationFrame(() => t.classList.add('in')); setTimeout(() => { while (box.firstElementChild !== t && box.children.length > 1) box.firstElementChild.remove(); }, 600); $('stage').classList.add('ready');
+    const v = id === 'title' ? null : variant(id), html = Scenes.html(id, v); if (drawn === html) return; drawn = html; $('stage').classList.toggle('turning', id !== inRoom);
+    ready = Scenes.load(id, v, id === 'title' ? [] : standing(id)).then(() => {
+      if (drawn !== html) return; const box = $('scene'), t = document.createElement('div'), moved = id !== inRoom && id !== 'title'; t.className = 'layer'; t.innerHTML = html; if (moved) { t.className = 'layer in cut'; box.innerHTML = ''; } box.append(t); Lights.show(id, t, Scenes.pics[id]); inRoom = id; $('stage').classList.remove('turning');
+      requestAnimationFrame(() => t.classList.add('in')); setTimeout(() => { while (box.firstElementChild !== t && box.children.length > 1) box.firstElementChild.remove(); }, 600); $('stage').classList.add('ready'); if (id !== 'title') ahead();
     });
   }
   function render() {
+  /* Once this room is up, the pictures for the others are fetched one at a time, so the next door opens at once. */
+  let aheadOf = ''; function ahead() { const key = `${S && S.seed}.${S && S.night}`; if (!S || !C || S.phase === 'over' || aheadOf === key) return; aheadOf = key; const all = Object.keys(D.ROOMS).filter(r => r !== S.room).flatMap(r => [...Scenes.files(r, variant(r)), ...standing(r)]); Scenes.fetch(all, () => aheadOf === key); }
     const play = S && S.phase !== undefined; document.body.classList.toggle('playing', !!play); $('hud').hidden = !play; if (!play) return;
     for (const q of Object.values(D.SPOTS[S.room])) if (q.puzzle && C.puzzles[q.puzzle] && !S.solved[q.puzzle]) Puzzles.preload(q.puzzle);
     scene(S.room); guest(); spots(); hud(); $('torch').hidden = !C.twists.includes('blackout');
@@ -289,7 +293,7 @@
   function go(r) {
     if (r === S.room) return closeSheet();
     if (C.locked === r && !has('item:key')) { Sound.play('nope'); return toast('Locked. The key must be somewhere in the house.'); }
-    S.room = r; hush(); closeSheet(); Sound.play('step'); spend('move'); save(); render(); House.enter($('stage'), D.ROOMS[r].name, D.ROOMS[r].level); $('live').textContent = `${D.ROOMS[r].name}.${homes()[r] ? ` ${nm(homes()[r])} is here.` : ''}`;
+    S.room = r; hush(); closeSheet(); Sound.play('step'); spend('move'); save(); render(); House.enter($('stage'), D.ROOMS[r].name, D.ROOMS[r].level, ready); $('live').textContent = `${D.ROOMS[r].name}.${homes()[r] ? ` ${nm(homes()[r])} is here.` : ''}`;
   }
   function biscuit() {
     const rank = r => Object.keys(D.SPOTS[r]).reduce((n, id) => { const k = spotClue(r, id); return n + (k && !has(k) ? { trait: 5, touch: 4, topic: 4, item: 4, secret: 4, mag: 3, fate: 4, grudge: 3, tone: 3, level: 3, mark: 3, size: 2, metal: 2 }[clue(k).type] || 1 : 0); }, 0);
