@@ -1,5 +1,5 @@
 /* Pictures: which finished picture goes with each guest, clue and object, and the few gilt line drawings on the buttons.
-   The pictures themselves are made by the scripts in art-src/puppets, art-src/props and art-src/rooms. */
+   The pictures themselves are made by the scripts in art-src/people-and-props and art-src/rooms. */
 (function () {
   const INK = '#1a1322';
   const st = (f, s, x) => `fill="${f || 'none'}" stroke="${s ? INK : 'none'}" stroke-width="${s || 0}" stroke-linejoin="round" stroke-linecap="round" ${x || ''}`;
@@ -41,6 +41,8 @@
   const icon = (k, v, cls = 'ico') => { const f = file(k, v); if (PICS.has(f)) return pic('props/' + f, cls); if (!I[k]) throw Error('No picture called ' + f); return svg(I[k](v), '0 0 100 100', cls); };
   const por = (id, cls = 'por') => pic(`people/${id}-head`, cls), bust = (id, cls = 'por') => pic(`people/${id}-face`, cls);
   const fig = (id, cls = 'fig') => pic('people/' + id, cls);
+  /* A guest photographed inside the 3D set, with their own shadow on its floor (art-src/people-and-props/inroom.py). Guests who have not been photographed there yet use the plain figure. */
+  const INROOM = ['brine'], inroom = (id, room) => INROOM.includes(id) ? pic(`rooms/guests/${room}-${id}`, 'fig inroom') : fig(id);
   /* Which picture goes with a clue. Things people say show the person who said them; things a thief passed on show a letter. */
   const clueIcon = (k, last) => {
     const by = t => icon(t, k.value), told = () => icon('letter');
@@ -55,5 +57,5 @@
   /* Tess's things: the watch, map, notebook, bell and so on. */
   const thing = (id, cls = 'ico') => pic('ui/' + id, cls);
 
-  window.Art = { PICS, thing, preload, bust, por, fig, INK, p, r, c, e, l, at, rep, rnd, svg, icon, clueIcon };
+  window.Art = { PICS, thing, preload, bust, por, fig, inroom, INK, p, r, c, e, l, at, rep, rnd, svg, icon, clueIcon };
 })();

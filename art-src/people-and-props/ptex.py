@@ -1,7 +1,7 @@
 """Painted textures: skies, wallpapers, rugs, papers, faces of clocks."""
 import os, math, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = HERE + '/tex/'
+HERE = os.environ.get('GULLWICK_ART') or os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = HERE + '/tex/'
 FONTS = '/usr/share/fonts/truetype/'
 def path(n): return OUT + n + '.png'
 def keep(n, im): im.convert('RGB').save(path(n)); return path(n)

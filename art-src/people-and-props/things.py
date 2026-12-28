@@ -1,6 +1,6 @@
 """The interface, built as real things: frames, plaques, a pocket watch, Tess's map, notebook, bell and desk. things.py NAMES..."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from puppet import *; from cast import BRASS, OCHRE, PETROL, OX, MID, WAL, PARCH, STORM, ANT; from stage import *; import shoot as SH; import cv2; from PIL import Image, ImageDraw, ImageFont
+from people import *; from stage import *; import shoot as SH; import cv2; from PIL import Image, ImageDraw, ImageFont
 UI = os.path.join(SH.OUT, '..', 'ui'); os.makedirs(UI, exist_ok=True); T_ = {}
 def thing(w, h, cy=0, k=200, smp=48, persp=False, warm=1.):
     def d(f): T_[f.__name__] = (f, w, h, cy, k, smp, persp, warm); return f
@@ -98,7 +98,7 @@ def shot(n):
     if persp: persp()
     else: light('AREA', (-.55, -1.3, .95), (0, 0, 0), 15 * warm * max(1, w / 6) ** 1.4, (1, .86, .66), .5); light('AREA', (.9, -1.0, -.3), (0, 0, 0), 5 * max(1, w / 6) ** 1.4, (.55, .78, 1), .8); c = camera((0, -4, cy * .1), (0, 0, cy * .1), 50, ortho=max(w, h) * .1)
     render(f'{UI}/{n}.exr', int(w * k), int(h * k), smp, bounces=5); x, a = SH.finish(f'{UI}/{n}.exr'); Image.fromarray((np.dstack([x, a]) * 255 + .5).astype(np.uint8)).save(f'{UI}/{n}.png'); os.remove(f'{UI}/{n}.exr'); print('THING', n, flush=True)
-import puppet as PP
+import human as PP
 if __name__ == '__main__':
     import traceback
     for n in sys.argv[1:] or list(T_):

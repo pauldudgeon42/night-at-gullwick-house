@@ -110,7 +110,7 @@
   }
   function guest() {
     const who = homes()[S.room], [x, y, h] = D.STAND[S.room], w = h * .38;
-    $('guest').innerHTML = who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.fig(who)}<span class="tag">${nm(who)}</span></button>` : '';
+    $('guest').innerHTML = who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.inroom(who, S.room)}<span class="tag">${nm(who)}</span></button>` : '';
   }
   const place = ([x, y, w, h]) => `left:${x / 16}%;top:${y / 9}%;width:${w / 16}%;height:${h / 9}%`;
   /* Things that are only there to be poked at: looking is free, and a lamp can be switched on and off. */

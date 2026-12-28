@@ -34,7 +34,11 @@ body:not(.playing) #play { justify-content: flex-start; align-items: center; }
 #guest button, #spots button { position: absolute; pointer-events: auto; }
 #guest img { filter: brightness(calc(.6 + .4 * var(--lum, 1))); }
 #guest button::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: -1.2%; height: 5.5%; border-radius: 50%; background: radial-gradient(closest-side, rgba(2, 8, 10, .8), rgba(2, 8, 10, .45) 55%, transparent); }
+/* This picture is wider than the guest, to hold the shadow. Its size matches BOX in art-src/people-and-props/inroom.py. */
+#guest .inroom { position: absolute; left: -107.9%; top: -12%; width: 315.8%; height: 124%; max-width: none; pointer-events: none; }
+#guest button:has(.inroom)::before { display: none; }
 #guest button:hover img, #guest button:focus-visible img { filter: brightness(1.12) drop-shadow(0 0 10px rgba(255, 214, 140, .8)); }
+#guest button:hover .inroom, #guest button:focus-visible .inroom { filter: brightness(1.28) saturate(1.08); }
 .tag { position: absolute; left: 50%; bottom: -8px; transform: translate(-50%, 4px); color: var(--ink); border: solid transparent; border-width: 7px 12px 7px 30px; border-image: url(../img/ui/tag.webp) 22 24 22 62 fill / 9px 12px 9px 32px; padding: 0 4px 2px 2px; font: 18px/1.15 Fell, serif; white-space: nowrap; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .55)); opacity: 0; transition: opacity .15s, transform .15s; pointer-events: none; z-index: 3; }
 #guest .tag { bottom: auto; top: -30px; }
 button:hover > .tag, button:focus-visible > .tag { opacity: 1; transform: translate(-50%, 0); }

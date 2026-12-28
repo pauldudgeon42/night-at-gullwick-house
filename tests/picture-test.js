@@ -6,6 +6,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   const got = await pg.evaluate(() => {
     const out = {}, put = (n, h) => { out[n] = (/src="([^"]+)"/.exec(h) || [0, 'drawn'])[1]; }, clue = (k, last) => put(`${k.type}${k.trait ? ' ' + k.trait : ''} ${k.value ?? k.who ?? k.tool ?? k.item}${k.two ? ' two' : ''}${k.from ? ' told' : ''}${last ? ' last' : ''}`, Art.clueIcon(k, last));
     for (const s of Object.keys(D.SUSPECTS)) { put('portrait ' + s, Art.por(s)); put('bust ' + s, Art.bust(s)); put('figure ' + s, Art.fig(s)); clue({ type: 'secret', who: s }); clue({ type: 'alibi', who: s }); }
+    for (const s of Object.keys(D.SUSPECTS)) for (const r of Object.keys(D.STAND)) put(`${s} in ${r}`, Art.inroom(s, r));
     for (const s of ['tess', 'lady']) { put('bust ' + s, Art.bust(s)); put('figure ' + s, Art.fig(s)); put('portrait ' + s, Art.por(s)); }
     for (const [t, v] of Object.entries(D.TRAITS)) for (const x of Object.keys(v.title)) clue({ type: 'trait', trait: t, value: x });
     for (const t of ['hair', 'height', 'hand', 'scent', 'place']) for (const x of t === 'place' ? ['staff', 'guest'] : Object.keys(D.TRAITS[t].title)) clue({ type: 'mag', trait: t, value: x });
@@ -16,7 +17,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
     const seen = new Set(); for (const w of Object.keys(D.WHYS)) seen.add(w); for (const w of seen) put('why ' + w, Art.icon('why', w));
     return { out, pics: [...Art.PICS] };
   });
-  const missing = Object.entries(got.out).filter(([, f]) => f !== 'drawn' && !fs.existsSync(path.join(ROOT, f))), files = Object.entries(got.out).filter(([n, f]) => f !== 'drawn' && !/^(icon|portrait|bust|figure|alibi)/.test(n) && !/told/.test(n)), twice = files.filter(([, f], i) => files.findIndex(q => q[1] === f) !== i);
+  const missing = Object.entries(got.out).filter(([, f]) => f !== 'drawn' && !fs.existsSync(path.join(ROOT, f))), files = Object.entries(got.out).filter(([n, f]) => f !== 'drawn' && !/^(icon|portrait|bust|figure|alibi)/.test(n) && !/told/.test(n) && !/^\w+ in \w+$/.test(n)), twice = files.filter(([, f], i) => files.findIndex(q => q[1] === f) !== i);
   const drawn = Object.entries(got.out).filter(([n, f]) => f === 'drawn' && !/icon (book|map|accuse|door|eye|menu|lock|speech|bulb)/.test(n)), nofile = got.pics.filter(f => !fs.existsSync(`${ROOT}/img/props/${f}.webp`)), spare = fs.readdirSync(ROOT + '/img/props').filter(f => !got.pics.includes(f.replace('.webp', '')));
   assert.deepStrictEqual({ errors, missing, twice, drawn, nofile, spare }, { errors: [], missing: [], twice: [], drawn: [], nofile: [], spare: [] });
   console.log(`ok   pictures: ${Object.keys(got.out).length} uses checked, ${got.pics.length} pictures, none missing, none shared by two clues`); await b.close();

@@ -1,7 +1,7 @@
 """A box of parts for building rooms: walls, windows, furniture, lamps. Metres, x to the right, y away from us, z up."""
 import math, os, numpy as np, bpy, contextlib
 from mathutils import Vector
-from human import material, stuff, tube as _tube, smoothline
+from mats import material, stuff, tube as _tube, smoothline
 import ptex as T
 from stage import *
 F, HY, CX, CY, CZ = 1530., 330., 800., -9., 1.826

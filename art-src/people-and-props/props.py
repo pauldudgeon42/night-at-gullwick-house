@@ -99,12 +99,12 @@ def setup(elev, az, roll, k):
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = S; cam.clip_end = 100 * S + 100; o = bpy.data.objects.new('c', cam); bpy.context.scene.collection.objects.link(o); M = Matrix([[R[0], U[0], D[0], 0], [R[1], U[1], D[1], 0], [R[2], U[2], D[2], 0], [0, 0, 0, 1]]); M.translation = Vector(c + D * 6 * S); o.matrix_world = M; bpy.context.scene.camera = o
     at_ = lambda x, y, z: tuple(c + (R * x + U * y + D * z) * S); s2 = S * S
     world((.16, .18, .20), .7); light('AREA', at_(-1.1, 1.3, 1.5), tuple(c), 62 * s2, (1, .84, .62), .8 * S); light('AREA', at_(1.5, .5, -.7), tuple(c), 95 * s2, (.30, .76, .86), .9 * S); light('AREA', at_(-1.0, .9, -1.2), tuple(c), 34 * s2, (1, .78, .5), .7 * S); light('AREA', at_(1.3, -.5, 2.0), tuple(c), 15 * s2, (.7, .8, .95), 1.6 * S)
-def human_images():
-    import human
-    for k, v in vars(human).items():
+def forget_images():
+    import mats
+    for k, v in vars(mats).items():
         if isinstance(v, dict) and v and all(type(q).__name__ in ('Image', 'bpy_struct') for q in list(v.values())[:1]): v.clear()
 def make(name, size=512, samples=56, after=None):
-    t = time.time(); f, elev, az, roll, k = PROPS[name]; fresh(); reset(); FOCUS.clear(); pk._group.clear(); human_images(); pk.clear(); extra = f(); setup(elev, az, roll, k); o = T.HERE + '/out/props/' + name; os.makedirs(T.HERE + '/out/props', exist_ok=True); bpy.context.scene.cycles.volume_bounces = 0; render(o + '.exr', size, size, samples, bounces=5)
+    t = time.time(); f, elev, az, roll, k = PROPS[name]; fresh(); reset(); FOCUS.clear(); pk._group.clear(); forget_images(); pk.clear(); extra = f(); setup(elev, az, roll, k); o = T.HERE + '/out/props/' + name; os.makedirs(T.HERE + '/out/props', exist_ok=True); bpy.context.scene.cycles.volume_bounces = 0; render(o + '.exr', size, size, samples, bounces=5)
     img, a = Fin.finish(o + '.exr', amount=.62, per=1.0, width=2 if size >= 400 else 1, expose=1.12, sat=1.16, paint=False, bare=True)
     if extra: img, a = extra(img, a)
     Fin.save(o + '.png', img, a); os.remove(o + '.exr'); print('PROP', name, round(time.time() - t, 1), flush=True)

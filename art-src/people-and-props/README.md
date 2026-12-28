@@ -1,0 +1,40 @@
+# People and props
+
+The guests, Tess's things and every clue are small 3D models, photographed in Blender like handmade miniatures on a film set. There is no ink and no cel shading.
+
+## People
+
+Each head, hand and coat is a clay-like shape described in numbers, turned into a surface, painted, and dressed with yarn hair, felt, tweed, stitches and buttons.
+
+| File | What it holds |
+| --- | --- |
+| `human.py` | How a puppet is made: clay, cloth, yarn, face, lids, hands, sleeves, hair |
+| `people.py` | Tess, Captain Brine, Odette, Quill, Mrs Pottle, and the tailoring everyone shares |
+| `people2.py` | Crane, Sable, Rory, Thrupp, Lady Gullwick, and the admiral in the painting |
+| `shoot.py` | The studio photographs: whole figure and talking bust |
+| `inroom.py` | Stands a guest inside a real room set, so the room's lamps light them and their shadow falls on its floor |
+
+- A quick look: `python shoot.py brine`. Full quality: `python shoot.py brine k=.7 s=64`
+- In a room: `python inroom.py boathouse brine s=48`. Needs the finished rooms from `../rooms`
+- A guest who has been photographed in all eight rooms goes on the `INROOM` list in `js/art.js`
+
+Three rules for changing a guest: hair colour and height must match `js/data.js`, because they are clues. The order of heights must stay the same. And nobody may look guilty.
+
+## Props and Tess's things
+
+| File | What it holds |
+| --- | --- |
+| `props.py`, `props1.py` to `props4.py`, `dog.py` | Tools, treasures, marks, letters, timers, secrets, reasons and Biscuit |
+| `pk.py`, `mats.py`, `ptex.py`, `pfurn.py`, `prooms.py` | Shapes, materials, textures and furniture the props share |
+| `finish.py` | Turns a prop render into the finished picture |
+| `things.py`, `paper.py` | The interface: frame, plaque, watch, map, notebook, bell, letter, desk, note paper, luggage tag, cork |
+
+- One prop at full size: `python props.py lantern --big`
+
+## Into the game
+
+`python export.py path/to/night-at-gullwick-house` copies everything finished. Add `people`, `inroom`, `props` or `ui`, and any names, to copy only those: `python export.py path/to/game people inroom brine`
+
+You need Python with `bpy`, `numpy`, `scipy`, `scikit-image`, `opencv-python`, `OpenEXR` and `pillow`. Set `GULLWICK_ART` to a working folder; pictures land in its `out` folder.
+
+Palette: midnight `#192B36`, petrol `#28535C`, oxblood `#692F3A`, brass `#BE995B`, walnut `#49372C`, parchment `#E7D7B5`, storm `#698C9C`, Tess's ochre `#C69B38`.
