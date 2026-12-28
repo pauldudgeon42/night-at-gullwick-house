@@ -14,6 +14,6 @@ To run them, put them in a folder called `src` and give Python the `bpy`, `numpy
 
 - One guest at full size: `FINE=3 python src/shoot.py sable --big`
 - One prop at full size: `python src/props.py lantern --big`
-- Copy the results into the game: `python src/export.py path/to/gullwick-house`
+- Copy the results into the game: `python src/export.py path/to/night-at-gullwick-house`
 
 The bodies start from [MakeHuman](http://www.makehumancommunity.org/) 1.1.1, unpacked into `deb/x/usr/share/makehuman/data/` beside `src`. Its makers have released its bundled graphical assets under CC0. None of its files are in this project, only pictures made with them.

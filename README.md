@@ -2,8 +2,6 @@
 
 A point-and-click mystery for the Mac. Lady Gullwick is selling her treasures on Saturday, and until then one vanishes every night at nine o'clock, when the lights go out. You are Tess Arkwright, and you have until the ferry leaves to work out **who** took it, **what tool** they used, **where** it's hidden and **why**. The answer is different every time.
 
-It has nothing to do with NC Kids Presenter. It just lives in the same repository, in its own folder.
-
 ## Playing it
 
 - **Mac app:** on GitHub, open **Actions → Gullwick House**, pick the newest run and download **Night-at-Gullwick-House-mac** under Artifacts. Unzip it, open the `.dmg` and drag the game into Applications. The first time, macOS says it can't check the app. Click **Done**, then **System Settings → Privacy & Security → Open Anyway**.
