@@ -169,10 +169,10 @@
     if (flow().has(r1 * W + W - 1)) cell[r0 * W].r = (cell[r0 * W].r + 1) % 4;
     const first = cell_(), A = 124, S = 106, px = x => A * (x - 2), py = y => -176 + A * y, WAY = ['up', 'right', 'down', 'left'], END = r1 * W + W - 1; function cell_() { return Array.from({ length: W * H }, (_, i) => cell[i].r); }
     if (Array.isArray(saved) && saved.length === W * H) saved.forEach((r, i) => { cell[i].r = mod(r | 0, 4); });
-    const link = (side, row) => `<div class="link" data-side="${side}" data-row="${row}" style="left:${side * 362.5 - 46}px;top:${py(row) - 20}px"><img src="img/puzzles/fuse-link.webp" alt="" draggable="false"><i></i></div>`;
+    const link = (side, row) => `<div class="fuse-link" data-side="${side}" data-row="${row}" style="left:${side * 362.5 - 46}px;top:${py(row) - 20}px"><img src="img/puzzles/fuse-link.webp" alt="" draggable="false"><i></i></div>`;
     const cu = Closeup.stage(me, box, {
       safe: [-482, -505, 964, 990], tall: [56, 96], art: [['fuse-back', -1150, -1150, 2300, 2300], ['fuse-mid', -520, -540, 1040, 1060]],
-      world: `${link(-1, r0)}${link(1, r1)}<svg class="run" viewBox="-520 -540 1040 1060" aria-hidden="true"></svg>${rep(W * H, i => `<button class="tile" data-i="${i}" style="left:${px(i % W) - A / 2}px;top:${py(Math.floor(i / W)) - A / 2}px"><i class="disc"></i><i class="hot"></i><svg viewBox="-53 -53 106 106" aria-hidden="true"></svg></button>`)}
+      world: `${link(-1, r0)}${link(1, r1)}<svg class="run" viewBox="-520 -540 1040 1060" aria-hidden="true"></svg>${rep(W * H, i => `<button class="tile" data-i="${i}" style="left:${px(i % W) - A / 2}px;top:${py(Math.floor(i / W)) - A / 2}px"><i class="disc"></i><i class="fuse-live"></i><svg viewBox="-53 -53 106 106" aria-hidden="true"></svg></button>`)}
         <svg class="needles" viewBox="-520 -540 1040 1060" aria-hidden="true"><g id="volts" transform="translate(-235 -295)"><path d="M-1.6 6L0 -43L1.6 6Z"/><circle r="5"/></g><g id="amps" transform="translate(235 -295)"><path d="M-1.6 6L0 -43L1.6 6Z"/><circle r="5"/></g></svg>
         <div class="hole"><img class="hatch" src="img/puzzles/fuse-hatch.webp" alt="" draggable="false"></div><button class="lever" data-a="again" aria-label="Pull the lever to start again"><i></i></button>
         <img class="plate lamp" src="img/puzzles/fuse-back-lit.webp" alt="" draggable="false" style="left:-1150px;top:-1150px;width:2300px;height:2300px"><div class="halo"></div><p class="sr" aria-live="polite"></p>` });
@@ -188,7 +188,7 @@
         b.children[2].innerHTML = on ? p.filter(d => d !== from[i]).map(d => { const [a, c] = pt(from[i]), [e_, f] = pt(d); return `<path d="M${a} ${c}L0 0L${e_} ${f}"/>`; }).join('') : '';
         b.setAttribute('aria-label', `Row ${Math.floor(i / W) + 1}, number ${i % W + 1}: joins ${p.map(d => WAY[d]).join(' and ')}${on ? ', live' : ''}`);
       });
-      run.innerHTML = `<path d="M-417 ${py(r0)}H-300"/>` + (ok ? `<path d="M300 ${py(r1)}H417V-270L395 -318H300L95 -300L40 -315"/>` : ''); cu.querySelector('.link[data-side="1"]').classList.toggle('lit', ok);
+      run.innerHTML = `<path d="M-417 ${py(r0)}H-300"/>` + (ok ? `<path d="M300 ${py(r1)}H417V-270L395 -318H300L95 -300L40 -315"/>` : ''); cu.querySelector('.fuse-link[data-side="1"]').classList.toggle('lit', ok);
       if (!quiet && lit.size !== was) { if (lit.size > was) Sound.play('spark'); say.textContent = ok ? 'The bulb lights.' : `${lit.size} of ${W * H} live.`; } was = lit.size; want.volts = lit.size / (W * H); want.amps = ok ? .78 : 0; move(); return ok;
     };
     const point = () => Object.keys(needle).forEach(k => cu.querySelector('#' + k).setAttribute('transform', `translate(${k === 'volts' ? -235 : 235} -295) rotate(${-50 + 100 * needle[k]})`));
