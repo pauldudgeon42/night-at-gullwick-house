@@ -13,6 +13,7 @@ The eight rooms and the title scene are 3D sets, photographed in Blender like mi
 | `stage.py`, `roomshot.py`, `crop.py` | Camera and test pictures |
 | `closeups.py` | Corners of the same rooms through a long lens, for looking at evidence. Writes `img/evidence` and `js/evidence.js`. |
 | `develop.py`, `oidn.py` | Turns a render into the painted look, one picture for each set of lamps |
+| `house.py` | The house map: the whole building as an open dollhouse, wide and tall. `python house.py export ../..` writes the pictures and the room positions in `js/house.js`. |
 | `finals.py` | The finished pictures, the cut-outs for each variation, and `js/rooms.js` |
 
 They also need the finished faces of the lady and the admiral from `../people-and-props`, and Python with `bpy`, `numpy`, `opencv-python`, `OpenEXR` and `pillow`. Set `GULLWICK_ART` to a working folder with room for about 5 GB.

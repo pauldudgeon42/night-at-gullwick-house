@@ -34,7 +34,7 @@ Costumes can give false clues too. Nobody wears anything that looks like one of 
 | `pk.py`, `mats.py`, `ptex.py`, `pfurn.py`, `prooms.py` | Shapes, materials, textures and furniture the props share |
 | `finish.py` | Turns a prop render into the finished picture |
 | `book.py` | Things kept in Tess's notebook: push pins, paper clip, feather, pressed flowers, pencil |
-| `things.py`, `paper.py` | The interface: frame, plaque, watch, map, notebook, bell, letter, desk, note paper, luggage tag, cork |
+| `things.py`, `paper.py` | The interface: frame, plaque, watch, map, notebook, letter, desk, note paper, luggage tag, cork |
 
 - One prop at full size: `python props.py lantern --big`
 

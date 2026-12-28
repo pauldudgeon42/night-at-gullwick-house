@@ -31,7 +31,7 @@ def inroom():
     for f in files('inroom'):
         if f.count('-') == 1 and not (names and f[:-4].split('-')[1] not in names): put(Image.open(f'{HERE}/inroom/{f}'), 'rooms/guests/' + f[:-4], 86)
 def ui():
-    """Tess's things: the frame, plaque, watch, map, notebook, bell, letter, glass and desk."""
+    """Tess's things: the frame, plaque, watch, map, notebook, letter, glass and desk."""
     A = f'{HERE}/ui/'; G_ = f'{G}/img/ui/'
     def thing(n,size=None,q=88,f=None,o=None):
         p=A+n+'.png'
@@ -43,7 +43,7 @@ def ui():
     def rail(im): a=np.array(im.convert('RGB')).astype(float); a=a[:, :int(a.shape[1]*.62)]; m=a.mean((0,1)); col=np.array((66,45,33.)); a=a*(col/m); a=np.concatenate([a,a[:,::-1]],1); return Image.fromarray(a.clip(0,255).astype('uint8'))
     def calm(im): a=np.array(im).astype(float); b=np.array(im.filter(ImageFilter.GaussianBlur(26))).astype(float); H,W=a.shape[:2]; m=np.zeros((H,W)); m[26:-26,60:-60]=1; m=np.array(Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.GaussianBlur(8)))/255.; a[...,:3]=a[...,:3]*(1-m[...,None]*.62)+b[...,:3]*m[...,None]*.62; return Image.fromarray(a.clip(0,255).astype('uint8'))
     thing('frame',(600,600)); thing('cover',(600,600)); thing('rail',(1500,120),80,rail); thing('plaque',(500,170),88,calm); thing('red',(340,120)); thing('blue',(340,120)); thing('watch',(260,300)); thing('desk',(1600,900),80,lambda i:i.convert('RGB').crop((27,15,1573,885)))
-    for n in ('map','notebook','bell','seal'): thing(n,(220,220))
+    for n in ('map','notebook','seal'): thing(n,(220,220))
     for n in ('pin','brasspin','clip','feather','flower','pencil'):   # the loose things in the notebook, made by book.py
         p=f'{HERE}/props/nb_{n}.png'
         if os.path.exists(p): im=Image.open(p); im=im.crop(im.getbbox()); k={'pin':84,'brasspin':84,'clip':150,'feather':420,'flower':380,'pencil':420}[n]/max(im.size); im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS).save(f'{G_}nb-{n}.webp',quality=88,method=6,alpha_quality=92)

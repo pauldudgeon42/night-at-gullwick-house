@@ -10,8 +10,8 @@ function strings(src) {
   code(''); return out;
 }
 const lines = [];
-for (const f of ['data', 'case', 'game', 'puzzles', 'examine', 'cast', 'talk']) for (const s of strings(fs.readFileSync(`${ROOT}/js/${f}.js`, 'utf8'))) {
-  const t = s.replace(/<style[\s\S]*?<\/style>/g, '').replace(/(aria-label|title|placeholder|alt)="([^"]*)"/g, '>$2<').replace(/<\/?(?:b|i|em|span|u)\b[^<>]*>/g, '').replace(/<[^<>]*>/g, ' | ').replace(/&\w+;/g, ' ').replace(/[<>]/g, ' ').replace(/&nbsp;/g, ' ');
+for (const f of ['data', 'case', 'game', 'puzzles', 'examine', 'cast', 'talk', 'house']) for (const s of strings(fs.readFileSync(`${ROOT}/js/${f}.js`, 'utf8'))) {
+  const t = s.replace(/aria-describedby="\w+"/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/(aria-label|title|placeholder|alt)="([^"]*)"/g, '>$2<').replace(/<\/?(?:b|i|em|span|u)\b[^<>]*>/g, '').replace(/<[^<>]*>/g, ' | ').replace(/&\w+;/g, ' ').replace(/[<>]/g, ' ').replace(/&nbsp;/g, ' ');
   if (/translate[XY]?\(|cubic-bezier\(|^button, |rgba\(|^img\/|px Gochi|^\.\w/.test(t)) continue;                              // drawing instructions
   if (/^[\w.$:|#\-\[\]="' \u0000]*$/.test(t) && !/[A-Za-z]{2,} [a-z]{2,}/.test(t)) continue;         // names of things in the code, not words on the screen
   lines.push([f, t]);

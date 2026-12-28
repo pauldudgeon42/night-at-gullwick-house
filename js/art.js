@@ -54,7 +54,7 @@
   /* Fetch every picture quietly in the background, so none pops in late. */
   const preload = () => { const L = [...['brine', 'odette', 'quill', 'pottle', 'crane', 'sable', 'rory', 'thrupp', 'tess'].flatMap(n => [`people/${n}-head`, `people/${n}-talk`, 'people/' + n]), ...[...PICS].map(f => 'props/' + f)]; const next = () => { const f = L.shift(); if (!f) return; const i = new Image(); i.onload = i.onerror = () => setTimeout(next, 20); i.src = `img/${f}.webp`; }; next(); next(); };
 
-  /* Tess's things: the watch, map, notebook, bell and so on. */
+  /* Tess's things: the watch, map, notebook and so on. */
   const thing = (id, cls = 'ico') => pic('ui/' + id, cls);
 
   window.Art = { PICS, thing, preload, bust, por, fig, inroom, INK, p, r, c, e, l, at, rep, rnd, svg, icon, clueIcon };

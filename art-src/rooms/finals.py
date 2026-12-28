@@ -52,7 +52,7 @@ def save(room, q=82):
     from PIL import Image
     os.makedirs(WEB, exist_ok=True); S = DV.Shot(f'{OUT_}/{room}', 1); full, L = S.stack(); man = dict(layers=[n for n, _ in L], cuts={}, sky=[rd(P) for P in S.info['skies']], shaft=[[rd(P), [round(v, 2) for v in c], g] for P, c, a, g in S.info['shafts']]); W = lambda n: f'{WEB}/{n}.webp'; D_ = dict(L)
     for n, im in L: DV.save(W(f'{room}-{n}'), im, quality=q + 4 if n == 'base' else q)
-    Image.fromarray((full * 255 + .5).astype(np.uint8)).resize((480, 270), Image.LANCZOS).save(W(f'{room}-small'), quality=80, method=6)
+    Image.fromarray((full * 255 + .5).astype(np.uint8)).resize((720, 405), Image.LANCZOS).save(W(f'{room}-small'), quality=80, method=6)
     for tag, i, box, (a, b, h, w), f, V in variants(room, None, S):
         x0, y0 = int(round(box[0] * S.px)), int(round(box[1] * S.px)); al = feather(h, w, box, S.px); got = []; strip = []; mask = []
         for n, im in V:
