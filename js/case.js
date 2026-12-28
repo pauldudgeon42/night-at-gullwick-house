@@ -189,7 +189,7 @@
       if (s === alibi[culprit].with || (liar && s === alibi[liar].with)) add({ id: `confront:${s}`, type: 'firm', who: s });
     }
 
-    const minutes = [0, 205, 215, 215, 210, 200][night] - (twists.includes('ferry') ? 30 : 0);
+    const minutes = [0, 205, 235, 215, 210, 200][night] - (twists.includes('ferry') ? 30 : 0);
     const perm = R.shuffle(Object.keys(D.ROOMS).filter(r => r !== locked));
     const homes = p => { const Q = rng(`${seed}/${night}/walk${p}`); const o = p ? Q.shuffle(perm) : perm; const m = {}; cast.forEach((s, i) => { m[o[i]] = s; }); return m; };
     return { seed, night, last, week: w, twists, planted, cast, culprit, tool, hide, treasure, why: last ? w.grand : why, traits: tr, alibi, state, liar, truth, dump, missing, puzzles, slotClue, clue, counts, codeRooms, code: codeRooms.map(r => counts[r]), tune, locked, minutes, homes,
