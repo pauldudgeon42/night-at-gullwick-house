@@ -38,6 +38,7 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `js/evidence.js` | Which corner of a room each close-up shows. Written by `art-src/rooms/closeups.py`. |
 | `js/talk.js` | Conversations as you see them: the guest standing in the room, their changing face and blinking, the panel, the pause in a confrontation |
 | `js/cast.js` | Which face goes with which line for each guest, and how quickly they move. It never knows who did it. |
+| `js/guide.js` | Tess's notes: a line of help at a time for a new player. Each one stops for good once the player has done the thing it's about. |
 | `js/house.js` | The house map: the cutaway picture, where each room sits on it, and the doors that open when you walk somewhere. The room positions are written by `art-src/rooms/house.py`. |
 | `js/closeup.js` | The close-up view the puzzles and the evidence are built on. It stops everything it started as soon as you step away. |
 | `js/puzzles.js` | The drawer lock, torn letter, cipher wheel, piano and fuse box |
@@ -57,6 +58,8 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `node tests/puzzle-test.js` | The puzzles: every moving part answers to the real puzzle, progress is kept when you step away, nothing is given twice, and they work by mouse, touch and keyboard |
 | `node tests/examine-test.js` | Evidence close-ups: every clue shows its own picture and nothing that contradicts it, looking again is free, and they work by mouse, touch and keyboard |
 | `node tests/talk-test.js` | Conversations: costs and answers are right, asking again is free, a guest's face never gives anyone away, and nothing is left open when somebody moves |
+| `node tests/scene-test.js` | Walking from room to room when the pictures are slow: the room, its name, its guest and its spots always change together, and nothing is left over from another night |
+| `node tests/guide-test.js` | Tess's notes: 600 first nights followed in code, one followed with real presses, never over anything that can be pressed, and gone for good once they're not needed |
 | `node tests/map-test.js` | The house map and the shelf along the top: right rooms, floors and walking times, no gadget news without the gadget, and nothing covering anything else on nine screen sizes |
 | `node tests/picture-test.js` | Every clue has its own picture and none are missing |
 | `node tests/lights-test.js` | Every room picture exists. Lamps flicker, always come back, never flash more than three times a second, and stay still when the Mac asks for reduced motion. |

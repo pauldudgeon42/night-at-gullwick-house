@@ -3,9 +3,10 @@
   const $ = id => document.getElementById(id);
   const SAVE = 'gullwick.run4', BOOK = 'gullwick.casebook', PREFS = 'gullwick.prefs';
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (err) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (err) { /* private window: play on without saving */ } }, del(k) { try { localStorage.removeItem(k); } catch (err) { /* same */ } } };
-  const prefs = Object.assign({ sound: true, music: true, spots: matchMedia('(hover: none)').matches }, store.get(PREFS, {}));
+  const prefs = Object.assign({ sound: true, music: true, spots: matchMedia('(hover: none)').matches, notes: true, learnt: null }, store.get(PREFS, {}));
   Object.assign(Sound.on, { sound: prefs.sound, music: prefs.music });
   const book = Object.assign({ runs: 0, wins: 0, solved: 0, caught: {}, magpies: {}, endings: {}, log: [] }, store.get(BOOK, {}));
+  if (!prefs.learnt) prefs.learnt = book.solved ? Object.fromEntries(Guide.SKILLS.map(k => [k, 1])) : {};      // somebody who has caught a thief before doesn't need telling
   const { COST, NIGHTS, START, list, cap } = Case;
   let S = null, C = null, sheet = null, talk = null, paused = null, pick = {};
 
@@ -109,16 +110,16 @@
       requestAnimationFrame(() => t.classList.add('in')); setTimeout(() => { while (box.firstElementChild !== t && box.children.length > 1) box.firstElementChild.remove(); }, 600); $('stage').classList.add('ready'); if (id !== 'title') ahead();
     });
   }
-  function render() {
   /* Once this room is up, the pictures for the others are fetched one at a time, so the next door opens at once. */
   let aheadOf = ''; function ahead() { const key = `${S && S.seed}.${S && S.night}`; if (!S || !C || S.phase === 'over' || aheadOf === key) return; aheadOf = key; const all = Object.keys(D.ROOMS).filter(r => r !== S.room).flatMap(r => [...Scenes.files(r, variant(r)), ...standing(r)]); Scenes.fetch(all, () => aheadOf === key); }
+  function render() {
     const play = S && S.phase !== undefined; document.body.classList.toggle('playing', !!play); $('hud').hidden = !play; if (!play) return;
     for (const q of Object.values(D.SPOTS[S.room])) if (q.puzzle && C.puzzles[q.puzzle] && !S.solved[q.puzzle]) Puzzles.preload(q.puzzle);
     scene(S.room); guest(); spots(); hud(); $('torch').hidden = !C.twists.includes('blackout');
   }
   function guest() {
     const who = homes()[S.room], [x, y, h] = D.STAND[S.room], w = h * .38;
-    $('guest').innerHTML = who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.inroom(who, S.room)}<span class="tag">${nm(who)}</span></button>` : '';
+    $('guest').innerHTML = who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.inroom(who, S.room)}<span class="tag">${nm(who)}</span></button>` : ''; nudge();
   }
   const place = ([x, y, w, h]) => `left:${x / 16}%;top:${y / 9}%;width:${w / 16}%;height:${h / 9}%`;
   /* Things that are only there to be poked at: looking is free, and a lamp can be switched on and off. */
@@ -137,7 +138,7 @@
     const g = homes()[S.room] && D.STAND[S.room], gw = g && g[2] * .38, hid = ([x, y, w, h]) => g && Math.abs(x + w / 2 - g[0]) < gw / 2 && y + h / 2 > g[1] - g[2] && y + h / 2 < g[1];
     const all = [...Object.entries(D.POKES[S.room]).filter(([, s]) => !hid(s.box)).map(([id, s]) => [id, s, 'poke']), ...Object.entries(D.SPOTS[S.room]).map(([id, s]) => [id, s, looked(S.room, id, s) ? 'seen' : ''])].sort((a, b) => b[1].box[2] * b[1].box[3] - a[1].box[2] * a[1].box[3]);
     $('spots').className = prefs.spots ? 'show' : '';
-    $('spots').innerHTML = all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}${c === 'seen' ? ', looked at' : ''}"><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join('');
+    $('spots').innerHTML = all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}${c === 'seen' ? ', looked at' : ''}"><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join(''); nudge();
   }
   function hud(pop) {
     const t = START + S.used, ha = (t % 720) / 2, ma = (t % 60) * 6, end = budget();
@@ -147,13 +148,13 @@
     const cog = '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12H32M8 20H32M8 28H32"/><circle cx="25" cy="12" r="3.4"/><circle cx="14" cy="20" r="3.4"/><circle cx="22" cy="28" r="3.4"/></svg>';
     $('hud').innerHTML = `<div class="shelf"><div class="tell"><div class="time">${face}<div><b>${clock(S.used)}</b><small>${timed() ? `Ferry ${clock(end)}` : 'No rush tonight'}</small></div></div>${timed() ? `<div class="candles${S.candles === 1 ? ' last' : ''}" title="A wrong accusation puts one out"><span aria-hidden="true">${Array.from({ length: Math.max(3, S.candles) }, (_, i) => `<i class="${i < S.candles ? '' : 'out'}">${Art.icon('candle')}</i>`).join('')}</span><small>${S.candles} candle${S.candles === 1 ? '' : 's'}<u> left</u></small></div>` : ''}</div>
       <div class="where"><b>${D.ROOMS[S.room].name}</b><small>Night ${S.night} of ${NIGHTS}${gear('glass') ? `<s> · </s><span>${left(S.room)} clue${left(S.room) === 1 ? '' : 's'}<u> left here</u></span>` : ''}</small></div></div>
-      <nav aria-label="Tess’s things">${tool('spots', Art.thing('lens'), prefs.spots ? 'Hide spots' : 'Show spots', '', ` aria-pressed="${!!prefs.spots}"`)}${tool('map', Art.thing('map'), 'House')}${tool('book', Art.thing('notebook'), 'Notebook', `<em aria-label="${n} clue${n === 1 ? '' : 's'}">${n}</em>`)}${tool('accuse', Art.thing('seal'), 'Accuse')}${tool('menu', cog, 'Menu')}</nav>`;
+      <nav aria-label="Tess’s things">${tool('spots', Art.thing('lens'), prefs.spots ? 'Hide spots' : 'Show spots', '', ` aria-pressed="${!!prefs.spots}"`)}${tool('map', Art.thing('map'), 'House')}${tool('book', Art.thing('notebook'), 'Notebook', `<em aria-label="${n} clue${n === 1 ? '' : 's'}">${n}</em>`)}${tool('accuse', Art.thing('seal'), 'Accuse')}${tool('menu', cog, 'Menu')}</nav>`; nudge();
   }
 
   /* ---------- the caption bar ---------- */
   let sayT;
   function say(ic, text, more = '') {
-    part(); const b = $('say'); b.hidden = false; b.className = ''; clearTimeout(sayT);
+    part(); const b = $('say'); b.hidden = false; delete b.dataset.by; b.className = ''; nudge(); clearTimeout(sayT);
     b.innerHTML = `${ic ? `<div class="pic">${ic}</div>` : ''}<div class="txt">${text}${more}</div><button class="x" data-a="hush" aria-label="Close">×</button>`;
     dodge(b); void b.offsetWidth; b.className += ' in'; const pic = b.querySelector('.pic img'); if (pic && !pic.complete) pic.onload = () => { if (!b.hidden) dodge(b); };   // it grows when its picture arrives
   }
@@ -171,10 +172,11 @@
     const k = clue(id), V = examined(k); if (!V || S.late && !after) return false; hush(); quiet();
     const st = $('stage').getBoundingClientRect(), d = describe(k), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
     openSheet('close', `<div class="cu-box" role="dialog" aria-label="${d.title}"><div id="ex"></div><nav class="cu-tags">${tag('close', after ? 'Back to the notebook' : 'Step back')}</nav></div>`);
-    Examine.open($('ex'), Closeup.begin({ keep() {}, done() {} }), { views: V, d, fresh, after, where: source(id), here: !after && foundIn(id) === S.room, stage: st, spot: box && { x: st.left + (box[0] + box[2] / 2) * st.width / 1600, y: st.top + (box[1] + box[3] / 2) * st.height / 900 } }); return true;
+    Examine.open($('ex'), Closeup.begin({ keep() {}, done() {} }), { views: V, d, fresh, noted: noted(k), after, where: source(id), here: !after && foundIn(id) === S.room, stage: st, spot: box && { x: st.left + (box[0] + box[2] / 2) * st.width / 1600, y: st.top + (box[1] + box[3] / 2) * st.height / 900 } }); return true;
   }
-  function showClue(k, fresh, box) { if (examine(k.id, { fresh, box })) return; if (fresh) Sound.play('clue'); const d = describe(k); say(icon(k), `<h3>${d.title}</h3><p>${d.text}</p>`, fresh ? '<p class="new">Added to your notebook</p>' : ''); }
-  function hush() { $('say').hidden = true; if (!talk) return; part(); if (S.late && S.phase === 'play' && !sheet) lateSheet(); }
+  const noted = k => { const a = Guide.about(k); return `Added to your notebook${a ? `: a clue to <b>${a}</b>` : ''}`; };
+  function showClue(k, fresh, box) { if (examine(k.id, { fresh, box })) return; if (fresh) Sound.play('clue'); const d = describe(k); say(icon(k), `<h3>${d.title}</h3><p>${d.text}</p>`, fresh ? `<p class="new">${noted(k)}</p>` : ''); }
+  function hush() { $('say').hidden = true; delete $('say').dataset.by; nudge(); if (!talk) return; part(); if (S.late && S.phase === 'play' && !sheet) lateSheet(); }
   /* The end of a conversation, however it ends. Whoever was only waiting for you to finish goes after the others now. */
   function part(keep) { if (!talk) return; const who = talk, near = $('talk').contains(document.activeElement); paused = keep ? { who, view } : null; talk = null; Talk.close(); guest(); spots(); const g = $('guest').firstElementChild; if (near && g) g.focus({ preventScroll: true }); if (!paused && homes()[S.room] !== who) toast(`${nm(who)} goes after the others.`); }
   const leave = () => { if (paused) { paused = null; guest(); spots(); } };
@@ -213,11 +215,11 @@
   let view = null;
   const greeting = who => { const V = D.SUSPECTS[who], key = C.last ? 'last' : S.night > 2 && S.hi[who] && S.hi[who] < S.night ? 'later' : 'hello'; return { line: `“${V[key]}”`, mood: Cast.mood(who, key) }; };
   function openTalk(who, o) {
-    const V = D.SUSPECTS[who], [x, y, h] = D.STAND[S.room]; closeSheet(); $('say').hidden = true; talk = who; S.hi = S.hi || {}; S.hi[who] = S.hi[who] || S.night; view = o || greeting(who);
+    const V = D.SUSPECTS[who], [x, y, h] = D.STAND[S.room]; closeSheet(); $('say').hidden = true; delete $('say').dataset.by; talk = who; S.hi = S.hi || {}; S.hi[who] = S.hi[who] || S.night; view = o || greeting(who);
     const q = id => { const got = has(`${id}:${who}`), m = mins(ASK[id][1]); return `<button class="${got ? 'got' : 'new'}${id === 'confront' && !got ? ' hot' : ''}" data-a="ask" data-v="${id}"><span>${ASK[id][0]}</span>${got ? '<small>asked<i>, hear again</i></small>' : m && m.replace('<small>', '<small class="cost">')}</button>`; };
     const asks = S.late ? '<p class="tk-late">Outside, the ferry sounds its whistle. There’s no time for another question.</p>' : `${S.lies[who] && !has(`confront:${who}`) ? q('confront') : ''}${q('alibi')}${q('heard')}${q('watch')}${C.last ? '' : q('worry')}${has(`confront:${who}`) ? q('confront') : ''}${gear('handbook') && !S.spent.handbook && has(`alibi:${who}`) ? '<button class="new" data-a="guide"><span>Check the Lie-Spotter’s Guide</span></button>' : ''}`;
     const foot = `${heard(who).length ? `<button data-a="history" data-v="${who}">What’s been said</button>` : ''}<button data-a="hush">${S.late ? 'Hurry to the door' : 'Leave them to it'}</button>`;
-    Talk.open({ who, name: V.name, role: V.role, from: [x / 16, (y - h * .8) / 9], asks, foot, ...view, ...(view.again ? { press: null, note: '' } : {}) }); $('guest').innerHTML = '';
+    Talk.open({ who, name: V.name, role: V.role, from: [x / 16, (y - h * .8) / 9], asks, foot, ...view, ...(view.again ? { press: null, note: '' } : {}) }); $('guest').innerHTML = ''; nudge();
   }
   const quote = id => ({ alibi: `“${ASK.alibi[0]}”`, heard: `“${ASK.heard[0]}”`, worry: `“${ASK.worry[0]}”`, confront: `“${ASK.confront[0]}”`, watch: 'You take a good look.' })[id];
   /* What gave them away: the other half of the pair of clues that caught them out. */
@@ -250,8 +252,8 @@
 
   /* ---------- sheets: everything that covers the scene ---------- */
   let back = null;
-  function openSheet(name, html, cls = '') { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; b.focus({ preventScroll: true }); }
-  function closeSheet() { const stow = Examine.leave(); Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; if (stow) stow(); }
+  function openSheet(name, html, cls = '') { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; b.focus({ preventScroll: true }); nudge(); }
+  function closeSheet() { const stow = Examine.leave(); Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; if (stow) stow(); nudge(); }
   const shut = '<button class="x" data-a="close" aria-label="Close">×</button>';
 
   function title() {
@@ -267,7 +269,7 @@
   const RULES = [['lens', 'Search the rooms', 'Tap anything that looks interesting. Turn on “Show spots” if you’d rather not hunt. A spot you’ve looked at gets a tick.'], ['map', 'Find your way', 'The house map shows every room and who is in it. A padlock means you’ll need a key. When you’re playing against the clock, each room says how long the walk is before you set off.'], [() => Art.icon('speech'), 'Question the guests', 'Everyone tells the truth about what they saw and heard. The thief lies about where they were, and might even name a companion. Somebody else may lie too, to hide something silly.'], ['notebook', 'Pin clues together', 'In the notebook, press the pins on two clues to put them side by side, then connect them. If one proves or disproves the other, you’ll find out, and the names cross themselves off.'], ['seal', 'Make your accusation', 'Name the thief, the tool, the hiding place and, from the second night, the reason. Get it wrong and you lose a candle, but you’ll hear how many answers were right.'], ['watch', 'Mind the clock', 'Looking, asking, walking and searching all use up minutes. When the ferry leaves, the searching stops, so choose what matters.'], [() => Art.icon('mag', ''), 'Unmask the Magpie', 'Somebody is putting the thieves up to it. The fuse box in the boathouse gives away one thing about them each night, and you’ll need it on the last. Listen to the gossip, too. Now and then somebody points at the real thief, and that’s something the Magpie would never do.'], [() => Art.icon('envelope'), 'Collect your reward', 'After each solved case you can take a gadget, or let the thief talk and hear what they know.']];
   const how = () => openSheet('how', `<div class="paper wide">${shut}<h2>How to play</h2><div class="rules">${RULES.map(([p, h, t]) => `<div>${typeof p === 'string' ? Art.thing(p) : p()}<div><h3>${h}</h3><p>${t}</p></div></div>`).join('')}</div><p><b>Keys:</b> N notebook, H house, S show spots, 1 to 6 ask a question, Esc close.</p><button class="btn main" data-a="close">Got it</button></div>`);
   const seedSheet = err => openSheet('seed', `<div class="paper small">${shut}<h2>Enter a case number</h2><p>Every run has a case number. Type a friend’s to play exactly the same five nights.</p><form id="seedform"><input id="seedbox" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Case number" placeholder="For example GULL42">${err ? `<p class="err">${err}</p>` : ''}<button class="btn main" data-m="timed">Play it</button><button class="btn" data-m="calm">Play it relaxed</button></form></div>`);
-  const prefSheet = () => openSheet('prefs', `<div class="paper small">${shut}<h2>${S && C && document.body.classList.contains('playing') ? 'Menu' : 'Sound'}</h2>${S && C && document.body.classList.contains('playing') ? `<p>Case number <b class="seed">${S.seed}</b>, night ${S.night}. Your game saves itself as you go.</p>` : ''}<div class="stack"><button class="btn" data-a="toggle" data-v="sound">Sound effects: ${prefs.sound ? 'on' : 'off'}</button><button class="btn" data-a="toggle" data-v="music">Music: ${prefs.music ? 'on' : 'off'}</button>${document.fullscreenEnabled ? '<button class="btn" data-a="full">Full screen</button>' : ''}<button class="btn" data-a="how">How to play</button>${document.body.classList.contains('playing') ? '<button class="btn" data-a="title">Save and go to the title</button>' : ''}</div></div>`);
+  const prefSheet = () => openSheet('prefs', `<div class="paper small">${shut}<h2>${S && C && document.body.classList.contains('playing') ? 'Menu' : 'Sound'}</h2>${S && C && document.body.classList.contains('playing') ? `<p>Case number <b class="seed">${S.seed}</b>, night ${S.night}. Your game saves itself as you go.</p>` : ''}<div class="stack"><button class="btn" data-a="toggle" data-v="sound">Sound effects: ${prefs.sound ? 'on' : 'off'}</button><button class="btn" data-a="toggle" data-v="music">Music: ${prefs.music ? 'on' : 'off'}</button><button class="btn" data-a="tessnotes">Tess’s notes: ${prefs.notes ? 'on' : 'off'}<small>A line of help while you’re finding your feet</small></button>${document.fullscreenEnabled ? '<button class="btn" data-a="full">Full screen</button>' : ''}<button class="btn" data-a="how">How to play</button>${document.body.classList.contains('playing') ? '<button class="btn" data-a="title">Save and go to the title</button>' : ''}</div></div>`);
 
   function intro() {
     const tw = C.twists.map(t => `<li><b>${D.TWISTS[t].name}.</b> ${D.TWISTS[t].text}</li>`).join('');
@@ -281,7 +283,7 @@
     const task = C.last ? `Tonight the thief <b>is the Magpie</b>. Find out <b>who</b>, with <b>what tool</b>, <b>where</b> it’s hidden, and <b>why</b> the Magpie did it all` : `Find out <b>who</b> took it, <b>what tool</b> they used${reasons() ? ', <b>where</b> it’s hidden and <b>why</b> they did it' : ' and <b>where</b> it’s hidden'}`;
     openSheet('intro', `<div class="paper wide"><div class="stolen">${Art.icon(C.treasure)}<small>Stolen at nine o’clock</small></div><div><p class="kick">Night ${S.night} of ${NIGHTS}</p><h2>The case of ${T()}</h2><p>${t1} Gone: ${T()}, ${D.TREASURES[C.treasure].blurb}.</p><p>${task}${timed() ? `, before the ferry leaves at <b>${clock(budget())}</b>` : ''}.</p>${tw ? `<ul class="tw">${tw}</ul>` : ''}<div class="lineup">${C.cast.map(s => `<figure><span class="ph">${Art.por(s)}</span><figcaption>${nm(s)}</figcaption></figure>`).join('')}</div><button class="btn main" data-a="begin">Start in the music room</button></div></div>`);
   }
-  function begin() { S.phase = 'play'; save(); closeSheet(); Sound.play('thunder'); render(); say(Art.bust('tess'), `<h3>Tess Arkwright</h3><p>${S.night === 1 ? 'Right. The display case first. Then the rug in the hall, and then I start asking awkward questions.' : C.last ? 'Just you and me tonight, Magpie. Let’s see what my notes say about you.' : ['Here we go again. Display case first, then questions. And I want a look at that fuse box.', 'Third time. Somebody here is getting good at this, so I’d better be better.', 'Four nights, four empty cases. Fuse box, notebook, questions. In that order, if I can manage it.'][S.night - 2]}</p>`); }
+  function begin() { S.phase = 'play'; save(); closeSheet(); Sound.play('thunder'); render(); say(Art.bust('tess'), `<h3>Tess Arkwright</h3><p>${S.night === 1 ? 'Right. The display case first. Then the rug in the hall, and then I start asking awkward questions.' : C.last ? 'Just you and me tonight, Magpie. Let’s see what my notes say about you.' : ['Here we go again. Display case first, then questions. And I want a look at that fuse box.', 'Third time. Somebody here is getting good at this, so I’d better be better.', 'Four nights, four empty cases. Fuse box, notebook, questions. In that order, if I can manage it.'][S.night - 2]}</p>`); $('say').dataset.by = 'tess'; }
 
   /* The house, cut open like a doll's house. js/house.js draws it. What a gadget would tell you only goes in once you own the gadget. */
   function map(dog) {
@@ -480,6 +482,7 @@
     const note = nb.note && (nb.note.clue ? detail(nb.note.clue) : (() => { const v = nb.note.cell, q = option(v); return `<article class="full"><div class="cellhead"><span class="cp">${q.pic}</span><div><h2>${q.name}</h2>${q.sub ? `<p class="src">${q.sub}</p>` : ''}${stamp(v)}</div></div>${because(v)}<h3>Your own mark</h3>${marker(v)}</article>`; })());
     openSheet('book', `<div class="nb t-${nb.tab} ${turn ? 'turn' : ''}"><nav class="index" aria-label="Notebook sections">${Object.entries(TABS).map(([k, [n, s]]) => `<button class="i-${k} ${nb.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}" aria-label="${n}" ${nb.tab === k ? 'aria-current="page"' : ''}><span class="ln">${n}</span><span class="sn">${s}</span></button>`).join('')}</nav>${shut}
       <div class="leather"><div class="pages" data-keep="p"><section class="pg l" data-keep="l"><div class="in">${L}</div></section><section class="pg r" data-keep="r"><div class="in">${R}</div></section></div></div>
+      <p class="tess-in" role="status" hidden></p>
       <div class="desk ${nb.a ? 'has' : ''}"><div class="held">${nb.a ? mini(nb.a, 1) + (nb.b ? mini(nb.b, 2) : '<span class="wait">Pin a second clue to compare them.</span>') + (nb.tab !== 'links' ? '<button class="btn main" data-a="compare">Compare</button>' : '') : `<span class="wait">${ui('pin', 'pp')} Press the pin on a clue to put it on the table.</span>`}</div><button class="btn think" data-a="think">Think it over ${mins('think')}</button></div>
       ${note ? `<div class="over" data-a="unread"></div><div class="overpage" role="dialog" aria-label="Full page"><button class="x" data-a="unread" aria-label="Close">×</button><div class="in" data-keep="n${nb.note.clue || nb.note.cell}">${note}</div></div>` : ''}</div>`, 'dim');
     if (!turn) document.querySelectorAll('.nb [data-keep]').forEach(e => { const k = e.dataset.keep; if (k in tops && !(k === 'r' && (was.read !== nb.read || was.who !== nb.who))) e.scrollTop = tops[k]; });
@@ -601,6 +604,22 @@
     openSheet('cases', `<div class="paper wide">${shut}<h2>Tess’s casebook</h2><p>${book.solved} case${book.solved === 1 ? '' : 's'} solved in ${book.runs} run${book.runs === 1 ? '' : 's'}, with ${book.wins} full week${book.wins === 1 ? '' : 's'}. Thieves caught: ${got} of ${total}. Endings seen: ${Object.keys(book.endings).length} of 8.</p><div class="lineup rogues">${Object.keys(D.SUSPECTS).map(s => `<figure class="${book.caught[s] ? '' : 'not'}"><span class="ph">${Art.por(s)}</span><figcaption>${nm(s)}<small>${book.caught[s] ? `caught ${book.caught[s]}×${book.magpies[s] ? ', and was the Magpie' : ''}` : 'not caught yet'}</small></figcaption></figure>`).join('')}</div><ul class="log">${book.log.slice(0, 12).map(g => `<li class="${g.ok ? '' : 'lost'}"><b>${cap(D.TREASURES[g.treasure].name)}</b><span>${g.ok ? '' : 'Got away: '}${nm(g.who)}, ${D.TOOLS[g.how].a}, ${D.HIDES[g.where].a}</span><small>${g.seed}, night ${g.night}</small></li>`).join('') || '<li>No cases yet. The pages are very clean.</li>'}</ul></div>`);
   }
 
+  /* ---------- Tess's notes ----------
+     A line of help at a time while somebody is new, and something lit up to go with it. js/guide.js decides what they say. They're worked out again after anything changes. */
+  let due = false, cheer = false, litAt = null; const nudge = () => { if (due) return; due = true; queueMicrotask(() => { due = false; notes(); }); };
+  function notes() {
+    const box = $('tess'), on = prefs.notes && S && C && S.phase === 'play' && !S.late && document.body.classList.contains('playing'), before = prefs.learnt.compare;
+    document.querySelectorAll('.tip-on').forEach(e => e.classList.remove('tip-on')); if (S && C && S.known) { const now = Guide.shown(C, S), more = Object.keys(now).filter(k => !prefs.learnt[k]); if (more.length) { for (const k of more) prefs.learnt[k] = 1; store.set(PREFS, prefs); } }
+    if (!before && prefs.learnt.compare && sheet === 'book') cheer = true; if (sheet !== 'book' || !nb.res) cheer = false;
+    const n = on && Guide.next({ C, S, at: homes(), learnt: prefs.learnt, locked: C.locked && !has('item:key') ? [C.locked] : [], tab: nb.tab, a: nb.a, b: nb.b });
+    const text = !n ? '' : n.say, inBook = cheer ? 'One name gone, and I can prove it. Stories and rooms, tools and hiding places: they all work the same way.' : n ? n.book || '' : '';
+    /* in the room, but not over somebody's shoulder on a small screen, and not while she's saying it out loud */
+    const show = !!text && !sheet && $('say').dataset.by !== 'tess'; if (show && box.dataset.id !== n.id + text) { box.dataset.id = n.id + text; box.querySelector('p').textContent = text; box.classList.remove('in'); void box.offsetWidth; } box.hidden = !show; if (show) box.classList.add('in'); else delete box.dataset.id;
+    const inn = document.querySelector('#sheet .tess-in'); if (inn) { const t = sheet === 'book' ? inBook : text; inn.hidden = !t; if (inn.textContent !== t) inn.textContent = t; const nb = inn.closest('.nb'); if (nb) nb.classList.toggle('noted', !!t); }
+    if (n) for (const q of n.at) for (const e of document.querySelectorAll(q)) if (!sheet || $('sheet').contains(e)) e.classList.add('tip-on');
+    const lit = sheet === 'book' && document.querySelector('.pages .tip-on'), key = lit && `${lit.dataset.a}.${lit.dataset.v}`; if (lit && key !== litAt && (r => r.top < 60 || r.bottom > innerHeight - 130)(lit.getBoundingClientRect())) lit.scrollIntoView({ block: 'center' }); litAt = key;      // on a small screen the pin may be further down the page
+  }
+
   /* ---------- lamps and weather ---------- */
   let last = 0; Lights.thunder = () => setTimeout(() => Sound.play('thunder'), 900);
   function frame(t) { requestAnimationFrame(frame); if (t - last < 30 || document.hidden) return; last = t; Lights.tick(t); }
@@ -618,6 +637,7 @@
     close: () => { if (Examine.live && Examine.live.after) return closeSheet(); if (sheet === 'history' && fromBook) return notebook(); if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); pickUp(); } else title(); },
     begin, take, seal, after: () => S.phase === 'choice' ? choice() : gadgets(), fate: decide, deal, next: () => S.phase === 'dealt' && startNight(S.night + 1), endtitle: () => { store.del(SAVE); S = null; title(); },
     new: v => { Sound.start(); newRun(v); }, resume, title: () => { save(); title(); }, how, casebook, seed: () => seedSheet(), prefs: prefSheet, menu: () => { if (talk) part(true); hush(); prefSheet(); },
+    tessnotes: v => { prefs.notes = !prefs.notes; if (prefs.notes) prefs.learnt = {}; store.set(PREFS, prefs); Sound.play('paper'); if (v === 'away') { nudge(); toast('Put away. They’re in the menu if you want them back.'); } else prefSheet(); },
     toggle: v => { prefs[v] = !prefs[v]; Sound.set(v, prefs[v]); store.set(PREFS, prefs); prefSheet(); }, full: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('Full screen isn’t available here.')); },
     spots: () => { prefs.spots = !prefs.spots; store.set(PREFS, prefs); spots(); hud(); },
   };

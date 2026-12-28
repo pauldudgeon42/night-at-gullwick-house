@@ -73,7 +73,7 @@
   function open(box, me, o) {
     const V = o.views; let v, W, H, tall, area, base, w, h, frame, over = false, z = 1, cx = .5, cy = .5, at = null;
     box.innerHTML = `<div class="ex ${o.fresh ? 'fresh' : ''}"><div class="ex-tray"></div><div class="ex-pic"></div><div class="ex-lamp"></div><div class="shade"></div>
-      <aside class="ex-slip"><div class="in"><p class="src">${o.where}</p><h3>${o.d.title}</h3><p class="ex-text">${o.d.text}</p><p class="ex-noted" ${o.fresh ? '' : 'data-old'}>${o.fresh ? 'Added to your notebook' : 'Already in your notebook'}</p></div></aside>
+      <aside class="ex-slip"><div class="in"><p class="src">${o.where}</p><h3>${o.d.title}</h3><p class="ex-text">${o.d.text}</p><p class="ex-noted" ${o.fresh ? '' : 'data-old'}>${o.fresh ? o.noted || 'Added to your notebook' : 'Already in your notebook'}</p></div></aside>
       ${V.length > 1 ? `<div class="ex-leaves">${V.map((q, i) => `<button data-leaf="${i}"><img src="${src(q)}" alt=""><span>${q.label}</span></button>`).join('')}</div>` : ''}
       <div class="ex-tools"><button class="ex-turn" data-turn="-1" aria-label="Turn it to the left"><svg viewBox="0 0 40 40"><path d="M12 8 4 17l12 4M5 17c9-3 22 0 29 13"/></svg></button><button class="ex-turn" data-turn="1" aria-label="Turn it to the right"><svg viewBox="0 0 40 40"><path d="m28 8 8 9-12 4M35 17C26 14 13 17 6 30"/></svg></button><button class="ex-over">Turn it over</button><button class="ex-lens" aria-label="Look closer"><img src="img/ui/lens.webp" alt=""></button></div><p class="sr" aria-live="polite"></p></div>`;
     const ex = box.firstElementChild, $ = q => ex.querySelector(q), pic = $('.ex-pic'), slip = $('.ex-slip'), lens = $('.ex-lens'), say = t => { ex.querySelector('.sr').textContent = t; };

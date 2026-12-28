@@ -58,7 +58,7 @@ const parts = {
   },
   async once(b) {
     const pg = await game(b); await look(pg, 'mark'); const s = await state(pg), v = await js(pg, () => [Game.C.clue.mark.value, document.querySelector('.rest').getAttribute('src'), document.querySelector('.ex-text').textContent, document.querySelector('.ex-noted').textContent, D.MARKS[Game.C.clue.mark.value].text]);
-    assert.strictEqual(v[1], `img/evidence/mark-${v[0]}.webp`); assert.strictEqual(v[2], v[4], 'the words are the clue’s own'); assert.strictEqual(v[3], 'Added to your notebook'); assert(s.known.includes('mark') && s.used > 10, 'found, and paid for once'); await away(pg); await landed(pg);
+    assert.strictEqual(v[1], `img/evidence/mark-${v[0]}.webp`); assert.strictEqual(v[2], v[4], 'the words are the clue’s own'); assert.strictEqual(v[3], 'Added to your notebook: a clue to the tool'); assert(s.known.includes('mark') && s.used > 10, 'found, and paid for once'); await away(pg); await landed(pg);
     await look(pg, 'mark'); assert.strictEqual(await pg.textContent('.ex-noted'), 'Already in your notebook'); assert.deepStrictEqual(await state(pg), s, 'looking again is free'); await away(pg); assert.strictEqual(await pg.locator('.ex-ghost').count(), 0, 'nothing flies into the notebook twice');
     await pg.click('#hud [data-a=book]'); await pg.click('[data-a=clue][data-v=mark], [data-v=mark]'); await pg.click('[data-a=examine][data-v=mark]'); await seen(pg); assert.strictEqual(await pg.textContent('.cu-tag'), 'Back to the notebook'); await away(pg); await pg.waitForSelector('#sheet.s-book'); assert.deepStrictEqual(await state(pg), s, 'nor does it cost anything from the notebook');
     return [pg, 'once: a find is written down and paid for once, and can be looked at again for nothing'];
