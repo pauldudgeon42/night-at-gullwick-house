@@ -21,16 +21,18 @@
     attic: { drip: [[668, 40, 655]] }, conservatory: { glint: [[640, 590, 290, 50, '176,226,222'], [705, 497, 180, 14, '176,226,222']], falls: [[724, 508, 612], [776, 516, 628], [838, 516, 628], [868, 508, 612]], drip: [[1180, 0, 800]] },
     boathouse: { glint: [[470, 470, 660, 130, '190,235,240']], drip: [[1010, 0, 850], [420, 0, 800]] }, title: { glint: [[0, 625, 470, 260, '190,235,240'], [900, 700, 330, 180, '255,214,140']] },
   };
-  let room = null, lays = [], els = {}, off = {}, stage, cv, g, sky = [], shafts = [], rain = [], dust = [], strike = null, next = 6, fork = null, clock = 0, last = 0, onThunder = () => {};
+  let room = null, dark = false, lays = [], els = {}, off = {}, stage, cv, g, sky = [], shafts = [], rain = [], dust = [], strike = null, next = 6, fork = null, clock = 0, last = 0, onThunder = () => {};
 
-  function show(id, box, info) {
-    if (room === id) { for (const q of lays) { q.el = box.querySelector('.lay-' + q.l); q.el.style.opacity = q.l === 'bolt' && calm ? 0 : off[id + q.l] ? 0 : q.v; } return; }   // the same room with a drawer open: carry on as you were
-    room = id; stage = document.getElementById('stage'); cv = document.getElementById('rain'); g = cv.getContext('2d'); stage.dataset.room = id;
+  /* With the fuses blown, anything electric is only as bright as the torch makes it. Candles, fires and the lighthouse don't mind. */
+  const DIM = .34, dead = l => dark && ['lamp', 'buzz', 'pool'].includes(l);
+  function show(id, box, info, blown = false) {
+    if (room === id && dark === blown) { for (const q of lays) { q.el = box.querySelector('.lay-' + q.l); q.el.style.opacity = q.l === 'bolt' && calm ? 0 : off[id + q.l] ? 0 : q.v; } return; }   // the same room with a drawer open: carry on as you were
+    room = id; dark = blown; stage = document.getElementById('stage'); cv = document.getElementById('rain'); g = cv.getContext('2d'); stage.dataset.room = id;
     lays = info.layers.filter(l => l !== 'base').map((l, i) => ({ l, el: box.querySelector('.lay-' + l), s: i * 2.7 + id.length, v: 1, due: clock + rnd(2, 9), run: null })); els = Object.fromEntries(lays.map(q => [q.l, q]));
     sky = info.sky || []; shafts = info.shaft || []; const size = P => { const x = P.map(p => p[0]), y = P.map(p => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
     rain = calm ? [] : sky.flatMap((P, i) => { const [a, b, c, d] = size(P); return Array.from({ length: Math.round(clamp((c - a) * (d - b) / 2600 + 10, 0, 130)) }, () => ({ i, a, b, w: c - a, h: d - b, x: Math.random(), y: Math.random(), v: rnd(.7, 1.4), k: Math.random() })); });
     dust = calm ? [] : shafts.flatMap(([P, , lay], i) => { const [a, b, c, d] = size(P); return Array.from({ length: 16 }, () => ({ i, lay, a, b, w: c - a, h: d - b, x: Math.random(), y: Math.random(), r: rnd(.8, 2.4), s: Math.random() * 9 })); });
-    g.clearRect(0, 0, 1600, 900); for (const q of lays) q.el.style.opacity = q.l === 'bolt' ? 0 : off[id + q.l] ? 0 : 1; next = clock + rnd(5, 11);
+    g.clearRect(0, 0, 1600, 900); for (const q of lays) q.el.style.opacity = q.l === 'bolt' ? 0 : off[id + q.l] ? 0 : dead(q.l) ? q.v = DIM : 1; next = clock + rnd(5, 11);
   }
   /* A lamp the player can switch. Says whether it is now lit. */
   function toggle(l) { const k = room + l; off[k] = !off[k]; if (calm && els[l]) els[l].el.style.opacity = off[k] ? 0 : 1; return !off[k]; }
@@ -39,6 +41,7 @@
     const K = KIND[q.l] || KIND.lamp; let to = K.glow ? K.glow(t, q.s) : 1, quick = 14;
     if (q.l === 'beam') { const a = t * (room === 'title' ? .42 : .7); if (room === 'title') { q.el.style.transform = `scaleX(${Math.cos(a).toFixed(3)})`; to = .72 + .28 * Math.abs(Math.sin(a)); } else to = .04 + .96 * Math.pow(Math.max(0, Math.cos(a)), 5); quick = 30; }
     if (q.l === 'bolt') { if (!strike) { if (q.v) { q.v = 0; q.el.style.opacity = 0; } return; } const s = t - strike; to = s < .07 ? .95 : s < .3 ? .22 : s < .42 ? .7 : 0; quick = s < .5 ? 26 : 6; if (s > 1.4) { strike = null; to = 0; q.v = 0; } }
+    else if (dead(q.l)) to = DIM;
     else if (K.gap) {
       if (!q.run && t > q.due) { q.run = K.tricks[Math.floor(Math.random() * K.tricks.length)].slice(); q.till = t + q.run[0][1]; }
       if (q.run) { if (t > q.till) { q.run.shift(); if (q.run.length) q.till = t + q.run[0][1]; else { q.run = null; q.due = t + rnd(...K.gap); } } if (q.run) { to = Math.min(to + .06, q.run[0][0]); quick = 22; } }
@@ -72,5 +75,5 @@
     if (clock > next && !strike) { next = clock + rnd(16, 42); if (els.bolt) { strike = clock; const P = sky[0]; fork = null; if (P) { const x = P.map(p => p[0]), a = Math.min(...x), b = Math.max(...x); fork = branch(rnd(a + (b - a) * .1, b - (b - a) * .1), Math.min(...P.map(p => p[1])), room === 'title' ? 13 : 7, 1.6, room === 'title' ? 3.4 : 2.4, []); } onThunder(); } }
     weather(clock, dt); const on = lays.filter(q => !['bolt', 'beam', 'pool'].includes(q.l)); stage.style.setProperty('--lum', (on.reduce((s, q) => s + q.v, 0) / (on.length || 1)).toFixed(2));
   }
-  window.Lights = { show, tick, toggle, lit: l => !off[room + l], calm, set thunder(f) { onThunder = f; }, get levels() { return Object.fromEntries(lays.map(q => [q.l, q.v])); } };
+  window.Lights = { show, tick, toggle, reset: () => { off = {}; }, lit: l => !off[room + l], calm, set thunder(f) { onThunder = f; }, get levels() { return Object.fromEntries(lays.map(q => [q.l, q.v])); } };
 })();

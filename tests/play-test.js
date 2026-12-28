@@ -59,7 +59,7 @@ const parts = {
     const pg = await open(b); await start(pg, 'TESTRUN'); const got = [];
     for (let n = 1; n <= 5; n++) {
       if (n === 3) { await pg.reload(); await tap(pg, 'resume'); assert.strictEqual(await pg.evaluate(() => Game.S.night), 3, 'the save survives a reload'); }
-      got.push(await night(pg, n === 3 && (async () => { await tap(pg, 'book'); await tap(pg, 'tab', 'magpie'); await tap(pg, 'seal', await pg.evaluate(() => Case.week(Game.S.seed).magpie)); await shot(pg, 'sealed'); await tap(pg, 'close'); }))); await shot(pg, 'win' + n);
+      got.push(await night(pg, n === 3 && (async () => { await tap(pg, 'book'); await tap(pg, 'tab', 'magpie'); const m = await pg.evaluate(() => Case.week(Game.S.seed).magpie); await tap(pg, 'hunch', m); await tap(pg, 'seal', m); await shot(pg, 'sealed'); await tap(pg, 'close'); }))); await shot(pg, 'win' + n);
       if (n === 5) assert((await pg.textContent('.s-win')).includes('You knew all along'), 'the envelope is opened'); await tap(pg, 'after'); if (n === 5) break; if (n === 2 || n === 4) { await shot(pg, 'gadgets' + n); await tap(pg, 'deal'); await shot(pg, 'deal' + n); await tap(pg, 'next'); } else await pg.locator('[data-a=take]').first().click();
       await shot(pg, 'intro' + (n + 1));
     }
