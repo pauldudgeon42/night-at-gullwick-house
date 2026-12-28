@@ -110,6 +110,33 @@ const parts = {
     const pg = await open(b, null); await pg.click('[data-a=new]'); assert.strictEqual(await pg.locator('.warn').count(), 0); await pg.click('[data-a=new][data-v=calm]'); assert.deepStrictEqual([(await S(pg)).mode, await pg.locator('.candles').count()], ['calm', 0]); await shut(pg);
     return 'a week is never thrown away without a word, and the gentler clock works from the start or the middle';
   },
+  /* Things to be counted come up close, and their dots lie beside them. */
+  async count(b) {
+    const c = find(c => !c.locked && !c.twists.includes('blackout')); let n = 0;
+    await Promise.all([PHONE, SIDE, { w: 1180, h: 660 }].map(async size => { const pg = await open(b, { seed: c.seed }, size); if (!await pg.locator('#spots.show').count()) await pg.click('#hud [data-a=spots]');
+      for (const r of Object.keys(D.ROOMS).filter(r => D.SPOTS[r].count)) {
+        await pg.evaluate(s => localStorage.setItem('gullwick.run4', JSON.stringify(s)), blank({ seed: c.seed, room: r })); await pg.reload(); await pg.click('[data-a=resume]'); await pg.waitForSelector('#stage:not(.turning)');
+        const o = await pg.evaluate(([x, y, w, h]) => { const S = document.getElementById('stage').getBoundingClientRect(), k = S.width / 1600, e = document.querySelector('#spots [data-v=count]'), d = e.querySelector('i').getBoundingClientRect(); e.click(); const N = document.querySelector('#say .near').getBoundingClientRect(), T = document.querySelector('#say .txt').getBoundingClientRect(), B = document.getElementById('say').getBoundingClientRect(); return { dot: (d.y + d.height / 2 - S.y) / k - y - h, zoom: N.width / w / k, apart: T.x >= N.right - 1 || T.y >= N.bottom - 1, in: N.x >= 0 && N.right <= innerWidth && N.y >= -1 && N.bottom <= innerHeight + 1 && T.right <= B.right + 1 && T.width > 60, same: document.querySelectorAll('#say .near .cut').length === document.querySelectorAll('#scene .layer.in .cut').length }; }, D.SPOTS[r].count.box);
+        assert(o.dot >= -1, `${r}: the dot covers what has to be counted`); assert(o.zoom > (size === PHONE ? .9 : .6), `${r} ${size.w}: ${o.zoom}`); if (size === PHONE && !['attic'].includes(r)) assert(o.zoom > 2, `${r}: only ${o.zoom.toFixed(1)} times nearer`); assert(o.apart && o.in && o.same, `${r} ${size.w} ${JSON.stringify(o)}`); n++;
+      } await shut(pg); })); return `${n} close looks on three screens, each showing tonight’s own picture`;
+  },
+  /* Two clues on the table: the button that joins them is always in sight, and a pair that doesn't fit says why. */
+  async join(b) {
+    const Case = require('../js/case.js'), c = find(c => !c.locked, 3), ids = Object.keys(c.clue), kinds = {}; let n = 0; for (const x of ids) for (const y of ids) if (x < y && !Case.relate(c, x, y)) kinds[[c.clue[x].type, c.clue[y].type].sort().join('+')] = [x, y];
+    for (const size of [PHONE, SIDE, { w: 1180, h: 660 }, { w: 820, h: 1180, mob: true }]) {
+      const [x, y] = kinds['alibi+state'], pg = await open(b, { seed: c.seed, night: 3, known: ids }, size); await pg.click('#hud [data-a=book]'); await pg.click('.nb [data-a=tab][data-v=links]'); for (const v of [x, y]) await pg.evaluate(v => document.querySelector(`.clips [data-a=pin][data-v="${v}"]`).click(), v); await pg.waitForTimeout(500);
+      const seen = await pg.evaluate(() => { const e = document.querySelector('[data-a=connect]'), q = e.getBoundingClientRect(), t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return q.bottom <= innerHeight && !!t && t.closest('[data-a=connect]') === e; }); assert(seen, `${size.w}x${size.h}: “Connect these two” is out of sight`); await pg.click('[data-a=connect]'); await pg.waitForTimeout(400); const say = await pg.locator('.verdict.no').innerText(); assert(/To test a story, find out what/.test(say), say); assert.strictEqual(await pg.locator('[data-a=connect]').count(), 0); await shut(pg);
+    }
+    const pg = await open(b, { seed: c.seed, night: 3, known: ids }); await pg.click('#hud [data-a=book]'); await pg.click('.nb [data-a=tab][data-v=links]');
+    for (const [k, [x, y]] of Object.entries(kinds)) { const say = await pg.evaluate(([x, y]) => { const q = s => document.querySelector(s); while (q('.table .off')) q('.table .off').click(); for (const v of [x, y]) q(`.clips [data-a=pin][data-v="${v}"]`)?.click(); const e = q('.nb .held [data-a=connect]') || q('[data-a=connect]'); if (!e) return ''; e.click(); const t = q('.verdict.no').innerText; q('.nb [data-a=clear]').click(); return t; }, [x, y]); if (!say) continue; n++; assert(!/undefined|null|NaN|\[object/.test(say), `${k}: ${say}`); assert(!/ and .* fit together\.\s*$/.test(say.trim()), `${k} gives no reason: ${say}`); }
+    assert(n > 40, `only ${n} kinds of pair`); await shut(pg); return `in sight on four screens, and ${n} kinds of pair that don’t fit each say why`;
+  },
+  /* A night with the lights out: the torch goes where the finger goes. */
+  async torch(b) {
+    const c = find(c => !c.locked && c.twists.includes('blackout')), pg = await open(b, { seed: c.seed }, PHONE), cdp = await pg.context().newCDPSession(pg), at = () => pg.evaluate(() => { const t = document.getElementById('torch').style; return [parseFloat(t.getPropertyValue('--x')), parseFloat(t.getPropertyValue('--y'))]; }), S0 = await pg.locator('#stage').boundingBox(), put = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: S0.x + S0.width * x, y: S0.y + S0.height * y }] });
+    for (const [[a, d], [e, f]] of [[[.2, .5], [.8, .5]], [[.5, .2], [.5, .8]], [[.7, .7], [.3, .3]]]) { await put('touchStart', a, d); let q = await at(); assert(Math.abs(q[0] - a * 100) < 2 && Math.abs(q[1] - d * 100) < 2, 'it jumps to the finger ' + q); for (let i = 1; i <= 12; i++) { await put('touchMove', a + (e - a) * i / 12, d + (f - d) * i / 12); await pg.waitForTimeout(16); } await pg.waitForTimeout(120); q = await at(); assert(Math.abs(q[0] - e * 100) < 3 && Math.abs(q[1] - f * 100) < 3, `the torch stopped at ${q.map(Math.round)}, the finger at ${[e * 100, f * 100]}`); await put('touchEnd'); }
+    await shut(pg); return 'it follows a finger across, down and slantwise';
+  },
   /* Press any part of a guest you can see and they talk to you. Press just past them and you get what's there. */
   async people(b) {
     const O = require('../js/outline.js'), inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if (b > y !== e > y && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
