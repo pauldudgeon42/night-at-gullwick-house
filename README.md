@@ -22,6 +22,8 @@ Solve a night and you either take a gadget for the rest of the week, or let the 
 
 Every run has a **case number** (in the menu). Give it to a friend and they get exactly the same week.
 
+There are three ways to play: against the clock, with a **gentler clock** (more minutes and five candles), or **relaxed**, with no clock at all. If a timed week gets too tight, the menu has *Give me more time*. On a first night, Tess's notes point the way until you've got the hang of it.
+
 ## For whoever changes the code
 
 Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.

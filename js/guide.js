@@ -67,7 +67,7 @@
     }
 
     /* The Magpie's clue in the fuse box can't be had on any other night, and nothing else points to it. */
-    if (!learnt.fuse && !C.last && C.puzzles.wires && !locked.includes('boathouse')) return S.room === 'boathouse' ? { id: 'fuse', say: 'The fuse box is down here. Somebody has been at it.', at: [pick('fuse')] } : { id: 'fuse', say: 'All the lights went out at once. Has somebody been at the fuse box? It’s down in the boathouse.', at: ['.h-map', cell('boathouse')] };
+    if (!learnt.fuse && !C.last && C.puzzles.wires && !locked.includes('boathouse')) return S.room === 'boathouse' ? { id: 'fuse', say: 'The fuse box is down here. Somebody has been at it.', at: [pick('fuse')] } : { id: 'fuse', say: 'What put the lights out? The fuse box is in the boathouse.', at: ['.h-map', cell('boathouse')] };
 
     /* 4. From the second night: whose worry does the letter play on? */
     if (!learnt.why && C.night > 1 && !C.last && of('topic').length) {
