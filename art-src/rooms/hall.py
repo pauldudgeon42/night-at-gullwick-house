@@ -86,5 +86,5 @@ def hall(v):
     # ---- close to us: the arch we are standing in, its curtain, and a hall chair with a wet cape on it
     box(-2.42, -4.6, 0, .36, .40, 4.6, oak, .02); panelling(-2.56, -2.28, .5, 3.9, 1, 3, dz, -4.80); port = cloth((.105, .020, .022), 'velvet'); curtain(-2.36, -1.80, -.02, 4.3, port, -4.5, 5, .07, (.62, .34), -1, seed=4, n=90, tie=gilt)
     box(2.45, -4.6, 0, .36, .40, 4.6, oak, .02)
-    fills(92, 48); puddle(-.2, -1.35, .75, .20, 3); puddle(2.45, -2.45, .36, .2, 5); leaves(-.3, -1.4, .9, 14, 3); leaves(1.1, -1.6, .4, 4, 4)
+    fills(92, 48); puddle(-.2, -1.35, .75, .20, 3); puddle(2.45, -2.45, .36, .2, 5); CLOSE[0] or leaves(-.3, -1.4, .9, 14, 3); CLOSE[0] or leaves(1.1, -1.6, .4, 4, 4)      # from close to, these would be taken for footprints
     cobweb(-3.95, -.04, 3.76, .6, seed=1); strand((-.6, -2.6, 2.7), (-1.6, -.4, 3.5), .16); wear(.6); weather(.34, .34, .35)

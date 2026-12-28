@@ -11,6 +11,7 @@ The eight rooms and the title scene are 3D sets, photographed in Blender like mi
 | `kit.py`, `furn.py`, `mats.py`, `tex.py` | Shapes, furniture, materials, wallpapers and signs |
 | `age.py` | Dust, grime, cobwebs, puddles, peeling paper and fallen plaster |
 | `stage.py`, `roomshot.py`, `crop.py` | Camera and test pictures |
+| `closeups.py` | Corners of the same rooms through a long lens, for looking at evidence. Writes `img/evidence` and `js/evidence.js`. |
 | `develop.py`, `oidn.py` | Turns a render into the painted look, one picture for each set of lamps |
 | `finals.py` | The finished pictures, the cut-outs for each variation, and `js/rooms.js` |
 
@@ -22,6 +23,10 @@ They also need the finished faces of the lady and the admiral from `../people-an
 4. `python finals.py manifest` rewrites `js/rooms.js`.
 
 Every set of lamps is rendered apart from the others, so the game can dim, flicker or switch off one set and its shadows go with it. `js/lights.js` does that part.
+
+## Evidence close-ups
+
+`python closeups.py library` photographs every close-up in the library, `python closeups.py poker-gone s=9 w=750` takes a quick one, and `python closeups.py export ../..` puts them in the game. Each one uses the same set and camera as the room, so it can't disagree with it. Keep what matters in the left two thirds: Tess's page covers the rest. If something moves, change its ring in `NOTES` in `js/examine.js`.
 
 ## Dressing a room
 

@@ -95,7 +95,7 @@
   /* What this room looks like tonight, and which of its doors and drawers have been opened. */
   const OPENS = { kitchen: ['sink'], study: ['cabinet', 'desk'], attic: ['trunk'] };
   const isOpen = (r, id) => { const s = D.SPOTS[r][id]; return s.kind === 'puzzle' && C.puzzles[s.puzzle] ? !!S.solved[s.puzzle] : !!S.done[`${r}.${id}`]; };
-  const variant = r => ({ n: C.counts[r] || 5, gone: Object.values(D.SPOTS[r]).some(s => s.tool && C.missing.includes(s.tool)), mark: r === 'gallery' && C.clue.mark.value, state: C.clue[`state:${r}`] && C.clue[`state:${r}`].value, level: r === 'hall' && C.clue.level.value, open: (OPENS[r] || []).filter(id => isOpen(r, id)) });
+  const variant = r => ({ n: C.counts[r] || 5, gone: Object.values(D.SPOTS[r]).some(s => s.tool && C.missing.includes(s.tool)), mark: r === 'gallery' && C.clue.mark.value, state: C.clue[`state:${r}`] && (C.clue[`state:${r}`].two ? 'pair' : C.clue[`state:${r}`].value), level: r === 'hall' && C.clue.level.value, open: (OPENS[r] || []).filter(id => isOpen(r, id)) });
   let drawn = null;
   function scene(id) {
     const v = id === 'title' ? null : variant(id), html = Scenes.html(id, v); if (drawn === html) return; drawn = html;
@@ -122,7 +122,10 @@
   const spotClue = (r, id) => { const s = D.SPOTS[r][id]; return s.kind === 'state' ? `state:${r}` : s.kind === 'tool' ? `tool:${s.tool}` : s.kind === 'mark' || s.kind === 'level' ? s.kind : s.kind === 'slot' ? C.slotClue[`${r}.${id}`] : s.kind === 'puzzle' ? C.puzzles[s.puzzle] : null; };
   const left = r => Object.keys(D.SPOTS[r]).filter(id => { const k = spotClue(r, id); return k && !has(k); }).length;
   /* Clues and ordinary things feel the same to the pointer. The smaller ones go on top, and whatever a guest is standing in front of is out of reach. */
+  /* The close-ups for this room are fetched while the player looks round, so they open at once. */
+  let fetching; const fetchCloseups = r => { clearTimeout(fetching); fetching = setTimeout(() => { if (S && S.room === r && S.phase === 'play') for (const id of Object.keys(D.SPOTS[r])) { const k = spotClue(r, id), V = k && examined(clue(k)); if (V) Examine.pictures(V).forEach(Closeup.load); } }, 900); };
   function spots() {
+    fetchCloseups(S.room);
     const g = homes()[S.room] && D.STAND[S.room], gw = g && g[2] * .38, hid = ([x, y, w, h]) => g && Math.abs(x + w / 2 - g[0]) < gw / 2 && y + h / 2 > g[1] - g[2] && y + h / 2 < g[1];
     const all = [...Object.entries(D.POKES[S.room]).filter(([, s]) => !hid(s.box)).map(([id, s]) => [id, s, 'poke']), ...Object.entries(D.SPOTS[S.room]).map(([id, s]) => [id, s, S.done[`${S.room}.${id}`] && !(s.kind === 'puzzle' && C.puzzles[s.puzzle] && !S.solved[s.puzzle]) ? 'seen' : ''])].sort((a, b) => b[1].box[2] * b[1].box[3] - a[1].box[2] * a[1].box[3]);
     $('spots').className = prefs.spots ? 'show' : '';
@@ -145,7 +148,15 @@
     b.innerHTML = `${ic ? `<div class="pic">${ic}</div>` : ''}<div class="txt">${text}${more}</div><button class="x" data-a="hush" aria-label="Close">×</button>`;
     void b.offsetWidth; b.className = 'in';
   }
-  function showClue(k, fresh) { const d = describe(k); say(icon(k), `<h3>${d.title}</h3><p>${d.text}</p>`, fresh ? '<p class="new">Added to your notebook</p>' : ''); }
+  /* A find worth a proper look opens as the thing itself. Anything smaller is told in the caption bar. */
+  function examined(k) { const v = Examine.views({ ...k, ...(k.type === 'item' && k.item === 'sheet' ? { tune: C.tune } : {}), ...(k.sign && clue(k.sign) ? { timer: `${clue(k.sign).trait}_${clue(k.sign).value}` } : {}) }, describe(k)); return k.type === 'mag' && (signSaid(k) || k.night !== S.night) ? null : v; }
+  function examine(id, { fresh, box, after } = {}) {
+    const k = clue(id), V = examined(k); if (!V || S.late && !after) return false; hush(); quiet();
+    const st = $('stage').getBoundingClientRect(), d = describe(k), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
+    openSheet('close', `<div class="cu-box" role="dialog" aria-label="${d.title}"><div id="ex"></div><nav class="cu-tags">${tag('close', after ? 'Back to the notebook' : 'Step back')}</nav></div>`);
+    Examine.open($('ex'), Closeup.begin({ keep() {}, done() {} }), { views: V, d, fresh, after, where: source(id), here: !after && foundIn(id) === S.room, stage: st, spot: box && { x: st.left + (box[0] + box[2] / 2) * st.width / 1600, y: st.top + (box[1] + box[3] / 2) * st.height / 900 } }); return true;
+  }
+  function showClue(k, fresh, box) { if (examine(k.id, { fresh, box })) return; if (fresh) Sound.play('clue'); const d = describe(k); say(icon(k), `<h3>${d.title}</h3><p>${d.text}</p>`, fresh ? '<p class="new">Added to your notebook</p>' : ''); }
   function hush() { $('say').hidden = true; talk = null; }
   const quiet = () => { clearTimeout(toastT); $('toast').className = ''; };
   let toastT; function toast(t) { const b = $('toast'); b.textContent = t; b.className = 'in'; clearTimeout(toastT); toastT = setTimeout(() => { b.className = ''; }, 3200); }
@@ -154,10 +165,10 @@
     const s = D.SPOTS[S.room][id], key = `${S.room}.${id}`, first = !S.done[key];
     if (s.kind === 'count') { S.done[key] = 1; save(); spots(); return say(null, `<h3>${s.label}</h3><p>${s.text}</p>`, S.known.includes('item:code') && C.codeRooms.includes(S.room) && C.puzzles.code ? '<p class="new">This is one of the numbers for the drawer. Count carefully.</p>' : ''); }
     if (s.kind === 'hide') return hideSpot(id);
-    if (s.kind === 'puzzle' && C.puzzles[s.puzzle]) return S.solved[s.puzzle] ? showClue(clue(C.puzzles[s.puzzle])) : puzzle(s.puzzle);
+    if (s.kind === 'puzzle' && C.puzzles[s.puzzle]) return S.solved[s.puzzle] ? showClue(clue(C.puzzles[s.puzzle]), false, s.box) : puzzle(s.puzzle);
     const k = spotClue(S.room, id); S.done[key] = 1;
     if (first) spend('look');
-    if (k) { const fresh = learn(k); if (fresh) Sound.play('clue'); showClue(clue(k), fresh); if (fresh && clue(k).type === 'tool' && clue(k).value === 'there') toast(`Crossed off: ${D.TOOLS[clue(k).tool].a}`); }
+    if (k) { const fresh = learn(k); showClue(clue(k), fresh, s.box); if (fresh && clue(k).type === 'tool' && clue(k).value === 'there') toast(`Crossed off: ${D.TOOLS[clue(k).tool].a}`); }
     else { if (first) Sound.play('dud'); say(null, `<h3>${s.label}</h3><p>${s.dud}</p>`); }
     save(); spots(); hud(); scene(S.room);
   }
@@ -194,8 +205,8 @@
 
   /* ---------- sheets: everything that covers the scene ---------- */
   let back = null;
-  function openSheet(name, html, cls = '') { Closeup.end(); if (!sheet) back = document.activeElement; const still = sheet === name; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; b.focus({ preventScroll: true }); }
-  function closeSheet() { Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; }
+  function openSheet(name, html, cls = '') { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; b.focus({ preventScroll: true }); }
+  function closeSheet() { const stow = Examine.leave(); Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; if (stow) stow(); }
   const shut = '<button class="x" data-a="close" aria-label="Close">×</button>';
 
   function title() {
@@ -316,7 +327,7 @@
   function detail(id) {
     const k = clue(id), d = describe(k), L = linked(id), other = l => l.a === id ? l.b : l.a, near = foundIn(id), tied = new Set(L.map(other));
     const kin = S.known.filter(i => i !== id && !tied.has(i) && (k.who ? clue(i).who === k.who : near && foundIn(i) === near)).slice(0, 5);
-    return `<article class="full"><p class="exhibit"><span>${LABEL[k.type]}</span><span>No. ${S.known.indexOf(id) + 1}</span></p><div class="shot ${/por/.test(icon(k)) ? 'face' : ''}">${icon(k)}${ui('tape', 'tape')}</div><h2>${d.title}</h2><p class="src">${source(id)}</p><p class="${said(k) ? 'typed' : 'body'}">${d.text}</p><p class="margin">${d.short}</p>${pinBtn(id, 1)}
+    return `<article class="full"><p class="exhibit"><span>${LABEL[k.type]}</span><span>No. ${S.known.indexOf(id) + 1}</span></p><div class="shot ${/por/.test(icon(k)) ? 'face' : ''}">${icon(k)}${ui('tape', 'tape')}</div><h2>${d.title}</h2><p class="src">${source(id)}</p><p class="${said(k) ? 'typed' : 'body'}">${d.text}</p><p class="margin">${d.short}</p>${pinBtn(id, 1)}${examined(k) ? `<button class="again" data-a="examine" data-v="${id}">Look at it again</button>` : ''}
       ${L.length ? `<h3>Connected to</h3><ul class="rel">${L.map(l => `<li><button data-a="link" data-v="${l.id}"><span class="cp">${icon(clue(other(l)))}</span><span><b>${describe(clue(other(l))).title}</b><small>${l.title}</small></span></button></li>`).join('')}</ul>` : ''}
       ${kin.length ? `<h3>${k.who ? `Also about ${nm(k.who)}` : 'From the same room'}</h3><ul class="rel">${kin.map(i => `<li><button data-a="read" data-v="${i}"><span class="cp">${icon(clue(i))}</span><span><b>${describe(clue(i)).title}</b><small>${describe(clue(i)).short}</small></span></button></li>`).join('')}</ul>` : ''}</article>`;
   }
@@ -468,7 +479,7 @@
     const me = Closeup.begin(o); if (q) { const px = (q[0] + q[2] / 2) / 16, py = (q[1] + q[3] / 2) / 9; me.from = { px, py, x: st.left + st.width * px / 100, y: st.top + st.height * py / 100 }; }
     Puzzles.open[kind]($('puz'), C, has, me, lines, S.prog[kind]);
   }
-  function solved(kind) { if (S.solved[kind]) return; S.solved[kind] = 1; delete S.prog[kind]; S.done[`${Case.roomOf(kind)}.${kind}`] = 1; spend('look'); closeSheet(); Sound.play('unlock'); const id = C.puzzles[kind]; learn(id); save(); spots(); scene(S.room); showClue(clue(id), true); }
+  function solved(kind) { if (S.solved[kind]) return; S.solved[kind] = 1; delete S.prog[kind]; S.done[`${Case.roomOf(kind)}.${kind}`] = 1; spend('look'); closeSheet(); Sound.play('unlock'); const id = C.puzzles[kind]; learn(id); save(); spots(); scene(S.room); showClue(clue(id), true, Object.values(D.SPOTS[S.room]).find(s => s.puzzle === kind)?.box); }
 
   /* ---------- accusing ---------- */
   function accuse() {
@@ -550,14 +561,14 @@
   /* ---------- clicks and keys ---------- */
   const busy = () => S && (S.phase !== 'play' || S.late);
   const act = {
-    look: v => busy() || look(v), poke: v => busy() || poke(v), search: v => busy() || search(v), talk: v => { if (busy()) return; Sound.play('paper'); openTalk(v); }, ask: v => busy() || ask(v), guide: () => busy() || guide(), hush,
+    look: v => busy() || look(v), examine: v => examine(v, { after: () => notebook() }), poke: v => busy() || poke(v), search: v => busy() || search(v), talk: v => { if (busy()) return; Sound.play('paper'); openTalk(v); }, ask: v => busy() || ask(v), guide: () => busy() || guide(), hush,
     map: () => busy() || (hush(), Sound.play('paper'), map()), go: v => busy() || go(v), biscuit: () => busy() || biscuit(),
     book: () => { hush(); nb.note = nb.res = null; Sound.play('paper'); notebook(); }, tab: v => turnTo(v), read, unread, pin, connect, link: showLink, compare: () => turnTo('links'), clear: () => { nb.a = nb.b = nb.res = null; notebook(); },
     suspect: v => { nb.who = v; nb.tab === 'suspects' && !nb.note ? (Sound.play('paper'), notebook({ to: '.pg.r', narrow: 1 })) : turnTo('suspects', { who: v }); }, why: v => { nb.note = { cell: v }; Sound.play('paper'); notebook(); }, set: setMark, sort: v => { nb.sort = v; notebook(); }, tray: v => { nb.tray = v; notebook(); },
     think: () => S.late ? toast('No time left to think!') : think(), mark: cycle,
     accuse: () => { hush(); Sound.play('paper'); accuse(); }, choose: v => { const [c, i] = v.split('.'); pick[c] = i; Sound.play('click'); accuse(); }, point, lastlook: () => { hush(); notebook(); },
     pick: () => Closeup.give(() => { S.spent.picks = 1; }), force: () => Closeup.give(() => spend('force')), again: () => Closeup.again(),
-    close: () => { if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); } else title(); },
+    close: () => { if (Examine.live && Examine.live.after) return closeSheet(); if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); } else title(); },
     begin, take, seal, after: () => S.phase === 'choice' ? choice() : gadgets(), fate: decide, deal, next: () => S.phase === 'dealt' && startNight(S.night + 1), endtitle: () => { store.del(SAVE); S = null; title(); },
     new: v => { Sound.start(); newRun(v); }, resume, title: () => { save(); title(); }, how, casebook, seed: () => seedSheet(), prefs: prefSheet, menu: () => { hush(); prefSheet(); },
     toggle: v => { prefs[v] = !prefs[v]; Sound.set(v, prefs[v]); store.set(PREFS, prefs); prefSheet(); }, full: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('Full screen isn’t available here.')); },

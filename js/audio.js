@@ -54,6 +54,9 @@
     bark: () => { if (!ctx || !on.sound) return; [0, .22].forEach(d => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d; o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(240, t + .12); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); o.connect(g); g.connect(master); o.start(t); o.stop(t + .16); }); },
     thunder: () => { burst(2.6, 110, 5, 'lowpass'); setTimeout(() => burst(1.6, 80, 4, 'lowpass'), 500); },
     note: n => { if (!ctx || !on.sound) return; const t = ctx.currentTime, k = Math.pow(2, (60 - n) / 24); tone(hz(n), t, 1.5 * k, .22, 'triangle'); tone(hz(n + 12), t, .7 * k, .07); tone(hz(n + 19), t, .35 * k, .025); burst(.02, 900, 1.1, 'bandpass', 3); },
+    lean: () => { burst(.30, 520, .8, 'lowpass'); burst(.22, 1700, .22, 'bandpass', 1); },
+    pencil: () => [0, 90, 150, 260, 330, 470, 540, 640, 760].forEach((d, i) => setTimeout(() => burst(.05 + (i % 3) * .025, 3100 + (i % 4) * 420, .5, 'bandpass', 2.5), d)),
+    stow: () => { burst(.10, 1500, 1.1, 'bandpass', 1); setTimeout(() => burst(.06, 240, 2.6, 'lowpass'), 70); },
     lift: () => burst(.07, 3200, .8, 'bandpass', 1),
   };
   window.Sound = { start, on, set(k, v) { on[k] = v; if (!ctx) return; if (k === 'music') musicBus.gain.setTargetAtTime(v ? .5 : 0, ctx.currentTime, .2); else rainBus.gain.setTargetAtTime(v ? .16 : 0, ctx.currentTime, .2); }, play: (k, a) => { try { if (ctx) fx[k](a); } catch (err) { /* sound is never worth stopping the game for */ } } };

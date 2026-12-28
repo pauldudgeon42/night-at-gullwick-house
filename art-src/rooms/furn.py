@@ -107,16 +107,30 @@ def case(x, y, mark='', full=None):
     with spot('mark'):
         if mark == 'prised':       # the front corner post and rail are bent outward
             P = [(x + X, y - Y_, z0), (x + X + .02, y - Y_ - .03, z0 + .25), (x + X + .10, y - Y_ - .13, z0 + .46), (x + X + .05, y - Y_ - .07, z0 + .62), (x + X, y - Y_, z1)]; rod(P, t * .55, b, 10, 30); rod([(x - X, y - Y_, z1), (x + .1, y - Y_, z1), (x + X - .12, y - Y_ - .05, z1 - .05), (x + X, y - Y_, z1)], t * .5, b, 10, 24)
-            for k in range(4): rod([(x + X - .02 + .02 * k, y - Y_ - .06 - .018 * k, z0 + .30 + .05 * k), (x + X + .06 + .015 * k, y - Y_ - .13 - .01 * k, z0 + .33 + .05 * k)], .004, paint((.95, .85, .6), .2), 5)
+            G_ = smoothline(np.array(P, float), 60)
+            r_ = np.random.RandomState(4)
+            for k in range(7 if CLOSE[0] else 4):      # bare metal where the thing that did it dug in
+                q = z0 + .36 + (.021 * k + r_.uniform(-.006, .006) if CLOSE[0] else .05 * k); u = np.interp(q, G_[:, 2], G_[:, 0]); w_ = np.interp(q, G_[:, 2], G_[:, 1]); e_ = r_.uniform(.3, 1.); rod([(u - .017 * e_, w_ - .009, q - .010 * e_), (u - .004, w_ - .0192, q + r_.uniform(-.003, .003)), (u + .011 * e_, w_ - .0165, q + .007 * e_)], r_.uniform(.0005, .0013) if CLOSE[0] else .004, material('bared', (1, .74, .36), .16, metal=1, emit=.05), 5)
+            c = 2 * X; hollow(rect(x - .03, z0 + .015, c - .10, z1 - z0 - .08), rect(x - .03, z0 + .05, c - .17, z1 - z0 - .15), y - Y_ - .012, .022, b, .004); lock(x + X - .10, y - Y_ - .030, z0 + .38, b, 'clean')      # the lock itself was never touched
         else:
             box(x, y - Y_, z1 - t / 2, 2 * X, t, t, b, .005)
             a = -26                # the door stands open
             with group((x - X, y - Y_, 0), a): c = 2 * X; hollow(rect(c / 2, z0 + .015, c - .02, z1 - z0 - .05), rect(c / 2, z0 + .05, c - .09, z1 - z0 - .12), -.005, .022, b, .004); lock(c - .05, -.02, z0 + .38, b, mark)
 def lock(x, y, z, b, mark):
+    if CLOSE[0]: return finelock(x, y, z, b, mark)
     slab([(x - .035, z - .055), (x + .035, z - .055), (x + .035, z + .055), (x - .035, z + .055)], y - .004, .012, b, .003); turn(x, y - .012, z + .012, [(0, 0), (.009, 0), (.009, .004), (0, .004)], paint((.005, .005, .005), .9), 14, axis='y'); slab([(x - .004, z - .02), (x + .004, z - .02), (x + .003, z + .01), (x - .003, z + .01)], y - .013, .004, paint((.005, .005, .005), .9), 0)
     if mark == 'picked':
         r = np.random.RandomState(3); m = glow((1, .93, .72), 1.6)
         for k in range(16): a = r.uniform(0, 6.28); q = r.uniform(.012, .02); L = r.uniform(.018, .042); rod([(x + q * math.cos(a), y - .014, z + .01 + q * math.sin(a)), (x + (q + L) * math.cos(a + .25), y - .014, z + .01 + (q + L) * math.sin(a + .25))], .0016, m, 5)
+def finelock(x, y, z, b, mark):
+    """The same lock, near enough to count the scratches."""
+    f = y - .0112; dk = paint((.004, .004, .004), .9); dull = brass(.5, (.50, .33, .12)); dish = material('lockdish', (.46, .30, .11), .5, metal=.35, spec=.4); st = lambda w, h, c: [(x - w + c, z - h), (x + w - c, z - h), (x + w - c, z - h + c), (x + w, z - h + c), (x + w, z + h - c), (x + w - c, z + h - c), (x + w - c, z + h), (x - w + c, z + h), (x - w + c, z + h - c), (x - w, z + h - c), (x - w, z - h + c), (x - w + c, z - h + c)]
+    slab(st(.036, .056, .008), y - .004, .012, b, .0018); slab(st(.030, .050, .008), y - .0062, .010, dull, .001); turn(x, f, z + .008, [(0, 0), (.0225, 0), (.0225, .0012), (.0205, .0030), (.0180, .0030), (.0165, .0012), (0, .0012)][::-1], dish, 64, axis='y')
+    kh = [(x + .0052 * math.cos(t), z + .012 + .0052 * math.sin(t)) for t in np.linspace(-.95, math.pi + .95, 26)] + [(x - .0052, z - .006), (x + .0052, z - .006)]; slab(kh, f - .0014, .0012, dk, 0); rim = brass(.12); hoop = kh + [kh[0]]; rod([(a, f - .0021, c) for a, c in hoop], .0006, rim, 8)
+    for sx, sz in ((-1, 1), (1, 1), (-1, -1), (1, -1)): X_, Z_ = x + sx * .0215, z + sz * .0415; turn(X_, f, Z_, [(0, .0014), (.0022, .0012), (.0034, 0), (0, 0)], b, 20, axis='y'); a = sx * .6 + sz; rod([(X_ - .0026 * math.cos(a), f - .0016, Z_ - .0026 * math.sin(a)), (X_ + .0026 * math.cos(a), f - .0016, Z_ + .0026 * math.sin(a))], .00035, dk, 4)
+    if mark == 'picked':       # something long and sharp, slipping again and again
+        r = np.random.RandomState(3); m = material('scratch', (1, .86, .52), .18, emit=.35)
+        for k in range(46): a = r.uniform(0, 6.283); q = r.uniform(.0062, .0110); L = r.uniform(.003, .012) * (1.9 if k % 9 == 0 else 1); c = r.uniform(-.5, .5); P = [(x + (q + L * t) * math.cos(a + c * t), z + .008 + (q + L * t) * math.sin(a + c * t)) for t in np.linspace(0, 1, 7)]; P = [(a_, f - (.0032 if .0160 < math.hypot(a_ - x, c_ - z - .008) < .0215 else .0013), c_) for a_, c_ in P if abs(a_ - x) < .029 and abs(c_ - z) < .049]; len(P) > 1 and rod(P, np.linspace(.00026, .00008, len(P)) * r.uniform(.6, 1.3), m, 4)
 
 # ---------- music room ----------
 def harp(x, y, h=1.75, rot=0):

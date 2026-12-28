@@ -1,6 +1,6 @@
 """Age and weather: dust, grime, cobwebs, puddles, peeling paper, fallen plaster. Also dead lamps and other signs of neglect."""
 from kit import *
-import kit
+import kit; from PIL import Image, ImageDraw, ImageFilter
 def oldwall(tex, w=8.0, h=4.6, rough=.72, spec=.35, bump=.35, tint=None): return paper(tex, rough, rep=(1 / w, 1 / h), spec=spec, bump=bump, tint=tint)
 def clean(m): m['clean'] = 1; return m
 def weather(dust=.55, grime=.45, damp=.5, color=(.20, .185, .15)):
@@ -80,8 +80,16 @@ def prints(P, seed=0, c=(.05, .03, .018), a=.72, z=.0165, L=.25, toes=False, siz
     P = np.array(P, float); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; m = clean(material('mud', c, .55)); m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = a; n = int(d[-1] / (L * 1.25)) + 1; out = []
     for i in range(n):
         q = min(d[-1], i * L * 1.25); p = np.array([np.interp(q, d, P[:, k]) for k in (0, 1)]); e = np.array([np.interp(min(d[-1], q + .1), d, P[:, k]) for k in (0, 1)]) - np.array([np.interp(max(0, q - .1), d, P[:, k]) for k in (0, 1)]); u = e / (np.linalg.norm(e) + 1e-9); v = np.array([-u[1], u[0]]); s = 1 if i % 2 else -1; o = p + v * s * .075
+        if CLOSE[0]: out.append(sole(o, u, v, s, z, toes, size, seed + i, c)); continue
         for a_, b_, off in (((.062, .042, .055),) if toes else ((.078, .043, .05), (.036, .034, -.085))): t = np.linspace(0, 2 * math.pi, 18, endpoint=False); out.append(mesh([(*(o + u * (off + a_ * size * math.cos(w)) + v * b_ * size * math.sin(w) * (1 + .15 * math.cos(w))), z) for w in t], [list(range(18))], m, name='print'))
     return out
+def sole(o, u, v, s, z, toes, size, seed, c):
+    """One smeared print: the shape of a sole, broken up where the mud ran out. No tread shows, because that would be a different clue.
+    Mud has dried pale by the time Tess looks; pollen, wax and water keep their own colour."""
+    p = T.path(f'sole{int(toes)}{s}{seed % 5}-{int(c[0] * 99)}-{int(c[2] * 99)}'); H, W = 640, 300; im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im); q = smoothline(np.array([(150, 24, 0), (232, 70, 0), (252, 180, 0), (222, 300, 0), (206, 372, 0), (112, 372, 0), (84, 280, 0), (56, 170, 0), (84, 64, 0), (150, 24, 0)], float), 80); d.polygon([(a if s > 0 else W - a, b) for a, b, _ in q], 255)
+    if not toes: d.rounded_rectangle([100, 424, 212, 604], 52, 255)
+    a = np.array(im.filter(ImageFilter.GaussianBlur(5))) / 255.; n = T.noise(H, W, 90, seed + 3, 5); f = T.noise(H, W, 12, seed + 9, 3); a = np.clip(a * (.86 + 1.0 * np.clip(n * 2.2 - .55, 0, 1)) * (.68 + .7 * f), 0, 1); yy = np.mgrid[0:H, 0:W][0] / H; a *= np.clip(1.25 - 1.5 * yy ** 2, 0, 1) if toes else 1; rgb = np.zeros((H, W, 3)) + np.array((214, 186, 140.) if .2 < sum(c) < .6 else [255 * min(1, q) ** .4545 for q in c]) * (.66 + .6 * f)[..., None]; Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a * 235]).astype(np.uint8), 'RGBA').save(p)
+    w, h = .115 * size, .30 * size; c_ = lambda a, b: (*(o + v * a + u * b), z + .001); return mesh([c_(-w / 2, -h / 2), c_(w / 2, -h / 2), c_(w / 2, h / 2), c_(-w / 2, h / 2)], [[0, 1, 2, 3]], paper(p, .8, alpha=True), uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
 def drops(x, y, r=.4, n=30, seed=0, z=.017, size=.012):
     R = np.random.RandomState(seed); m = clean(material('drop', (.03, .06, .07), .03, spec=.9))
     for i in range(n): a, q = R.uniform(0, 6.28), r * R.uniform() ** .6; s = size * R.uniform(.5, 1.6); t = np.linspace(0, 6.28, 9)[:-1]; mesh([(x + q * math.cos(a) + s * math.cos(w), y + q * .8 * math.sin(a) + s * math.sin(w), z) for w in t], [list(range(8))], m, name='drop')

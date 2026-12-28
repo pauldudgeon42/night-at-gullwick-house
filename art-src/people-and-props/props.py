@@ -2,7 +2,7 @@
 import sys, os, time, math, contextlib; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pk import *; from pk import _nodes; import pk, ptex as T, finish as Fin, numpy as np, traceback
 from PIL import Image, ImageDraw, ImageFilter
-PROPS = {}; FOCUS = []
+PROPS = {}; FOCUS = []; CLOSE = [False]      # CLOSE: seen large, so a hair can be as thin as a hair
 def prop(name, elev=18, az=-24, roll=0, k=1.0):
     def d(f): PROPS[name] = (f, elev, az, roll, k); return f
     return d

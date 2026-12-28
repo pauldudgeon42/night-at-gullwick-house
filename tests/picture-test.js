@@ -19,6 +19,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   });
   const missing = Object.entries(got.out).filter(([, f]) => f !== 'drawn' && !fs.existsSync(path.join(ROOT, f))), files = Object.entries(got.out).filter(([n, f]) => f !== 'drawn' && !/^(icon|portrait|bust|figure|alibi)/.test(n) && !/told/.test(n) && !/^\w+ in \w+$/.test(n)), twice = files.filter(([, f], i) => files.findIndex(q => q[1] === f) !== i);
   const drawn = Object.entries(got.out).filter(([n, f]) => f === 'drawn' && !/icon (book|map|accuse|door|eye|menu|lock|speech|bulb)/.test(n)), nofile = got.pics.filter(f => !fs.existsSync(`${ROOT}/img/props/${f}.webp`)), spare = fs.readdirSync(ROOT + '/img/props').filter(f => !got.pics.includes(f.replace('.webp', '')));
+  /* the pictures in img/evidence are checked, clue by clue, in examine-test.js */
   const have = fs.readdirSync(ROOT + '/img/puzzles').map(f => f.replace('.webp', '')).sort(); assert.deepStrictEqual(have, [...got.locks].sort(), 'the puzzles use every picture in img/puzzles, and nothing else');
   assert.deepStrictEqual({ errors, missing, twice, drawn, nofile, spare }, { errors: [], missing: [], twice: [], drawn: [], nofile: [], spare: [] });
   console.log(`ok   pictures: ${Object.keys(got.out).length} uses checked, ${got.pics.length} pictures, none missing, none shared by two clues`); await b.close();

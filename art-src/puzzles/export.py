@@ -25,5 +25,7 @@ def piano():
     put(load('piano-mid-flame').convert('RGB'), 'piano-flame', 1120, 848, 74)
     for n in ('w0', 'w1', 'w2', 'b0', 'b1'): put(lit('piano-' + n), 'piano-' + n, 2790, 682, 80)
     put(lit('piano-pips'), 'piano-pips', 760, 120); put(load('piano-panel'), 'piano-panel', 760, 190); put(load('piano-sheet'), 'piano-sheet', 1120, 600)
-ALL = dict(drawer=drawer, fusebox=fusebox, letter=letter, cipher=cipher, piano=piano)
+def tray():
+    for n in ('mine', 'theirs'): im = load('tray-' + n).convert('RGB').resize((1920, 1080), Image.LANCZOS); f = os.path.join(TO, '..', 'evidence', f'tray-{n}.webp'); os.makedirs(os.path.dirname(f), exist_ok=True); im.save(f, quality=78, method=6); print(f'tray-{n}', os.path.getsize(f) // 1024, 'KB')
+ALL = dict(tray=tray, drawer=drawer, fusebox=fusebox, letter=letter, cipher=cipher, piano=piano)
 if __name__ == '__main__': [ALL[n]() for n in sys.argv[1:] or ALL]

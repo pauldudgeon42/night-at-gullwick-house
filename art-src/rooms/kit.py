@@ -4,7 +4,7 @@ from mathutils import Vector
 from mats import material, stuff, tube as _tube, smoothline
 import tex as T, stage
 from stage import *
-F, HY, CX, CY, CZ = 1530., 330., 800., -9., 1.826
+F, HY, CX, CY, CZ = 1530., 330., 800., -9., 1.826; CLOSE = [False]      # CLOSE: the camera is right up against it, so small things need their detail
 def at(px, py, y): s = F / (y - CY); return ((px - CX) / s, y, CZ - (py - HY) / s)
 def ground(px, py): s = (py - HY) / CZ; return ((px - CX) / s, F / s + CY, 0.)
 def view(p): d = p[1] - CY; return (CX + F * p[0] / d, HY - F * (p[2] - CZ) / d)

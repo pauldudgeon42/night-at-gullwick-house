@@ -11,6 +11,8 @@ const goTo = async (pg, r) => { if (await pg.evaluate(() => Game.S.room) !== r) 
 const find = (pg, js) => pg.evaluate(js);
 
 /* Solve whichever puzzle is open the way a player would, by pressing its buttons. */
+/* Close the evidence close-up, if there is one open, the way a player would. */
+const stepBack = async pg => { if (await pg.locator('.ex').count()) await pg.locator('#sheet .cu-tag[data-a=close]').dispatchEvent('click'); };
 async function solvePuzzle(pg, kind) {
   if (kind === 'code') { const code = await find(pg, () => Game.C.code); for (let i = 0; i < 3; i++) for (let k = 0; k < code[i]; k++) await pg.click(`[data-d="${i}"][data-s="1"]`); await pg.click('#tryit'); }
   if (kind === 'piano') { const t = await find(pg, () => Game.C.tune); await pg.click('[data-k="3"]'); for (const k of t) await pg.click(`[data-k="${k}"]`); }
@@ -41,7 +43,7 @@ async function night(pg, first) {
     const todo = await pg.evaluate(r => Object.entries(D.SPOTS[r]).filter(([id, s]) => !Game.S.done[r + '.' + id] && !['hide', 'count'].includes(s.kind) && (s.kind !== 'puzzle' || (Game.C.puzzles[s.puzzle] && !Game.S.solved[s.puzzle] && (s.puzzle !== 'code' || Game.S.known.includes('item:code')) && (s.puzzle !== 'piano' || Game.S.known.includes('item:sheet'))))).map(([id, s]) => [id, s.puzzle]), r);
     if (!todo.length && pass) continue;
     await goTo(pg, r);
-    for (const [id, p] of todo) { if (await late()) break; await pg.locator(`#spots [data-v="${id}"]`).dispatchEvent('click'); if (p) await solvePuzzle(pg, p); }
+    for (const [id, p] of todo) { if (await late()) break; await pg.locator(`#spots [data-v="${id}"]`).dispatchEvent('click'); if (p) await solvePuzzle(pg, p); await stepBack(pg); }
     const who = await pg.evaluate(() => (document.querySelector('#guest button') || { dataset: {} }).dataset.v);
     if (who && !(await late()) && !(await pg.evaluate(w => Game.S.known.includes('alibi:' + w), who))) { await pg.locator('#guest button').dispatchEvent('click'); for (const q of ['alibi', 'heard', 'watch', 'worry']) if (!(await late()) && await pg.locator(`#say [data-a=ask][data-v=${q}]`).count()) await tap(pg, 'ask', q); await tap(pg, 'hush'); }
   }
@@ -77,7 +79,7 @@ const parts = {
       const seed = await pg.evaluate(([kind, k]) => { for (let i = k * 50; ; i++) { const c = Case.make('P' + i + 'P', 4); if (c.puzzles[kind] && !c.locked && !c.twists.includes('blackout')) return 'P' + i + 'P'; } }, [kind, k]);
       await pg.evaluate(([seed, room]) => { const S = Object.assign({}, Game.S, { seed, room, night: 4, phase: 'play', solved: {}, done: {}, used: 10, marks: {}, prog: {}, pins: {}, facts: [], met: [], told: [], pacts: [], known: Object.keys(Case.make(seed, 4).clue).filter(x => x.startsWith('item')) }); localStorage.setItem('gullwick.run4', JSON.stringify(S)); }, [seed, room]);
       await pg.reload(); await tap(pg, 'resume'); const id = await pg.evaluate(([k, r]) => Object.keys(D.SPOTS[r]).find(i => D.SPOTS[r][i].puzzle === k), [kind, room]);
-      await pg.locator(`#spots [data-v="${id}"]`).dispatchEvent('click'); if (!k) await shot(pg, 'puzzle-' + kind); await solvePuzzle(pg, kind); assert((await pg.textContent('#say')).includes('Added to your notebook')); n++;
+      await pg.locator(`#spots [data-v="${id}"]`).dispatchEvent('click'); if (!k) await shot(pg, 'puzzle-' + kind); await solvePuzzle(pg, kind); await pg.waitForSelector('.ex.noted'); assert((await pg.textContent('.ex-slip')).includes('Added to your notebook')); await stepBack(pg); n++;
     }
     return [pg, `${n} puzzles solved by pressing their buttons`];
   },
@@ -95,7 +97,7 @@ const parts = {
   async phone(b) {
     for (const [name, o] of [['phone', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }], ['pane', { viewport: { width: 700, height: 820 } }], ['small-mac', { viewport: { width: 1180, height: 660 } }]]) {
       const pg = await open(b, o); await wait(500); await shot(pg, name + '-title'); await start(pg, 'GULL42'); await shot(pg, name + '-intro'); await tap(pg, 'begin'); await wait(300);
-      await pg.locator('#guest button').first().dispatchEvent('click').catch(() => {}); await wait(200); await shot(pg, name + '-talk'); await tap(pg, 'map'); await wait(500); await shot(pg, name + '-map'); await tap(pg, 'close'); for (const id of ['case', 'curtain', 'painting']) await pg.locator(`#spots [data-v="${id}"]`).dispatchEvent('click'); await tap(pg, 'book'); await wait(200); await shot(pg, name + '-book'); await tap(pg, 'close'); await tap(pg, 'accuse'); await shot(pg, name + '-accuse');
+      await pg.locator('#guest button').first().dispatchEvent('click').catch(() => {}); await wait(200); await shot(pg, name + '-talk'); await tap(pg, 'map'); await wait(500); await shot(pg, name + '-map'); await tap(pg, 'close'); for (const id of ['case', 'curtain', 'painting']) { await pg.locator(`#spots [data-v="${id}"]`).dispatchEvent('click'); await stepBack(pg); } await tap(pg, 'book'); await wait(200); await shot(pg, name + '-book'); await tap(pg, 'close'); await tap(pg, 'accuse'); await shot(pg, name + '-accuse');
       assert.strictEqual(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, name + ' scrolls sideways'); assert.deepStrictEqual(pg.errors, []);
     }
     return [{ errors: [] }, 'phone, narrow pane and small Mac window all fit'];

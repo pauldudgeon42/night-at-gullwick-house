@@ -11,6 +11,7 @@ The five puzzles, seen from close up. Each is a small Blender set photographed o
 | `cipher.py` | The attic trunk's lock plate, the paper ring that turns and the wing nut that holds it |
 | `piano.py` | The music room piano, with its keys up and down, six brass pins and the panel that slides |
 | `fusebox.py` | The boathouse fuse box: porcelain rotaries, fuses, gauges, bulb, lever and hatch |
+| `tray.py` | The blotter and the blue cloth that evidence is laid on (saved in `img/evidence`) |
 | `export.py` | Cuts the photographs into the files in `img/puzzles` |
 
 They share the shapes and materials in `../rooms`, and need the same Python and the same `GULLWICK_ART` folder.

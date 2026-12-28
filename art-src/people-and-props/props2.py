@@ -27,14 +27,15 @@ def _(v):
     # one long hair, curled on the pile, and a pool of lamplight under it so it can be seen
     P = spline([(-.36, -.10, 0), (-.20, .12, 0), (.02, .16, 0), (.17, .02, 0), (.06, -.12, 0), (-.08, -.02, 0), (.04, .12, 0), (.26, .06, 0), (.38, -.16, 0)], 160); h = .30
     def top(x, y): u, w = 2 * x, 2 * y / .84; k = max(0, (1 - u ** 4) * (1 - w ** 4)) ** .55; return h / 2 + h / 2 * k - .18 * h * math.exp(-((u - .05) ** 2 + (w + .05) ** 2) * 5)
-    with noink(): rod([(x, y, top(x, y) + .012) for x, y, _ in P], .0060 if v != 'dark' else .0068, m, 6)
+    with noink(): rod([(x, y, top(x, y) + .012) for x, y, _ in P], (.0024 if v == 'dark' else .0020) if CLOSE[0] else .0060 if v != 'dark' else .0068, m, 6)
 def clapper():
-    b = brass(.25); rod([(0, 0, .30), (0, 0, .95)], .026, iron((.10, .10, .11), .35), 14); turn(0, 0, 0, [(0, 0), (.05, .005), (.15, .06), (.18, .14), (.15, .23), (.06, .30), (.035, .34), (0, .34)], b, 40); rod([(.055 * math.cos(t), 0, 1.0 + .055 * math.sin(t)) for t in np.linspace(0, 6.3, 30)], .020, iron((.10, .10, .11), .35), 10); turn(0, 0, .13, [(.178, 0), (.186, .01), (.178, .02)], gold(), 40)
+    b = brass(.25); rod([(0, 0, .30), (0, 0, .95)], .026, iron((.10, .10, .11), .35), 14); turn(0, 0, 0, [(q[0], q[2]) for q in spline([(.001, 0, 0), (.05, 0, .003), (.115, 0, .028), (.160, 0, .080), (.180, 0, .14), (.166, 0, .205), (.115, 0, .262), (.06, 0, .30), (.038, 0, .34), (.001, 0, .342)], 40)], b, 56); rod([(.055 * math.cos(t), 0, 1.0 + .055 * math.sin(t)) for t in np.linspace(0, 6.3, 30)], .020, iron((.10, .10, .11), .35), 10); turn(0, 0, .13, [(.178, 0), (.186, .01), (.178, .02)], gold(), 40)
 @prop('height_tall', 14, -20)
 def _():
     with group((0, 0, .18), 0) as g: g.rotation_euler = (math.radians(6), math.radians(62), 0); clapper()
-    # the bracket it hung from, high on the wall: a hook and a torn screw
-    rod(spline([(1.0, .05, .62), (1.03, .04, .72), (1.10, .03, .76), (1.16, .03, .70), (1.14, .03, .62)], 20), .016, iron(), 10)
+    # the screw hook it hung from, high on the wall, still through its eye with the thread torn out
+    c, d, q = np.array((.878, -.104, .647)), np.array((.883, 0, .469)), np.array((0, 1., 0)); p = c + .055 * d; rod(spline([tuple(p - .062 * math.cos(t) * d + .062 * math.sin(t) * q) for t in np.linspace(-2.2, 2.7, 12)] + [tuple(p + .15 * d + .012 * q), tuple(p + .36 * d)], 60), .015, iron((.10, .10, .11), .35), 12)
+    for i in range(6): m = p + (.20 + .026 * i) * d; u = np.array((-.469, 0, .883)); rod([tuple(m + .021 * (math.cos(t) * u + math.sin(t) * q) + .004 * t * d) for t in np.linspace(0, 6.28, 18)], .005, iron((.14, .13, .13), .3), 6)
 @prop('height_short', 26, -20)
 def _():
     m = stuff('cover', (.52, .44, .28), 'linen', scale=.04); st = stuff('stripe', (.34, .05, .06), 'linen', scale=.04); n = 40; g = []
@@ -84,7 +85,9 @@ def smell(img, a, name, c, seed=0):
     """What it smells of, half seen in the wisps above it."""
     H, W = a.shape; yy, xx = np.mgrid[0:H, 0:W] / H; m = np.zeros((H, W)); y0, h = .66, .60
     for i, o in enumerate((-.16, 0, .16)): t = np.clip((y0 - yy) / h, 0, 1); cx = .5 + o * (1 + .5 * t) + .05 * np.sin(t * 7.5 + i * 2.1 + seed) * (.3 + t); m = np.maximum(m, np.exp(-((xx - cx) / (.014 + .022 * t)) ** 2) * np.sin(np.pi * np.clip(t, 0, 1)) ** .6 * (yy < y0))
-    m = m * .75 * (1 - a * .75); na = a + m * (1 - a); img = (img * (a * (1 - m))[..., None] + np.array(c) * m[..., None]) / np.maximum(na, 1e-4)[..., None]; a = na; k = int(H * .52); g = Image.open(T.HERE + f'/out/props/{name}.png').resize((k, k), Image.LANCZOS); g = np.array(g).astype(float) / 255; x, y = int(W * .5 - k / 2), int(H * .0); b = g[..., 3] * .84; na = a.copy(); na[y:y + k, x:x + k] = b + a[y:y + k, x:x + k] * (1 - b); out = img * a[..., None]; out[y:y + k, x:x + k] = g[..., :3] * b[..., None] + out[y:y + k, x:x + k] * (1 - b[..., None]); return out / np.maximum(na, 1e-4)[..., None], na
+    m = m * .75 * (1 - a * .75); na = a + m * (1 - a); img = (img * (a * (1 - m))[..., None] + np.array(c) * m[..., None]) / np.maximum(na, 1e-4)[..., None]; a = na
+    if CLOSE[0]: return img, a      # seen large it's only the cloth and the smell coming off it: Tess's note says what of
+    k = int(H * .52); g = Image.open(T.HERE + f'/out/props/{name}.png').resize((k, k), Image.LANCZOS); g = np.array(g).astype(float) / 255; x, y = int(W * .5 - k / 2), int(H * .0); b = g[..., 3] * .84; na = a.copy(); na[y:y + k, x:x + k] = b + a[y:y + k, x:x + k] * (1 - b); out = img * a[..., None]; out[y:y + k, x:x + k] = g[..., :3] * b[..., None] + out[y:y + k, x:x + k] * (1 - b[..., None]); return out / np.maximum(na, 1e-4)[..., None], na
 @prop('z_pipe', 6, 0)
 def _():
     w = wood((.20, .07, .03), 'z', .22); turn(-.26, 0, 0, [(0, 0), (.08, .005), (.12, .05), (.13, .14), (.115, .27), (.10, .29), (.085, .28), (.08, .20), (0, .20)], w, 32); loft(spline([(-.20, 0, .06), (.0, 0, .07), (.20, 0, .17), (.36, 0, .27)], 20), np.linspace(.055, .030, 20), np.linspace(.055, .026, 20), w); loft(spline([(.34, 0, .258), (.44, 0, .315), (.54, 0, .335)], 14), np.linspace(.030, .045, 14), np.linspace(.026, .013, 14), paint((.02, .018, .016), .15)); turn(-.26, 0, .235, [(0, 0), (.082, 0)], glow((1, .32, .08), 3), 24); turn(.335, 0, .245, [(0, 0), (.036, 0), (.036, .03), (0, .03)], gold(), 20, tilt=(0, 58))

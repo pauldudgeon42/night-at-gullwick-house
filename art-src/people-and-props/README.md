@@ -24,6 +24,7 @@ Three rules for changing a guest: hair colour and height must match `js/data.js`
 
 | File | What it holds |
 | --- | --- |
+| `evidence.py` | The things you can pick up and turn in the game: the same models, photographed large and from seven sides, into `img/evidence` |
 | `props.py`, `props1.py` to `props4.py`, `dog.py` | Tools, treasures, marks, letters, timers, secrets, reasons and Biscuit |
 | `pk.py`, `mats.py`, `ptex.py`, `pfurn.py`, `prooms.py` | Shapes, materials, textures and furniture the props share |
 | `finish.py` | Turns a prop render into the finished picture |

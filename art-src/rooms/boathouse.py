@@ -92,6 +92,13 @@ def boathouse(v):
         if st == 'empty': [rod([(gx + .078 * s + .01 * i, gy - .064, .26 - .01 * i), (gx + .078 * s + .015, gy - .07, .16 - .02 * i), (gx + .078 * s + .005 * i, gy - .066, .05)], .007, leaf((.03, .075, .03)), 6, 10) for s in (-1, 1) for i in range(3)]; rod([(gx - .08, gy - .066, .285), (gx + .08, gy - .066, .285)], .006, paint((.5, .52, .44), .8), 6)
     bottle(cx + .19, cy - .13, .475, .19, .028, (.03, .09, .05))
     if st == 'empty': puddle(.4, -2.75, 1.5, .42, 9); puddle(-1.2, -2.5, .9, .3, 8); [rod([(q, w_, .008), (q + .12, w_ - .05, .012), (q + .22, w_ + .03, .008)], .010, leaf((.03, .075, .03)), 6, 12) for q, w_ in ((-.5, -2.6), (.8, -2.85), (1.3, -2.55), (-1.4, -2.9))]
+    if st == 'empty':      # the crate stood in it too: dark wet wood up to a foot, a line of salt and scum, and weed left hanging
+        wet = clean(material('wet', (.012, .018, .018), .12, spec=.8)); wet.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .58; R = np.random.RandomState(5)
+        with group((cx, cy, 0), 4):
+            top = [(u, .288 + .010 * math.sin(u * 23) + R.uniform(-.004, .004)) for u in np.linspace(-.256, .256, 26)]; F_ = -.42 / 2 - .036; S_ = -.286
+            mesh([(u, F_, z) for u, z in top] + [(u, F_, .004) for u, _ in top[::-1]], [list(range(52))], wet, name='wet'); mesh([(S_, u * .84 + .004, z) for u, z in top] + [(S_, u * .84 + .004, .004) for u, _ in top[::-1]], [list(range(52))], wet, name='wet')
+            rod([(u, F_ - .002, z) for u, z in top], .0032, paint((.52, .54, .46), .85), 6); rod([(S_ - .002, u * .84 + .004, z) for u, z in top], .0032, paint((.52, .54, .46), .85), 6)
+            for u in (-.19, -.165, -.02, .11, .135, .16): L = R.uniform(.08, .19); rod([(u, F_ - .006, .292), (u + R.uniform(-.012, .012), F_ - .014, .292 - L * .5), (u + R.uniform(-.02, .02), F_ - .008, .292 - L)], [.005, .008, .003], leaf((.035, .085, .03)), 6, 12)
     if st == 'passed': prints([(.2, -4.2), (.75, -3.4), (1.15, -2.85)], c=(.02, .026, .03), a=.75, z=.006)
     # ---- right: the bench, the fuse panel, the pots
     with spot('bench'): workbench(3.10, -.40)
