@@ -109,7 +109,7 @@
     scene(S.room); guest(); spots(); hud(); $('torch').hidden = !C.twists.includes('blackout');
   }
   function guest() {
-    const who = homes()[S.room], [x, y, h] = D.STAND[S.room], w = h * 480 / 1401;
+    const who = homes()[S.room], [x, y, h] = D.STAND[S.room], w = h * .38;
     $('guest').innerHTML = who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.fig(who)}<span class="tag">${nm(who)}</span></button>` : '';
   }
   const place = ([x, y, w, h]) => `left:${x / 16}%;top:${y / 9}%;width:${w / 16}%;height:${h / 9}%`;
@@ -122,19 +122,19 @@
   const left = r => Object.keys(D.SPOTS[r]).filter(id => { const k = spotClue(r, id); return k && !has(k); }).length;
   /* Clues and ordinary things feel the same to the pointer. The smaller ones go on top, and whatever a guest is standing in front of is out of reach. */
   function spots() {
-    const g = homes()[S.room] && D.STAND[S.room], gw = g && g[2] * 480 / 1401, hid = ([x, y, w, h]) => g && Math.abs(x + w / 2 - g[0]) < gw / 2 && y + h / 2 > g[1] - g[2] && y + h / 2 < g[1];
+    const g = homes()[S.room] && D.STAND[S.room], gw = g && g[2] * .38, hid = ([x, y, w, h]) => g && Math.abs(x + w / 2 - g[0]) < gw / 2 && y + h / 2 > g[1] - g[2] && y + h / 2 < g[1];
     const all = [...Object.entries(D.POKES[S.room]).filter(([, s]) => !hid(s.box)).map(([id, s]) => [id, s, 'poke']), ...Object.entries(D.SPOTS[S.room]).map(([id, s]) => [id, s, S.done[`${S.room}.${id}`] && !(s.kind === 'puzzle' && C.puzzles[s.puzzle] && !S.solved[s.puzzle]) ? 'seen' : ''])].sort((a, b) => b[1].box[2] * b[1].box[3] - a[1].box[2] * a[1].box[3]);
     $('spots').className = prefs.spots ? 'show' : '';
     $('spots').innerHTML = all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}"><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join('');
   }
   function hud(pop) {
     const t = START + S.used, ha = (t % 720) / 2, ma = (t % 60) * 6, end = budget();
-    const face = Art.svg(Art.c(50, 50, 44, '#f3e7c8', 6) + Art.l('M50 14V20M50 80V86M14 50H20M80 50H86', Art.INK, 5) + `<g transform="rotate(${ha} 50 50)">${Art.l('M50 50V28', Art.INK, 8)}</g><g transform="rotate(${ma} 50 50)">${Art.l('M50 50V18', '#b3303f', 5)}</g>` + Art.c(50, 50, 5, Art.INK, 0), '0 0 100 100');
-    const tool = (a, ic, label, extra = '') => `<button class="hb ${a === 'book' && pop ? 'pop' : ''}" data-a="${a}" aria-label="${label}">${Art.icon(ic)}<span>${label}</span>${extra}</button>`;
-    $('hud').innerHTML = `<div class="time">${face}<div><b>${clock(S.used)}</b><small>${timed() ? `Ferry ${clock(end)}` : 'No rush tonight'}</small></div></div>
+    const hand = (deg, d, w) => `<path d="${d}" stroke-width="${w}" transform="rotate(${deg} 50 50)"/>`;
+    const face = `<div class="watch">${Art.thing('watch', '')}<svg viewBox="0 0 100 100" aria-hidden="true">${hand(ha, 'M50 56V27', 7)}${hand(ma, 'M50 58V15', 4)}<circle cx="50" cy="50" r="5" fill="#7d2f3b"/></svg></div>`;
+    const tool = (a, ic, label, extra = '') => `<button class="hb ${a === 'book' && pop ? 'pop' : ''} ${a === 'spots' && prefs.spots ? 'lit' : ''}" data-a="${a}" aria-label="${label}">${Art.thing(ic)}<span>${label}</span>${extra}</button>`;
+    $('hud').innerHTML = `<div class="time">${face}<div><b>${clock(S.used)}</b><small>${timed() ? `Ferry ${clock(end)}` : 'No rush tonight'}</small></div><div class="candles" title="Wrong accusations left" aria-label="${timed() ? S.candles + ' candles left' : ''}">${timed() ? Array.from({ length: Math.max(3, S.candles) }, (_, i) => `<span class="${i < S.candles ? '' : 'out'}">${Art.icon('candle')}</span>`).join('') : ''}</div></div>
       <div class="where"><b>${D.ROOMS[S.room].name}</b><small>Night ${S.night} of ${NIGHTS}${gear('glass') ? ` · ${left(S.room)} clue${left(S.room) === 1 ? '' : 's'} left here` : ''}</small></div>
-      <div class="candles" title="Wrong accusations left" aria-label="${timed() ? S.candles + ' candles left' : ''}">${timed() ? Array.from({ length: Math.max(3, S.candles) }, (_, i) => `<span class="${i < S.candles ? '' : 'out'}">${Art.icon('candle')}</span>`).join('') : ''}</div>
-      <nav>${tool('spots', 'eye', prefs.spots ? 'Hide spots' : 'Show spots')}${tool('map', 'map', 'House')}${tool('book', 'book', 'Notebook', `<em>${S.known.length}</em>`)}${tool('accuse', 'accuse', 'Accuse')}${tool('menu', 'menu', 'Menu')}</nav>`;
+      <nav>${tool('spots', 'lens', prefs.spots ? 'Hide spots' : 'Show spots')}${tool('map', 'map', 'House')}${tool('book', 'notebook', 'Notebook', `<em>${S.known.length}</em>`)}${tool('accuse', 'seal', 'Accuse')}${tool('menu', 'bell', 'Menu')}</nav>`;
   }
 
   /* ---------- the caption bar ---------- */

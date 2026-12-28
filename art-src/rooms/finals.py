@@ -23,8 +23,8 @@ def lay(S, C, box, m=3):
     x_in = lambda e: m if e else 0; l, t, r, d = x_in(x0 > 0), x_in(y0 > 0), x_in(x0 + w < S.W), x_in(y0 + h < S.H)
     def put(big, small): q = big[Y0:Y1, X0:X1].copy(); q[a + t:a + h - d, b + l:b + w - r] = small[t:h - d, l:w - r]; return q
     for g in S.g: T.g[g] = put(S.g[g], C.g[g]) if g in C.g else S.g[g][Y0:Y1, X0:X1].copy()
-    for n in ('alb', 'nor', 'dif', 'zz', 'ink'): setattr(T, n, put(getattr(S, n), getattr(C, n)))
-    T.emit = put(S.emit, C.emit) if S.emit is not None else None; T.z = T.zz; T.H, T.W = T.zz.shape; T.o = (X0 / k, Y0 / k); T.yy = np.mgrid[0:T.H, 0:T.W][0].astype(np.float32); T.gx, T.gy = S.gx[Y0:Y1, X0:X1], S.gy[Y0:Y1, X0:X1]; return T, (a, b, h, w)
+    for n in ('alb', 'nor', 'dif', 'zz'): setattr(T, n, put(getattr(S, n), getattr(C, n)))
+    T.emit = put(S.emit, C.emit) if S.emit is not None else None; T.z = T.zz; T.H, T.W = T.zz.shape; T.o = (X0 / k, Y0 / k); T.yy = np.mgrid[0:T.H, 0:T.W][0].astype(np.float32); T.gx, T.gy = S.gx[Y0:Y1, X0:X1], S.gy[Y0:Y1, X0:X1]; T.__dict__.pop('dip', None); [setattr(T, n, getattr(S, n)[Y0:Y1, X0:X1]) for n in ('brush', 'soft') if hasattr(S, n)]; return T, (a, b, h, w)
 def variants(room, tags=None, S=None):
     S = S or DV.Shot(f'{OUT_}/{room}', 1); plain = {}
     for tag, (v, boxes) in SPEC[room].items():

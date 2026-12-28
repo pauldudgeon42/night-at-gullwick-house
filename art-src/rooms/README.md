@@ -1,6 +1,6 @@
 # Rooms
 
-The eight rooms and the title scene are 3D sets, rendered with Blender and finished with painted shading and ink lines. These scripts build them.
+The eight rooms and the title scene are 3D sets, photographed in Blender like miniature film sets: warm lamps against blue moonlight, dust in the corners and a shallow lens. These scripts build them. `splice.py` lays a freshly photographed window into a finished room, for example after a painting changes.
 
 | File | What it holds |
 | --- | --- |
@@ -11,7 +11,7 @@ The eight rooms and the title scene are 3D sets, rendered with Blender and finis
 | `develop.py`, `oidn.py` | Turns a render into the painted look, one picture for each set of lamps |
 | `finals.py` | The finished pictures, the cut-outs for each variation, and `js/rooms.js` |
 
-They also need `human.py`, `finish.py` and the finished faces from `../people-and-props`, and Python with `bpy`, `numpy`, `opencv-python`, `OpenEXR` and `pillow`. Set `GULLWICK_ART` to a working folder with room for about 5 GB.
+They also need `human.py` and `finish.py` from `../props`, the finished faces of the lady and the admiral from `../puppets`, and Python with `bpy`, `numpy`, `opencv-python`, `OpenEXR` and `pillow`. Set `GULLWICK_ART` to a working folder with room for about 5 GB.
 
 1. `python finals.py render library` makes the main picture.
 2. `python finals.py variants library` makes the variations. Each one only photographs the part of the room that changes.

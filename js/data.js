@@ -211,8 +211,8 @@
 
   /* Where the guest in each room stands: x (feet centre), y (feet), height in px. */
   const STAND = {
-    hall: [905, 858, 510], gallery: [530, 850, 520], kitchen: [880, 850, 510], library: [880, 850, 505],
-    study: [1062, 850, 500], attic: [100, 862, 505], conservatory: [452, 850, 510], boathouse: [520, 852, 510],
+    hall: [905, 862, 576], gallery: [530, 854, 588], kitchen: [880, 854, 576], library: [880, 854, 571],
+    study: [1062, 854, 565], attic: [100, 866, 571], conservatory: [452, 854, 576], boathouse: [520, 856, 576],
   };
 
   const TOOLS = {

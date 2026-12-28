@@ -15,25 +15,14 @@ def film(x): return np.clip((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14
 def steps(L, n, soft):
     """Light level in stops, settled into n-per-stop steps with a soft edge between them."""
     s = np.log2(np.maximum(L, 1e-4)) * n; f = np.floor(s); return np.exp2((f + smooth(.5 - soft, .5 + soft, s - f)) / n)
-def finish(path, amount=.7, per=.9, soft=.16, ink=1.0, width=1, expose=1.0, paint=True, sat=1.12, bare=False):
-    ch = load(path); rgb = pick(ch, 'Combined')[..., :3]; a = pick(ch, 'Combined')[..., 3]; alb = pick(ch, 'Diffuse Color') if pick(ch, 'Diffuse Color') is not None else pick(ch, 'DiffCol'); nor = np.stack([pick(ch, 'Normal.' + c) for c in 'XYZ'], -1); z = pick(ch, 'Depth')
-    alb, nor = alb[..., :3], nor[..., :3]; z = z if z.ndim == 2 else z[..., 0]; rgb = rgb * expose
-    base = np.maximum(alb, .02); light = rgb / (base + .03); L = lum(light); Ls = cv2.bilateralFilter(np.log2(np.maximum(L, 1e-4)).astype(np.float32), 9, .5, 5 * width); q = steps(np.exp2(Ls), per, soft)
-    cel = rgb * (q / np.maximum(L, 1e-4))[..., None]; spec = np.maximum(rgb - cel * 1.7, 0) * .5
-    out = rgb * (1 - amount) + (cel + spec) * amount
-    g = lum(out)[..., None]; out = np.maximum(g + (out - g) * sat, 0); img = srgb(film(out)).astype(np.float32)
-    if paint:
-        p = cv2.bilateralFilter(img, 7, .09, 4 * width); img = p + (img - p) * .35
-    # ink: where depth jumps, where surfaces turn sharply
-    zz = np.where(z > 1e4, 200, z).astype(np.float32); k = np.ones((3, 3), np.uint8)
-    dz = (cv2.dilate(zz, k) - cv2.erode(zz, k)) / np.maximum(zz, .1); lap = np.abs(cv2.Laplacian(zz, cv2.CV_32F, ksize=3)) / np.maximum(zz, .1)
-    dn = sum(np.abs(cv2.Sobel(nor[..., i], cv2.CV_32F, 1, 0, ksize=3)) + np.abs(cv2.Sobel(nor[..., i], cv2.CV_32F, 0, 1, ksize=3)) for i in range(3)) / 8
-    e = np.maximum(smooth(.012, .05, lap), smooth(.55, 1.1, dn) * .75); ea = cv2.dilate(a, k) - cv2.erode(a, k); e = np.maximum(e, smooth(.3, .8, ea))
-    ob = pick(ch, 'Object Index'); hair = None if ob is None else cv2.GaussianBlur((np.squeeze(ob) == 1).astype(np.float32), (0, 0), 1.2 * width)
-    if hair is not None: e = np.maximum(e * (1 - .93 * np.clip(hair * 1.3, 0, 1)), smooth(.3, .8, ea) * (1 - bare * np.clip(hair * 1.6, 0, 1)))
-    if width > 1: e = cv2.dilate(e.astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (width, width)))
-    e = cv2.GaussianBlur(e.astype(np.float32), (0, 0), .45 * width)[..., None] * ink; e = np.clip(e, 0, 1)
-    img = img * (1 - e * .88)
+def finish(path, amount=0, per=0, soft=0, ink=0, width=1, expose=1.0, paint=True, sat=1.0, bare=False):
+    """A small hand-made thing under a warm lamp: dust and dark wash in the dips, a worn light edge, a trace of brushwork. No ink."""
+    ch = load(path); c = pick(ch, 'Combined'); rgb, a = c[..., :3], c[..., 3]; z = pick(ch, 'Depth'); z = z if z.ndim == 2 else z[..., 0]; u = c.shape[1] / 512
+    zz = np.where(z > 1e4, np.max(z[z < 1e4], initial=1.), z).astype(np.float32); lz = np.log(np.maximum(zz, .05)); m = cv2.erode((a > .98).astype(np.float32), np.ones((5, 5), np.uint8)); m = cv2.GaussianBlur(m, (0, 0), 1.2 * u)
+    dip = sum(np.clip(cv2.GaussianBlur(lz, (0, 0), r * u) - lz, -.012, .012) * w for r, w in ((2, 14), (6, 9))) * m
+    r = np.random.RandomState(7); n = cv2.GaussianBlur(r.normal(size=zz.shape).astype(np.float32), (0, 0), sigmaX=2.4 * u, sigmaY=.7 * u) * 2.2; n2 = cv2.GaussianBlur(r.normal(size=zz.shape).astype(np.float32), (0, 0), 6 * u) * 9
+    x = rgb * expose * 1.12 * (1 + np.clip(dip, -.32, .2) + .022 * n + .028 * n2)[..., None]; g = lum(x)[..., None]; x = np.maximum(g + (x - g) * 1.02, 0); t = np.clip(g / .5, 0, 1); x = x * (np.array((.95, 1.0, 1.04)) * (1 - t) + np.array((1.03, 1.0, .95)) * t)
+    img = srgb(film(x)).astype(np.float32); img = img + (img - cv2.GaussianBlur(img, (0, 0), 1.1 * u)) * .3
     return np.clip(img, 0, 1), np.clip(a, 0, 1)
 def save(path, img, a=None, quality=90):
     from PIL import Image

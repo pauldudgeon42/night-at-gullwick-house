@@ -1,4 +1,4 @@
-"""From render to picture: clean each lamp circuit, settle the light into cel steps, ink the edges, then stack the circuits
+"""From render to picture: clean each lamp circuit, finish it like a photograph of a miniature set, then stack the circuits
    so that the game can lay them over one another with 'screen' and get exactly the finished picture when all are lit."""
 import numpy as np, cv2, json, OpenEXR, oidn
 from PIL import Image
@@ -6,7 +6,6 @@ def srgb(x): x = np.clip(x, 0, None); return np.where(x <= .0031308, x * 12.92, 
 def lum(x): return x @ np.array([.2126, .7152, .0722], np.float32)
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def film(x): return np.clip((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0, 1)
-def steps(L, n, soft): s = np.log2(np.maximum(L, 1e-4)) * n; f = np.floor(s); return np.exp2((f + smooth(.5 - soft, .5 + soft, s - f)) / n)
 class Shot:
     def __init__(s, o, k, haze=(.030, .062, .072)):
         s.info = json.load(open(o + '.json')); s.k = k; ch = {}
@@ -15,8 +14,8 @@ class Shot:
         s.alb = ch['Denoising Albedo'][..., :3]; dn = np.stack([ch['Denoising Normal.' + c] for c in 'XYZ'], -1); s.z = ch['Depth.Z']; s.nor = np.stack([ch['Normal.' + c] for c in 'XYZ'], -1); s.dif = ch['Diffuse Color'][..., :3]; s.emit = ch['Emission'][..., :3] if 'Emission' in ch else None
         s.g = {g: oidn.clean(ch['Combined_' + g][..., :3], s.alb, dn) for g in s.info['groups']}
         s.H, s.W = s.z.shape; s.u = max(1, k * 1.2); s.px = 1.2 * k; s.o = s.info['crop'][:2] if s.info.get('crop') else (0, 0); s.haze = haze
-        zz = np.where(s.z > 1e4, 60, s.z).astype(np.float32); K = np.ones((3, 3), np.uint8); lap = np.abs(cv2.Laplacian(zz, cv2.CV_32F, ksize=3)) / np.maximum(zz, .1); d = sum(np.abs(cv2.Sobel(s.nor[..., i], cv2.CV_32F, 1, 0, ksize=3)) + np.abs(cv2.Sobel(s.nor[..., i], cv2.CV_32F, 0, 1, ksize=3)) for i in range(3)) / 8
-        e = np.maximum(smooth(.010, .045, lap), smooth(.4, .95, d) * .75); e = cv2.dilate(e.astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2, 2))) if k > .8 else e; s.ink = np.clip(cv2.GaussianBlur(e.astype(np.float32), (0, 0), .55 * s.u), 0, 1)[..., None]; s.zz = zz
+        zz = np.where(s.z > 1e4, 60, s.z).astype(np.float32)
+        s.zz = zz
         yy, xx = np.mgrid[0:s.H, 0:s.W].astype(np.float32); s.yy = yy; s.gx, s.gy = xx / s.px + s.o[0], yy / s.px + s.o[1]
     def poly(s, P, blur): m = np.zeros((s.H, s.W), np.float32); P = np.array([[(x - s.o[0]) * s.px, (y - s.o[1]) * s.px] for x, y in P]); cv2.fillPoly(m, [np.round(P * 16).astype(np.int32)], 1.0, cv2.LINE_AA, 4); return (cv2.GaussianBlur(m, (0, 0), blur) if blur else m), P
     def overlay(s, groups):
@@ -29,17 +28,24 @@ class Shot:
         for (x, y), q, c, k, r, g in s.info['glow']:
             if g in groups: d = np.hypot(s.gx - x, s.gy - y) / (r * q); out += (np.exp(-(d * 1.6) ** 2 * 2) * .5 + np.exp(-(d * 5) ** 2) * .5)[..., None] * np.array(c) * k * .35
         return out
-    def picture(s, groups, amount=.62, expose=1.15, sat=1.14):
+    def picture(s, groups, expose=1.25):
+        """A lit miniature photographed close up: soft shadows lifted towards midnight, warm lamps, dust in the crevices, a shallow lens."""
         rgb = sum(s.g[g] for g in groups)
         if 'bolt' in groups and s.emit is not None:
             m = np.zeros((s.H, s.W), np.float32)
             for P in s.info['skies']: m = np.maximum(m, s.poly(P, 0)[0])
             rgb = rgb + (s.emit * m[..., None]) * np.array((1.2, 1.25, 1.4))
-        base = np.maximum(s.dif, .02); light = rgb / (base + .03); L = lum(light); Ls = cv2.bilateralFilter(np.log2(np.maximum(L, 1e-4)).astype(np.float32), 9, .55, 4 * s.u); q = steps(np.exp2(Ls), .95, .2); cel = rgb * (q / np.maximum(L, 1e-4))[..., None]; spec = np.maximum(rgb - cel * 1.7, 0) * .6; x = rgb * (1 - amount) + (cel + spec) * amount
-        air = np.clip((s.zz - 6.5) / 5, 0, 1)[..., None] * np.array(s.haze, np.float32) * .55; x = x * (1 - s.ink * .9) + air + s.overlay(groups)
-        br = np.minimum(np.maximum(x - .9, 0), 3); x = x + .10 * cv2.GaussianBlur(br, (0, 0), 14 * s.px) + .10 * cv2.GaussianBlur(br, (0, 0), 40 * s.px)
-        g = lum(x)[..., None]; x = np.maximum(g + (x - g) * sat, 0); img = srgb(film(x * expose)).astype(np.float32); p = cv2.bilateralFilter(img, 7, .07, 3 * s.u); img = p + (img - p) * .4
-        return np.clip(img * (1 - .38 * np.clip(np.hypot((s.gx - 800) / 1000, (s.gy - 430) / 620) - .45, 0, 1)[..., None] ** 1.3), 0, 1)
+        if not hasattr(s, 'brush'):
+            r = np.random.RandomState(3); n = cv2.GaussianBlur(r.normal(size=(s.H, s.W)).astype(np.float32), (0, 0), sigmaX=2.6 * s.u, sigmaY=.7 * s.u) * 2.2; n2 = cv2.GaussianBlur(r.normal(size=(s.H, s.W)).astype(np.float32), (0, 0), 5 * s.u) * 8; s.brush = (1 + .030 * n + .030 * n2)[..., None]
+            s.soft = np.clip(np.maximum(smooth(.66, 1.0, (s.gy - 60) / 840) * .9, smooth(190, 0, s.gy) * .75), 0, 1)[..., None]
+        if not hasattr(s, 'dip'): lz = np.log(np.maximum(s.zz, .1)); s.dip = np.clip(sum(np.clip((cv2.GaussianBlur(lz, (0, 0), r * s.u) - lz), -.03, .03) * w for r, w in ((3, 7), (9, 5))), -.32, .20)[..., None]
+        fill = s.dif * np.array((.0105, .0165, .0205), np.float32) * (1 if 'base' in groups else 0); x = rgb + fill; x = x * (1 + s.dip) * s.brush
+        air = np.clip((s.zz - 6.5) / 5, 0, 1)[..., None] * np.array(s.haze, np.float32) * .35; x = x + air + s.overlay(groups) * .7
+        br = np.minimum(np.maximum(x - .9, 0), 3); x = x + .09 * cv2.GaussianBlur(br, (0, 0), 12 * s.px) + .10 * cv2.GaussianBlur(br, (0, 0), 44 * s.px)
+        for r, w0 in ((1.3, 0.), (2.6, .5)): w = np.clip((s.soft - w0) * 2, 0, 1); x = x * (1 - w) + cv2.GaussianBlur(x, (0, 0), r * s.px) * w
+        L = lum(x)[..., None]; x = np.maximum(L + (x - L) * 1.06, 0); t = np.clip(L / .5, 0, 1); x = x * (np.array((.90, 1.0, 1.10)) * (1 - t) + np.array((1.03, 1.0, .95)) * t)
+        img = srgb(film(np.power(np.maximum(x * expose, 0) / .18, .93) * .18)).astype(np.float32); img = img + np.array((.004, .012, .019)) * (1 - img) ** 6 * (1 if 'base' in groups else 0)
+        return np.clip(img * (1 - .26 * np.clip(np.hypot((s.gx - 800) / 1000, (s.gy - 430) / 620) - .5, 0, 1)[..., None] ** 1.3), 0, 1)
     def stack(s, order=None):
         """[(name, picture)]: the base, then one 'screen' layer for each circuit. Lightning comes last and is left out of the finished picture."""
         gs = [g for g in (order or s.info['groups']) if g not in ('base', 'bolt') and g in s.g]; on = ['base']; S = s.picture(on); out = [('base', S)]
