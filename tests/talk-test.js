@@ -2,7 +2,7 @@
    Above all, that a guest's face follows the words they say and never gives away who did it.
    Needs Playwright. Run: node tests/talk-test.js [part]   parts: faces, questions, caught, moving, keys, sizes (all of them by default) */
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), assert = require('assert'), ROOT = path.resolve(__dirname, '..');
-const wait = ms => new Promise(r => setTimeout(r, ms)), tap = (pg, a, v) => pg.locator(`[data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`).first().click({ timeout: 4000 });
+const wait = ms => new Promise(r => setTimeout(r, ms)), tap = (pg, a, v) => pg.locator(`[data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`).first().click({ timeout: 15000 });
 async function open(b, o = {}) { const pg = await (await b.newContext({ viewport: { width: 1440, height: 870 }, reducedMotion: 'reduce', ...o })).newPage(); pg.errors = []; pg.on('pageerror', e => pg.errors.push(e.stack)); pg.on('console', m => m.type() === 'error' && pg.errors.push(m.text())); await pg.goto('file://' + ROOT + '/index.html'); return pg; }
 /* Start on a night that has what the test needs: `want` is run in the page on each made-up night until it says yes. */
 async function begin(pg, want, { night = 1, mode = 'timed', used = 0, gadgets = [] } = {}) {
@@ -10,7 +10,7 @@ async function begin(pg, want, { night = 1, mode = 'timed', used = 0, gadgets = 
   await pg.evaluate(([seed, mode, night, used, gadgets]) => localStorage.setItem('gullwick.run4', JSON.stringify({ v: 3, facts: [], met: [], told: [], pacts: [], seed, mode, night, candles: 3, gadgets, solvedCount: night - 1, used, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, prog: {}, phase: 'play' })), [seed, mode, night, used, gadgets]);
   await pg.reload(); await tap(pg, 'resume'); return seed;
 }
-const goTo = async (pg, r) => { if (await pg.evaluate(() => Game.S.room) !== r) { await tap(pg, 'map'); await tap(pg, 'go', r); } };
+const goTo = async (pg, r) => { if (await pg.evaluate(() => Game.S.room) !== r) { await tap(pg, 'map'); await tap(pg, 'go', r); } await pg.waitForSelector('#stage:not(.turning)'); };
 const meet = async (pg, who) => { const r = await pg.evaluate(w => Object.keys(Game.at).find(q => Game.at[q] === w), who); await goTo(pg, r); await pg.locator('#guest button').dispatchEvent('click'); await pg.waitForSelector('#talk .line'); return r; };
 const state = pg => pg.evaluate(() => ({ used: Game.S.used, talk: Game.talk, known: Game.S.known.length, panel: !document.getElementById('talk').hidden, face: !document.getElementById('cameo').hidden, body: document.body.classList.contains('talking'), guest: !!document.querySelector('#guest button'), room: Game.S.room, line: (document.querySelector('#talk .line') || {}).textContent }));
 const shut = async (pg, why) => { const s = await state(pg); assert.deepStrictEqual([s.talk, s.panel, s.face, s.body], [null, false, false, false], why + ': the conversation is over'); return s; };

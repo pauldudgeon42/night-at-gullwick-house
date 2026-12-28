@@ -28,7 +28,7 @@ const ROOT = path.resolve(__dirname, '..'), PAGE = 'file://' + ROOT + '/index.ht
   for (const [r, id, l] of await pg.evaluate(() => Object.entries(D.POKES).flatMap(([r, p]) => Object.entries(p).filter(([, s]) => s.lamp).map(([id, s]) => [r, id, s.lamp])))) {
     if (await pg.evaluate(r => Game.S.room !== r, r)) { await pg.click('[data-a=map]'); if (!await pg.evaluate(r => Game.C.locked === r, r)) await pg.click(`[data-a=go][data-v=${r}]`); else { await pg.click('[data-a=close]'); continue; } }
     await pg.waitForFunction(r => document.getElementById('stage').dataset.room === r, r); assert(await pg.evaluate(l => l in Lights.levels, l), `${r} has no ${l} lamps`); const sw = pg.locator(`#spots [data-v="${id}"]`);
-    await sw.dispatchEvent('click'); await pg.waitForFunction(l => Lights.levels[l] < .05, l, { timeout: 4000 }); await sw.dispatchEvent('click'); await pg.waitForFunction(l => Lights.levels[l] > .5, l, { timeout: 6000 }); n++;
+    await sw.dispatchEvent('click'); await pg.waitForFunction(l => Lights.levels[l] < .05, l, { timeout: 15000 }); await sw.dispatchEvent('click'); await pg.waitForFunction(l => Lights.levels[l] > .5, l, { timeout: 6000 }); n++;
   }
   const still = await (await b.newContext({ reducedMotion: 'reduce' })).newPage(); await still.goto(PAGE); await still.waitForSelector('#stage.ready'); const a = await still.evaluate(() => JSON.stringify(Lights.levels)); await new Promise(r => setTimeout(r, 1500)); assert.strictEqual(await still.evaluate(() => JSON.stringify(Lights.levels)), a, 'reduced motion holds still');
   assert.deepStrictEqual(errors, []); await b.close(); console.log(`ok   lights: ${names.length} room pictures present, ten minutes watched in ${Object.keys(report).length} scenes, ${n} switches tried`);

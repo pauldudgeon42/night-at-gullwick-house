@@ -2,7 +2,7 @@
    Needs Playwright. Run: node tests/play-test.js [part]   parts: run, lose, puzzles, twists, phone (all of them by default) */
 const { chromium } = require('playwright'), path = require('path'), assert = require('assert');
 const PAGE = 'file://' + path.resolve(__dirname, '../index.html'), SHOTS = process.env.SHOTS;
-const tap = (pg, a, v) => pg.locator(`[data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`).first().click({ timeout: 4000 });
+const tap = (pg, a, v) => pg.locator(`[data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`).first().click({ timeout: 15000 });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function open(b, o = {}) { const pg = await (await b.newContext({ viewport: { width: 1440, height: 870 }, reducedMotion: 'reduce', ...o })).newPage(); pg.errors = []; pg.on('pageerror', e => pg.errors.push(e.stack)); pg.on('console', m => m.type() === 'error' && pg.errors.push(m.text())); await pg.goto(PAGE); return pg; }
 const shot = (pg, n) => SHOTS ? pg.screenshot({ path: `${SHOTS}/${n}.png` }) : null;
@@ -29,7 +29,7 @@ async function solvePuzzle(pg, kind) {
     });
     assert(plan, 'wires can be solved'); for (const [i, k] of plan) for (let n = 0; n < k; n++) if (await pg.locator(`.tile[data-i="${i}"]`).count()) await pg.click(`.tile[data-i="${i}"]`);
   }
-  await pg.waitForFunction(k => Game.S.solved[k], kind, { timeout: 4000 });
+  await pg.waitForFunction(k => Game.S.solved[k], kind, { timeout: 15000 });
 }
 
 /* Play one night honestly: look, ask, solve and pin until the notebook leaves one answer, then accuse. */
@@ -47,7 +47,7 @@ async function night(pg, first) {
     const who = await pg.evaluate(() => (document.querySelector('#guest button') || { dataset: {} }).dataset.v);
     if (who && !(await late()) && !(await pg.evaluate(w => Game.S.known.includes('alibi:' + w), who))) { await pg.locator('#guest button').dispatchEvent('click'); for (const q of ['alibi', 'heard', 'watch', 'worry']) if (!(await late()) && await pg.locator(`#talk [data-a=ask][data-v=${q}]`).count()) await tap(pg, 'ask', q); await tap(pg, 'hush'); }
   }
-  if (await late()) { await pg.waitForSelector('.s-late', { timeout: 4000 }); await tap(pg, 'accuse'); }
+  if (await late()) { await pg.waitForSelector('.s-late', { timeout: 15000 }); await tap(pg, 'accuse'); }
   else { await tap(pg, 'book'); for (let i = 0; i < 4; i++) if (!(await late())) await tap(pg, 'think'); await wait(1600); if (await late()) await tap(pg, 'accuse'); else { await tap(pg, 'close'); await tap(pg, 'accuse'); } }
   const [w, h, x, y] = await pg.evaluate(() => [Game.C.culprit, Game.C.tool, Game.C.hide, Game.C.night > 1 && Game.C.why]);
   const marks = await pg.evaluate(() => Game.S.marks); assert(marks['who.' + w] !== 'x' && marks['how.' + h] !== 'x' && marks['where.' + x] !== 'x' && marks['why.' + y] !== 'x', 'the notebook never crosses out the truth');

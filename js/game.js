@@ -117,9 +117,11 @@
     for (const q of Object.values(D.SPOTS[S.room])) if (q.puzzle && C.puzzles[q.puzzle] && !S.solved[q.puzzle]) Puzzles.preload(q.puzzle);
     scene(S.room); guest(); spots(); hud(); $('torch').hidden = !C.twists.includes('blackout');
   }
+  /* Drawn again, with the keyboard still where it was. */
+  function put(box, html) { const e = document.activeElement, q = box.contains(e) && e.dataset.a && `[data-a="${e.dataset.a}"]${e.dataset.v ? `[data-v="${e.dataset.v}"]` : ''}`; box.innerHTML = html; const to = q && box.querySelector(q); if (to) to.focus({ preventScroll: true }); }
   function guest() {
     const who = homes()[S.room], [x, y, h] = D.STAND[S.room], w = h * .38;
-    $('guest').innerHTML = who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.inroom(who, S.room)}<span class="tag">${nm(who)}</span></button>` : ''; nudge();
+    put($('guest'), who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.inroom(who, S.room)}<span class="tag">${nm(who)}</span></button>` : ''); nudge();
   }
   const place = ([x, y, w, h]) => `left:${x / 16}%;top:${y / 9}%;width:${w / 16}%;height:${h / 9}%`;
   /* Things that are only there to be poked at: looking is free, and a lamp can be switched on and off. */
@@ -138,7 +140,7 @@
     const g = homes()[S.room] && D.STAND[S.room], gw = g && g[2] * .38, hid = ([x, y, w, h]) => g && Math.abs(x + w / 2 - g[0]) < gw / 2 && y + h / 2 > g[1] - g[2] && y + h / 2 < g[1];
     const all = [...Object.entries(D.POKES[S.room]).filter(([, s]) => !hid(s.box)).map(([id, s]) => [id, s, 'poke']), ...Object.entries(D.SPOTS[S.room]).map(([id, s]) => [id, s, looked(S.room, id, s) ? 'seen' : ''])].sort((a, b) => b[1].box[2] * b[1].box[3] - a[1].box[2] * a[1].box[3]);
     $('spots').className = prefs.spots ? 'show' : '';
-    $('spots').innerHTML = all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}${c === 'seen' ? ', looked at' : ''}"><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join(''); nudge();
+    put($('spots'), all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}${c === 'seen' ? ', looked at' : ''}"><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join('')); nudge();
   }
   function hud(pop) {
     const t = START + S.used, ha = (t % 720) / 2, ma = (t % 60) * 6, end = budget();
@@ -146,9 +148,9 @@
     const face = `<div class="watch">${Art.thing('watch', '')}<svg viewBox="0 0 100 100" aria-hidden="true">${hand(ha, 'M50 56V27', 7)}${hand(ma, 'M50 58V15', 4)}<circle cx="50" cy="50" r="5" fill="#7d2f3b"/></svg></div>`;
     const n = S.known.length, tool = (a, pic, label, extra = '', more = '') => `<button class="hb h-${a}${a === 'book' && pop ? ' pop' : ''}${a === 'spots' && prefs.spots ? ' lit' : ''}" data-a="${a}"${more}>${pic}<span>${label}</span>${extra}</button>`;
     const cog = '<svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12H32M8 20H32M8 28H32"/><circle cx="25" cy="12" r="3.4"/><circle cx="14" cy="20" r="3.4"/><circle cx="22" cy="28" r="3.4"/></svg>';
-    $('hud').innerHTML = `<div class="shelf"><div class="tell"><div class="time">${face}<div><b>${clock(S.used)}</b><small>${timed() ? `Ferry ${clock(end)}` : 'No rush tonight'}</small></div></div>${timed() ? `<div class="candles${S.candles === 1 ? ' last' : ''}" title="A wrong accusation puts one out"><span aria-hidden="true">${Array.from({ length: Math.max(3, S.candles) }, (_, i) => `<i class="${i < S.candles ? '' : 'out'}">${Art.icon('candle')}</i>`).join('')}</span><small>${S.candles} candle${S.candles === 1 ? '' : 's'}<u> left</u></small></div>` : ''}</div>
+    put($('hud'), `<div class="shelf"><div class="tell"><div class="time">${face}<div><b>${clock(S.used)}</b><small>${timed() ? `Ferry ${clock(end)}` : 'No rush tonight'}</small></div></div>${timed() ? `<div class="candles${S.candles === 1 ? ' last' : ''}" title="A wrong accusation puts one out"><span aria-hidden="true">${Array.from({ length: Math.max(3, S.candles) }, (_, i) => `<i class="${i < S.candles ? '' : 'out'}">${Art.icon('candle')}</i>`).join('')}</span><small>${S.candles} candle${S.candles === 1 ? '' : 's'}<u> left</u></small></div>` : ''}</div>
       <div class="where"><b>${D.ROOMS[S.room].name}</b><small>Night ${S.night} of ${NIGHTS}${gear('glass') ? `<s> · </s><span>${left(S.room)} clue${left(S.room) === 1 ? '' : 's'}<u> left here</u></span>` : ''}</small></div></div>
-      <nav aria-label="Tess’s things">${tool('spots', Art.thing('lens'), prefs.spots ? 'Hide spots' : 'Show spots', '', ` aria-pressed="${!!prefs.spots}"`)}${tool('map', Art.thing('map'), 'House')}${tool('book', Art.thing('notebook'), 'Notebook', `<em aria-label="${n} clue${n === 1 ? '' : 's'}">${n}</em>`)}${tool('accuse', Art.thing('seal'), 'Accuse')}${tool('menu', cog, 'Menu')}</nav>`; nudge();
+      <nav aria-label="Tess’s things">${tool('spots', Art.thing('lens'), prefs.spots ? 'Hide spots' : 'Show spots', '', ` aria-pressed="${!!prefs.spots}"`)}${tool('map', Art.thing('map'), 'House')}${tool('book', Art.thing('notebook'), 'Notebook', `<em aria-label="${n} clue${n === 1 ? '' : 's'}">${n}</em>`)}${tool('accuse', Art.thing('seal'), 'Accuse')}${tool('menu', cog, 'Menu')}</nav>`); nudge();
   }
 
   /* ---------- the caption bar ---------- */
@@ -251,9 +253,9 @@
   }
 
   /* ---------- sheets: everything that covers the scene ---------- */
-  let back = null;
-  function openSheet(name, html, cls = '') { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; b.focus({ preventScroll: true }); nudge(); }
-  function closeSheet() { const stow = Examine.leave(); Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; if (stow) stow(); nudge(); }
+  let back = null; const behind = on => { $('hud').inert = $('play').inert = on; };      // the room behind an open page is out of reach, for the keyboard as well
+  function openSheet(name, html, cls = '') { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name, was = document.activeElement, near = still && was && was.dataset.a && `[data-a="${was.dataset.a}"]${was.dataset.v ? `[data-v="${was.dataset.v}"]` : ''}`; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; const same = near && b.querySelector(near); (same && !same.disabled ? same : b).focus({ preventScroll: true }); behind(true); nudge(); }
+  function closeSheet() { const stow = Examine.leave(); Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; behind(false); const to = back && (back.isConnected ? back : back.dataset.a && document.querySelector(`#play [data-a="${back.dataset.a}"][data-v="${back.dataset.v}"], #hud [data-a="${back.dataset.a}"]`)); if (to) to.focus({ preventScroll: true }); back = null; if (stow) stow(); nudge(); }
   const shut = '<button class="x" data-a="close" aria-label="Close">×</button>';
 
   function title() {
@@ -511,7 +513,7 @@
   }
   function showLink(id) { const p = S.pins[id]; if (p) turnTo('links', { a: p.a, b: p.b, res: null }); if (!wide()) notebook({ to: '.pg.r' }); }
   function think() {
-    const h = Case.hint(C, new Set(S.known), S.pins, S.marks); spend('think'); nb.note = null; nb.tab = 'links';
+    const h = Case.hint(C, new Set(S.known), S.pins, S.marks); spend('think'); save(); nb.note = null; nb.tab = 'links';
     if (h) { apply(h, 1); Object.assign(nb, { a: h.a, b: h.b, res: { fresh: 2 } }); return notebook({ to: '.table' }); }
     const f = Case.infer(C, new Set(S.known), S.searched).left, need = [f.who.length > 1 && 'the thief', f.how.length > 1 && 'the tool', f.where.length > 1 && 'the hiding place', f.why.length > 1 && 'the reason'].filter(Boolean);
     const unseen = C.cast.filter(s => !has(`alibi:${s}`) || !has(`watch:${s}`) || (reasons() && !C.last && !has(`worry:${s}`))), rooms = Object.keys(D.ROOMS).filter(r => left(r));
@@ -541,6 +543,7 @@
       <button class="btn main" data-a="point" ${ready ? '' : 'disabled aria-describedby="need"'}>Make the accusation</button>${ready ? '' : `<p class="tip" id="need">You still need ${list(need, 'and')}.</p>`}${S.late ? '<button class="btn" data-a="lastlook">Look in the notebook</button>' : ''}${timed() ? `<p class="tip">${S.candles === 1 ? 'This is your last candle. Get this wrong and the run is over.' : `A wrong accusation costs a candle${S.late ? '' : ` and ${COST.wrong} minutes`}. You have ${S.candles}.`}</p>` : ''}</div>`, 'dim'); $('sheet').scrollTop = y;
   }
   function point() {
+    if (S.phase !== 'play') return;
     const Y = reasons(), of = Y ? 4 : 3, n = (pick.who === C.culprit) + (pick.how === C.tool) + (pick.where === C.hide) + (Y && pick.why === C.why ? 1 : 0);
     if (n === of) return win();
     S.wrong.push({ ...pick, n }); if (timed()) S.candles--; Sound.play('lose');
