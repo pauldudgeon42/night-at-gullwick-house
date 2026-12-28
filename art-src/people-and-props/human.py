@@ -4,6 +4,7 @@
 import math, numpy as np, bpy
 from skimage.measure import marching_cubes
 from scipy.interpolate import CubicSpline, RegularGridInterpolator
+import moods
 V = lambda *a: np.array(a, float)
 B = lambda v: np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1) * .1
 unit = lambda v: np.asarray(v, float) / (np.linalg.norm(v) + 1e-9)
@@ -50,7 +51,13 @@ def keep(F, n, at, k=.04):
 def shell(F, t): return lambda p: np.abs(F(p)) - t
 def grow(F, t): return lambda p: F(p) - (t(p) if callable(t) else t)
 # ---------- from clay to mesh ----------
-def solid(F, lo, hi, h=.03):
+KEPT = dict(on=False, n=0, have={})     # when one guest is photographed with several faces, everything but the face is only worked out once
+def solid(F, lo, hi, h=.03, face=False):
+    if not KEPT['on'] or face: return carved(F, lo, hi, h)
+    KEPT['n'] += 1; k = KEPT['n'], round(float(h), 5)
+    if k not in KEPT['have']: KEPT['have'][k] = carved(F, lo, hi, h)
+    co, f = KEPT['have'][k]; return co.copy(), f.copy()
+def carved(F, lo, hi, h):
     lo, hi = np.asarray(lo, float), np.asarray(hi, float); n = np.ceil((hi - lo) / h).astype(int) + 1; ax = [(lo[i] + h * np.arange(n[i])).astype(np.float32) for i in range(3)]; D = np.empty(n, np.float32)
     # coarse look first, then only measure finely where the surface is near
     s = 6; ca = [np.arange(0, n[i] + s, s) for i in range(3)]; C = F(np.stack(np.meshgrid(*[(lo[i] + h * ca[i]).astype(np.float32) for i in range(3)], indexing='ij'), -1)); near = np.zeros(n, bool); far = 1.3 * s * h * 1.75
@@ -221,7 +228,7 @@ class Puppet:
     # ---- the head ----
     def head(s, at, turn_=0, nod=0, tilt=0, **k):
         """All face measurements are shares of a plain head; 1 is ordinary."""
-        K = dict(w=1., jaw=1., long=1., cheek=1., chin=1., chinw=1., nose=(1., 1., 0.), nosew=1., nosey=0, brow=.6, eye=.30, ex=.42, ey=.10, lid=.35, low=.2, slant=0, ear=1., eary=0, mouth=.42, smile=.10, lip=1., my=-.68, gaunt=0, age=0, blush=.5, blushc=(1.05, .42, .34), lipc='#A8433C', nosec=.3, iris='#5B4A2E', gaze=(0, 0), lidc=None, freckle=0, hairc=None, crown=1., neck=.42, open=0, stub=None, noear=False, hairline=None, smirk=0., crow=0., ring=.5); K.update(k); s.K = K; z = s.h / 2.5; s.z = z; s.R = turn((0, 1, 0), turn_) @ turn((1, 0, 0), nod) @ turn((0, 0, 1), tilt); s.C = V(*at); w, lo = K['w'], K['long']; nl, nt, nh = K['nose']
+        K = dict(w=1., jaw=1., long=1., cheek=1., chin=1., chinw=1., nose=(1., 1., 0.), nosew=1., nosey=0, brow=.6, eye=.30, ex=.42, ey=.10, lid=.35, low=.2, slant=0, ear=1., eary=0, mouth=.42, smile=.10, lip=1., my=-.68, gaunt=0, age=0, blush=.5, blushc=(1.05, .42, .34), lipc='#A8433C', nosec=.3, iris='#5B4A2E', gaze=(0, 0), lidc=None, freckle=0, hairc=None, crown=1., neck=.42, open=0, stub=None, noear=False, hairline=None, smirk=0., crow=0., ring=.5); K.update(k); s.R0 = turn((0, 1, 0), turn_) @ turn((1, 0, 0), nod) @ turn((0, 0, 1), tilt); K, turn_, nod, tilt = moods.head(K, turn_, nod, tilt); s.K = K; z = s.h / 2.5; s.z = z; s.R = turn((0, 1, 0), turn_) @ turn((1, 0, 0), nod) @ turn((0, 0, 1), tilt); s.C = V(*at); w, lo = K['w'], K['long']; nl, nt, nh = K['nose']
         parts = [ell((0, .28, -.12), (1.0 * w, 1.0 * K['crown'], 1.02)), ell((0, -.40 * lo, .08), (.78 * w * K['jaw'], .78 * lo, .80)), ell((0, -1.02 * lo, .46 + .1 * (K['chin'] - 1)), (.30 * K['chinw'], .24 * K['chin'], .27 * K['chin']))]; parts += [ell((x * .52 * w, -.30, .50), (.33 * K['cheek'], .28 * K['cheek'], .30 * K['cheek'])) for x in (1, -1)]
         F = blend(*parts, k=.42); ex, ey, er = K['ex'] * w, K['ey'], K['eye']; ez = float(onto(F, [(ex, ey, 3)], (0, 0, -1))[0, 2]) - er * .62; s.eye = V(ex, ey, ez)
         if K['gaunt']: F = carve(F, blend(*[ell((x * .72 * w, -.62, .62), (.20, .34, .22)) for x in (1, -1)]), .5 * K['gaunt'])
@@ -231,7 +238,7 @@ class Puppet:
         if not K['noear']:
             for x in (1, -1): e = V(x * 1.0 * w, -.06 + K['eary'], -.12); R = turn((0, 1, 0), x * -28); q = K['ear']; F = blend(F, carve(ell(e + V(x * .10 * q, 0, 0), (.10 * q, .34 * q, .24 * q), R), ell(e + V(x * .20 * q, .02, .07), (.09 * q, .22 * q, .14 * q), R), .07), k=.08)
         # the mouth: a cut with a lip above and below
-        mw, my, sm = K['mouth'], K['my'] * lo, K['smile']; M = [(x * mw, my + sm * (x * x) * 1.0 + K['smirk'] * x - (.03 if x == 0 else 0), 3) for x in (-1, -.5, 0, .5, 1)]; M = onto(F, M, (0, 0, -1)); ml = line(M, 14); lp = K['lip']; prof = np.sin(np.linspace(.12, math.pi - .12, 14)); up = path(ml + np.c_[np.zeros(14), .055 * lp * prof, .01 * np.ones(14)], .022 + .055 * lp * prof, .03); dn = path(ml[2:-2] + np.c_[np.zeros(10), -.085 * lp * prof[2:-2], .02 * np.ones(10)], .02 + .075 * lp * prof[2:-2], .03); lips = blend(up, dn, k=.02); F = blend(F, lips, k=.07); F = carve(F, path(ml + V(0, 0, .055), .024 + .02 * K['open'] * prof, .02), .045); F = carve(F, blend(*[ell(ml[i] + V(0, 0, .05), .05) for i in (0, -1)], k=.01), .07); s.ml = ml
+        mw, my, sm = K['mouth'], K['my'] * lo, K['smile']; M = [(x * mw, my + sm * (x * x) * 1.0 + K['smirk'] * x - (.03 if x == 0 else 0), 3) for x in (-1, -.5, 0, .5, 1)]; M = onto(F, M, (0, 0, -1)); ml = line(M, 14); lp = K['lip']; prof = np.sin(np.linspace(.12, math.pi - .12, 14)); up = path(ml + np.c_[np.zeros(14), .055 * lp * prof, .01 * np.ones(14)], .022 + .055 * lp * prof, .03); mo = K['open']; dn = path(ml[2:-2] + np.c_[np.zeros(10), -(.085 * lp + .062 * mo) * prof[2:-2], .02 * np.ones(10)], .02 + .075 * lp * prof[2:-2], .03); lips = blend(up, dn, k=.02); F = blend(F, lips, k=.07); Fm = F; F = carve(F, path(ml + V(0, 0, .055), .024, .02), .045); F = carve(F, path(ml[1:-1] + np.c_[np.zeros(12), -.030 * mo * prof[1:-1], -.02 * np.ones(12)], .012 + .036 * mo * prof[1:-1], .02), .03) if mo > 0 else F; F = carve(F, blend(*[ell(ml[i] + V(0, 0, .05), .05) for i in (0, -1)], k=.01), .07); s.ml = ml
         if K['age']:
             a = K['age']; cr = []
             for x in (1, -1): cr += [onto(F, line([(x * .20 * K['nosew'], tip[1] + .02, 3), (x * (mw * .8 + .08), (tip[1] + my) / 2, 3), (x * (mw + .10), my - .02, 3)], 8), (0, 0, -1)), onto(F, line([(x * (ex - er * .7), ey - er * 1.25, 3), (x * ex, ey - er * 1.55, 3), (x * (ex + er * .8), ey - er * 1.15, 3)], 7), (0, 0, -1))]
@@ -239,7 +246,7 @@ class Puppet:
         if K['crow']:      # crow's feet and bags, from years of looking into the wind
             cr = [onto(F, line([(x * (ex + er * 1.05), ey + .02 + d * .25, 3), (x * (ex + er * 1.5), ey + .02 + d * .7, 3), (x * (ex + er * 1.95), ey + d, 3)], 7), (0, 0, -1)) for x in (1, -1) for d in (.17, .02, -.14)] + [onto(F, line([(x * (ex - er * .8), ey - er * 1.25, 3), (x * ex, ey - er * 1.62, 3), (x * (ex + er * .9), ey - er * 1.3, 3)], 8), (0, 0, -1)) for x in (1, -1)]
             F = carve(F, blend(*[path(c, .026 * K['crow'], .02) for c in cr], k=.01), .07)
-        N = cone((0, -.9 * lo, -.12), (0, -1.75 * lo - .3, -.22), K['neck'], K['neck'] * 1.04); F = blend(F, N, k=.22); s.F = F; s.fz = fz
+        N = cone((0, -.9 * lo, -.12), V(0, -1.75 * lo - .3, -.22) @ s.R0.T @ s.R, K['neck'], K['neck'] * 1.04); F = blend(F, N, k=.22); s.F = F; s.fz = fz
         # lids: thin caps of clay over the eyeballs
         L = []
         for x in (1, -1):
@@ -252,10 +259,12 @@ class Puppet:
                 r = np.random.RandomState(4); pts = onto(F, np.c_[r.uniform(-.75, .75, K['freckle']) * w, r.normal(-.22, .16, K['freckle']), np.full(K['freckle'], 3.)], (0, 0, -1)); d = np.min([((co - t) ** 2).sum(1) / rr ** 2 for t, rr in zip(pts, r.uniform(.020, .038, len(pts)))], 0); c = mix(c, c * V(.62, .40, .28), .8 * np.clip(1.6 - d, 0, 1))
             if K['stub']: a, y0 = K['stub']; c = mix(c, c * V(.62, .60, .62), a * np.clip((y0 - co[:, 1]) / .25, 0, 1) * (co[:, 2] > -.4) * (co[:, 1] > -1.35))
             w_ = hollow(F, co, .07); c = mix(c, c * V(.62, .38, .30), .55 * w_); c = mix(c, lc, np.clip(1 - lips(co.astype(np.float32)) / .022, 0, 1) * .9 * (co[:, 2] > 0)); c = mix(c, lc * .35, np.clip(1 - path(ml + V(0, 0, .035), .012, .02)(co.astype(np.float32)) / .030, 0, 1) * .7)
+            if mo > 0: c = mix(c, lc * V(.10, .06, .06), np.clip((-Fm(co.astype(np.float32)) - .030) / .035, 0, 1) * (np.abs(co[:, 0]) < mw * 1.05) * (np.abs(co[:, 1] - my) < .05 + .11 * mo + abs(sm) * mw * mw) * (co[:, 2] > 0))
             if K['hairc'] is not None and K['hairline'] is not None: a = np.clip(K['hairline'](co) / .05, 0, 1); c = mix(c, lin(K['hairc']) * .55, a)
             return c
-        co, f = solid(F, (-1.75, -2.5 * lo, -1.45), (1.75, 1.6 * K['crown'], 1.9), .024 * FINE[0]); mesh('head', s.place(co), f, s.clay, col(co)); co, f = solid(LF, (-ex - er * 1.4, ey - er * 1.3, ez - er * 1.2), (ex + er * 1.4, ey + er * 1.3, ez + er * 1.4), .014 * FINE[0]); ld = lin(K['lidc']) if K['lidc'] else sk * V(.82, .62, .56); up = np.clip((co[:, 1] - ey) / .06, 0, 1)[:, None]; mesh('lids', s.place(co), f, s.clay, ld * up + sk * V(.92, .72, .66) * (1 - up))
+        co, f = solid(F, (-1.75, -2.5 * lo, -1.45), (1.75, 1.6 * K['crown'], 1.9), .024 * FINE[0], True); mesh('head', s.place(co), f, s.clay, col(co)); co, f = solid(LF, (-ex - er * 1.4, ey - er * 1.3, ez - er * 1.2), (ex + er * 1.4, ey + er * 1.3, ez + er * 1.4), .014 * FINE[0], True); ld = lin(K['lidc']) if K['lidc'] else sk * V(.82, .62, .56); up = np.clip((co[:, 1] - ey) / .06, 0, 1)[:, None]; mesh('lids', s.place(co), f, s.clay, ld * up + sk * V(.92, .72, .66) * (1 - up))
         for x in (1, -1): s.ball(V(x * ex, ey, ez), er, x)
+        if K['teeth']: s.htubes('teeth', [tube(ml[3:-3] + np.c_[np.zeros(8), .012 - .022 * mo * prof[3:-3], -.055 * np.ones(8)], (.030 + .012 * mo) * prof[3:-3] ** .5, 10)], plain('teeth', lin('#EADFC6'), .35), 0)
         return s
     def ball(s, c, r, x):
         gx, gy = s.K['gaze']; g = unit((math.sin(math.radians(gx)), math.sin(math.radians(gy)), 1)); u = unit(np.cross((0, 1, 0), g)); v = np.cross(g, u); nt, nr = 72, 90; T = np.linspace(0, math.pi, nt); P = np.linspace(0, 2 * math.pi, nr, endpoint=False); co = np.array([c + r * (g * math.cos(t) + math.sin(t) * (u * math.cos(q) + v * math.sin(q))) for t in T for q in P]); f = [(i * nr + j, i * nr + (j + 1) % nr, (i + 1) * nr + (j + 1) % nr, (i + 1) * nr + j) for i in range(nt - 1) for j in range(nr)]
@@ -269,7 +278,7 @@ class Puppet:
         P = [(s.place(c), f) for c, f in T]; raw_mesh(name, P, mat)
         if fz and 'c' in mat: co, f = many(P); f = np.array([q[:3] for q in f if len(q) > 2]); s.seed += 1; fuzz(name, co, f, plain('fz', tuple(mat['c']), .85, spec=.15), int(9000 * fz), .06, .0028, s.seed, .7)
     def brows(s, mat, lift=0, tilt=0, thick=.05, length=1., cock=0., bushy=0):
-        T = []
+        lift, tilt, cock = moods.brows(lift, tilt, cock); T = []
         for x in (1, -1):
             ex, ey, _ = s.eye; er = s.K['eye']; ey = ey + cock * x; P = [(x * (ex - er * .85 * length), ey + er * 1.42 + lift - tilt, 3), (x * ex, ey + er * 1.68 + lift, 3), (x * (ex + er * 1.0 * length), ey + er * 1.3 + lift + tilt * .5, 3)]; q = onto(s.F, line(P, 9), (0, 0, -1)); T.append(tube(q + V(0, 0, .025), thick * np.sin(np.linspace(.35, 2.9, 9)) ** .5, 8)); r = np.random.RandomState(5)
             for i in range(bushy): j = r.randint(1, 8); a = q[j] + V(0, r.uniform(-.03, .05), .03); T.append(tube(line([a, a + V(x * .10, .07, .09), a + V(x * r.uniform(.2, .3), r.uniform(-.02, .08), .08)], 6), np.linspace(.034, .014, 6), 6))

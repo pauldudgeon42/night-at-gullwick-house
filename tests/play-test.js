@@ -45,7 +45,7 @@ async function night(pg, first) {
     await goTo(pg, r);
     for (const [id, p] of todo) { if (await late()) break; await pg.locator(`#spots [data-v="${id}"]`).dispatchEvent('click'); if (p) await solvePuzzle(pg, p); await stepBack(pg); }
     const who = await pg.evaluate(() => (document.querySelector('#guest button') || { dataset: {} }).dataset.v);
-    if (who && !(await late()) && !(await pg.evaluate(w => Game.S.known.includes('alibi:' + w), who))) { await pg.locator('#guest button').dispatchEvent('click'); for (const q of ['alibi', 'heard', 'watch', 'worry']) if (!(await late()) && await pg.locator(`#say [data-a=ask][data-v=${q}]`).count()) await tap(pg, 'ask', q); await tap(pg, 'hush'); }
+    if (who && !(await late()) && !(await pg.evaluate(w => Game.S.known.includes('alibi:' + w), who))) { await pg.locator('#guest button').dispatchEvent('click'); for (const q of ['alibi', 'heard', 'watch', 'worry']) if (!(await late()) && await pg.locator(`#talk [data-a=ask][data-v=${q}]`).count()) await tap(pg, 'ask', q); await tap(pg, 'hush'); }
   }
   if (await late()) { await pg.waitForSelector('.s-late', { timeout: 4000 }); await tap(pg, 'accuse'); }
   else { await tap(pg, 'book'); for (let i = 0; i < 4; i++) if (!(await late())) await tap(pg, 'think'); await wait(1600); if (await late()) await tap(pg, 'accuse'); else { await tap(pg, 'close'); await tap(pg, 'accuse'); } }

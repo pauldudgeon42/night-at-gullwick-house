@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
     const out = {}, put = (n, h) => { out[n] = (/src="([^"]+)"/.exec(h) || [0, 'drawn'])[1]; }, clue = (k, last) => put(`${k.type}${k.trait ? ' ' + k.trait : ''} ${k.value ?? k.who ?? k.tool ?? k.item}${k.two ? ' two' : ''}${k.from ? ' told' : ''}${last ? ' last' : ''}`, Art.clueIcon(k, last));
     for (const s of Object.keys(D.SUSPECTS)) { put('portrait ' + s, Art.por(s)); put('bust ' + s, Art.bust(s)); put('figure ' + s, Art.fig(s)); clue({ type: 'secret', who: s }); clue({ type: 'alibi', who: s }); }
     for (const s of Object.keys(D.SUSPECTS)) for (const r of Object.keys(D.STAND)) put(`${s} in ${r}`, Art.inroom(s, r));
-    for (const s of ['tess', 'lady']) { put('bust ' + s, Art.bust(s)); put('figure ' + s, Art.fig(s)); put('portrait ' + s, Art.por(s)); }
+    put('bust tess', Art.bust('tess')); for (const s of ['tess', 'lady']) { put('figure ' + s, Art.fig(s)); put('portrait ' + s, Art.por(s)); }
     for (const [t, v] of Object.entries(D.TRAITS)) for (const x of Object.keys(v.title)) clue({ type: 'trait', trait: t, value: x });
     for (const t of ['hair', 'height', 'hand', 'scent', 'place']) for (const x of t === 'place' ? ['staff', 'guest'] : Object.keys(D.TRAITS[t].title)) clue({ type: 'mag', trait: t, value: x });
     for (const [type, V] of Object.entries({ touch: D.TOUCH, level: D.LEVELS, mark: D.MARKS, size: D.SIZE, metal: D.METAL, topic: D.TOPIC, tone: D.TONE, fate: D.FATE, grudge: D.GRUDGE })) for (const x of Object.keys(V)) { clue({ type, value: x }); if (['size', 'metal', 'level', 'fate', 'grudge'].includes(type)) clue({ type, value: x, from: 'tip' }); if (type === 'metal') clue({ type, value: x }, true); }

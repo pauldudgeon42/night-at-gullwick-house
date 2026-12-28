@@ -39,7 +39,7 @@
   const file = (k, v) => (v === undefined || v === '' ? k : `${k}_${v}`).replace(/ /g, '-');
   const pic = (src, cls, alt = '') => `<img src="img/${src}.webp" class="${cls}" alt="${alt}" draggable="false">`;
   const icon = (k, v, cls = 'ico') => { const f = file(k, v); if (PICS.has(f)) return pic('props/' + f, cls); if (!I[k]) throw Error('No picture called ' + f); return svg(I[k](v), '0 0 100 100', cls); };
-  const por = (id, cls = 'por') => pic(`people/${id}-head`, cls), bust = (id, cls = 'por') => pic(`people/${id}-face`, cls);
+  const por = (id, cls = 'por') => pic(`people/${id}-head`, cls), bust = id => `<span class="bust">${pic(`people/${id}-talk`, '')}</span>`;     // the first of the six faces, cut down to head and shoulders by the style sheet
   const fig = (id, cls = 'fig') => pic('people/' + id, cls);
   /* A guest photographed inside the 3D set, with their own shadow on its floor (art-src/people-and-props/inroom.py). Guests who have not been photographed there yet use the plain figure. */
   const INROOM = ['brine', 'odette', 'quill', 'pottle', 'crane', 'sable', 'rory', 'thrupp'], inroom = (id, room) => INROOM.includes(id) ? pic(`rooms/guests/${room}-${id}`, 'fig inroom') : fig(id);
@@ -52,7 +52,7 @@
     return (f[k.type] || (() => por(k.who, 'ico por')))();
   };
   /* Fetch every picture quietly in the background, so none pops in late. */
-  const preload = () => { const L = [...['brine', 'odette', 'quill', 'pottle', 'crane', 'sable', 'rory', 'thrupp', 'tess'].flatMap(n => [`people/${n}-head`, `people/${n}-face`, 'people/' + n]), ...[...PICS].map(f => 'props/' + f)]; const next = () => { const f = L.shift(); if (!f) return; const i = new Image(); i.onload = i.onerror = () => setTimeout(next, 20); i.src = `img/${f}.webp`; }; next(); next(); };
+  const preload = () => { const L = [...['brine', 'odette', 'quill', 'pottle', 'crane', 'sable', 'rory', 'thrupp', 'tess'].flatMap(n => [`people/${n}-head`, `people/${n}-talk`, 'people/' + n]), ...[...PICS].map(f => 'props/' + f)]; const next = () => { const f = L.shift(); if (!f) return; const i = new Image(); i.onload = i.onerror = () => setTimeout(next, 20); i.src = `img/${f}.webp`; }; next(); next(); };
 
   /* Tess's things: the watch, map, notebook, bell and so on. */
   const thing = (id, cls = 'ico') => pic('ui/' + id, cls);

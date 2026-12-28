@@ -36,6 +36,8 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `js/rooms.js` | Which room pictures exist. Written by `art-src/rooms/finals.py`. |
 | `js/examine.js` | Evidence seen close to: which picture belongs to which clue, Tess's pencil notes, leaning in, turning things over |
 | `js/evidence.js` | Which corner of a room each close-up shows. Written by `art-src/rooms/closeups.py`. |
+| `js/talk.js` | Conversations as you see them: the guest standing in the room, their changing face and blinking, the panel, the pause in a confrontation |
+| `js/cast.js` | Which face goes with which line for each guest, and how quickly they move. It never knows who did it. |
 | `js/closeup.js` | The close-up view the puzzles and the evidence are built on. It stops everything it started as soon as you step away. |
 | `js/puzzles.js` | The drawer lock, torn letter, cipher wheel, piano and fuse box |
 | `js/audio.js` | Rain, thunder, music box and effects, all made in code |
@@ -53,12 +55,13 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `node tests/notebook-test.js` | The notebook: reading is free, connections are kept and explained, your own marks stay apart from the evidence, older saves still open, and nothing is given away |
 | `node tests/puzzle-test.js` | The puzzles: every moving part answers to the real puzzle, progress is kept when you step away, nothing is given twice, and they work by mouse, touch and keyboard |
 | `node tests/examine-test.js` | Evidence close-ups: every clue shows its own picture and nothing that contradicts it, looking again is free, and they work by mouse, touch and keyboard |
+| `node tests/talk-test.js` | Conversations: costs and answers are right, asking again is free, a guest's face never gives anyone away, and nothing is left open when somebody moves |
 | `node tests/picture-test.js` | Every clue has its own picture and none are missing |
 | `node tests/lights-test.js` | Every room picture exists. Lamps flicker, always come back, never flash more than three times a second, and stay still when the Mac asks for reduced motion. |
 | `node tests/spell-test.js` | Spelling of every line, against a British dictionary (needs `hunspell` with `en_GB`) |
 | `npm run smoke` | The desktop app starts |
 
-The play, notebook, puzzle, examine, picture and lights tests need Playwright. Changing `case.js`, or adding guests, tools or rooms, changes what existing case numbers produce.
+The play, notebook, puzzle, examine, talk, picture and lights tests need Playwright. Changing `case.js`, or adding guests, tools or rooms, changes what existing case numbers produce.
 
 ## Credits
 

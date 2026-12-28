@@ -1,6 +1,6 @@
-"""Turns the finished pictures into the small files the game loads. export.py GAME_FOLDER [props] [people] [inroom] [ui] [names...]"""
+"""Turns the finished pictures into the small files the game loads. export.py GAME_FOLDER [props] [people] [talk] [inroom] [ui] [names...]"""
 import os, sys, re; from PIL import Image, ImageFilter; import numpy as np
-HERE = os.path.join(os.environ.get('GULLWICK_ART') or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'out'); G = sys.argv[1]; a = sys.argv[2:]; KINDS = ('props', 'people', 'inroom', 'ui'); want = [k for k in a if k in KINDS] or KINDS; names = [n for n in a if n not in KINDS]
+HERE = os.path.join(os.environ.get('GULLWICK_ART') or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'out'); G = sys.argv[1]; a = sys.argv[2:]; KINDS = ('props', 'people', 'talk', 'inroom', 'ui'); want = [k for k in a if k in KINDS] or KINDS; names = [n for n in a if n not in KINDS]
 def put(im, path, q=90): path = f'{G}/img/{path}.webp'; os.makedirs(os.path.dirname(path), exist_ok=True); im.save(path, 'WEBP', quality=q, alpha_quality=92, method=6)
 def files(d): return [f for f in sorted(os.listdir(f'{HERE}/{d}')) if f.endswith('.png')] if os.path.isdir(f'{HERE}/{d}') else []
 def props():
@@ -15,7 +15,18 @@ def people():
         n = f[:-4]; im = Image.open(f'{HERE}/people/{f}').convert('RGBA')
         if n.endswith('-face') or im.height < 1400 or names and n not in names: continue
         w, h = im.size; put(im.crop((int(w * .12), 0, int(w * .88), h)).resize((502, 1320), Image.LANCZOS), 'people/' + n)
-        b = Image.open(f'{HERE}/people/{n}-face.png').convert('RGBA').resize((540, 600), Image.LANCZOS); put(b, f'people/{n}-face'); y = max(0, min(b.getbbox()[1] - 4, 160)); W, H = 396, 440; put(b.crop((270 - W // 2, y, 270 + W // 2, y + H)).resize((216, 240), Image.LANCZOS), f'people/{n}-head')
+        b = Image.open(f'{HERE}/people/{n}-face.png').convert('RGBA').resize((540, 600), Image.LANCZOS); y = max(0, min(b.getbbox()[1] - 4, 160)); W, H = 396, 440; put(b.crop((270 - W // 2, y, 270 + W // 2, y + H)).resize((216, 240), Image.LANCZOS), f'people/{n}-head')
+def talk():
+    """One picture for each person who talks: six faces, three by two, and under them a strip with the closed eyes of each. js/talk.js knows the layout."""
+    import json; from moods import NAMES; W, H, w, h = 990, 1200, 396, 204; J = f'{G}/js/cast.js'; js = open(J).read(); m = re.search(r'const EYES = (\{.*?\}); /\* end of eyes \*/', js); eyes = json.loads(re.sub(r'(\w+):', r'"\1":', m[1]))
+    fade = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[None] / 14, np.minimum(np.arange(h), np.arange(h)[::-1])[:, None] / 14).clip(0, 1)
+    for n in names or [f[:-10] for f in os.listdir(f'{HERE}/people') if f.endswith('-talk.json')]:
+        o = Image.new('RGBA', (W * 3, H * 2 + h)); at = json.load(open(f'{HERE}/people/{n}-talk.json'))
+        for i, k in enumerate(NAMES):
+            a = np.array(Image.open(f'{HERE}/people/{n}-{k}.png').convert('RGBA').resize((W, H), Image.LANCZOS)); a[-4:, :, 3] = 0; a[:4, :, 3] = 0; a[:, :3, 3] = 0; a[:, -3:, 3] = 0; o.paste(Image.fromarray(a), (i % 3 * W, i // 3 * H))
+            e = np.array(Image.open(f'{HERE}/people/{n}-{k}-shut.png').convert('RGBA').resize((w, h), Image.LANCZOS)); e[..., 3] = e[..., 3] * fade; o.paste(Image.fromarray(e), (i * w, H * 2))
+        put(o, f'people/{n}-talk', 84); eyes[n] = at
+    open(J, 'w').write(js[:m.start(1)] + json.dumps(dict(sorted(eyes.items()))).replace('"', '') + js[m.end(1):])
 def inroom():
     for f in files('inroom'):
         if f.count('-') == 1 and not (names and f[:-4].split('-')[1] not in names): put(Image.open(f'{HERE}/inroom/{f}'), 'rooms/guests/' + f[:-4], 86)
