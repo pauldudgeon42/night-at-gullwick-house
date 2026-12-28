@@ -141,7 +141,7 @@
     const g = homes()[S.room] && D.STAND[S.room], gw = g && g[2] * .38, hid = ([x, y, w, h]) => g && Math.abs(x + w / 2 - g[0]) < gw / 2 && y + h / 2 > g[1] - g[2] && y + h / 2 < g[1];
     const all = [...Object.entries(D.POKES[S.room]).filter(([, s]) => !hid(s.box)).map(([id, s]) => [id, s, 'poke']), ...Object.entries(D.SPOTS[S.room]).map(([id, s]) => [id, s, looked(S.room, id, s) ? 'seen' : ''])].sort((a, b) => b[1].box[2] * b[1].box[3] - a[1].box[2] * a[1].box[3]);
     $('spots').className = prefs.spots ? 'show' : '';
-    put($('spots'), all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}${c === 'seen' ? ', looked at' : ''}"><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join('')); nudge();
+    put($('spots'), all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}${c === 'seen' ? ', looked at' : ''}"${s.kind === 'count' ? ' data-low' : ''}><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join('')); nudge();
   }
   function hud(pop) {
     const t = START + S.used, ha = (t % 720) / 2, ma = (t % 60) * 6, end = budget();
@@ -191,7 +191,7 @@
 
   function look(id) {
     const s = D.SPOTS[S.room][id], key = `${S.room}.${id}`, first = !S.done[key];
-    if (s.kind === 'count') { S.done[key] = 1; save(); spots(); return say(null, `<h3>${s.label}</h3><p>${s.text}</p>`, S.known.includes('item:code') && C.codeRooms.includes(S.room) && C.puzzles.code ? '<p class="new">This is one of the numbers for the drawer. Count carefully.</p>' : ''); }
+    if (s.kind === 'count') { S.done[key] = 1; save(); spots(); return say(near(s.box), `<h3>${s.label}</h3><p>${s.text}</p>`, S.known.includes('item:code') && C.codeRooms.includes(S.room) && C.puzzles.code ? '<p class="new">This is one of the numbers for the drawer. Count carefully.</p>' : ''); }
     if (s.kind === 'hide') return hideSpot(id);
     if (s.kind === 'puzzle' && C.puzzles[s.puzzle]) return S.solved[s.puzzle] ? showClue(clue(C.puzzles[s.puzzle]), false, s.box) : puzzle(s.puzzle);
     const k = spotClue(S.room, id); S.done[key] = 1;
@@ -200,6 +200,8 @@
     else { if (first) Sound.play('dud'); say(null, `<h3>${s.label}</h3><p>${s.dud}</p>`); }
     save(); spots(); hud(); scene(S.room);
   }
+  /* Things to be counted come up close: the same room, the same picture, only nearer, with every lamp in it steady. */
+  const near = ([x, y, w, h]) => { const r = S.room, p = w * .04, q = h * .06 + 4, W = w + 2 * p, H = h + 2 * q, X = Math.max(0, Math.min(1600 - W, x - p)), Y = Math.max(0, Math.min(900 - H, y - q)); return `<div class="near${W < H ? ' slim' : ''}" style="aspect-ratio:${W.toFixed(1)}/${H.toFixed(1)};--k:${(W / H).toFixed(3)}" role="img" aria-label="A closer look"><div style="left:${-X / W * 100}%;top:${-Y / H * 100}%;width:${1600 / W * 100}%;height:${900 / H * 100}%">${Scenes.html(r, variant(r))}</div></div>`; };
   function hideSpot(id) {
     const h = D.HIDES[id];
     if (S.searched[id]) return say(Art.icon(id), `<h3>${h.name}</h3><p>${id === C.hide ? `${cap(T())} is in here! You leave it where it is, so the thief won’t know that you know.` : 'You’ve searched every inch. Nothing.'}</p>`);
