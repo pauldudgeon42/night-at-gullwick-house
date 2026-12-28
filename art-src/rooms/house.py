@@ -8,9 +8,9 @@ D = 30.                                                     # how far away the c
 W_ = .30                                                    # how thick a wall or a floor is
 DEEP = .85                                                  # how deep the empty rooms are
 WIDE = dict(size=(1600, 900), x=(-15.35, 15.0), top=13.35, eye=4.4, sea=-3.35, land=0., gh=3.0,
-    rooms=dict(kitchen=(-7.95, 0, -2.85, 2.9), hall=(-2.55, 0, 2.55, 2.9), gallery=(2.85, 0, 7.95, 2.9), library=(-7.95, 3.2, -1.62, 6.2), study=(1.62, 3.2, 7.95, 6.2), attic=(-3.75, 6.5, 3.75, 9.5), conservatory=(9.1, 0, 14.3, 2.9), boathouse=(-14.55, -2.55, -9.45, .3)), stair=(-1.32, 3.2, 1.32, 6.2))
+    rooms=dict(kitchen=(-7.95, 0, -2.85, 2.9), hall=(-2.55, 0, 2.55, 2.9), gallery=(2.85, 0, 7.95, 2.9), library=(-7.95, 3.2, -1.62, 6.2), study=(1.62, 3.2, 7.95, 6.2), attic=(-3.75, 6.5, 3.75, 9.5), conservatory=(9.3, 0, 14.3, 2.9), boathouse=(-14.55, -2.55, -9.45, .3)), stair=(-1.32, 3.2, 1.32, 6.2))
 TALL = dict(size=(1000, 1500), x=(-8.95, 8.95), top=16.6, eye=3.4, sea=-9.4, land=-3.6, gh=4.2,
-    rooms=dict(kitchen=(-7.95, 0, -2.85, 4.0), hall=(-2.55, 0, 2.55, 4.0), gallery=(2.85, 0, 7.95, 4.0), library=(-7.95, 4.3, -1.42, 8.3), study=(1.42, 4.3, 7.95, 8.3), attic=(-4.3, 8.6, 4.3, 12.4), conservatory=(.75, -5.9, 7.95, -1.9), boathouse=(-7.95, -8.5, -1.1, -4.6)), stair=(-1.12, 4.3, 1.12, 8.3))
+    rooms=dict(kitchen=(-7.95, 0, -2.85, 4.0), hall=(-2.55, 0, 2.55, 4.0), gallery=(2.85, 0, 7.95, 4.0), library=(-7.95, 4.3, -1.42, 8.3), study=(1.42, 4.3, 7.95, 8.3), attic=(-4.3, 8.6, 4.3, 12.4), conservatory=(.75, -6.8, 7.95, -2.95), boathouse=(-7.95, -8.5, -1.1, -4.6)), stair=(-1.12, 4.3, 1.12, 8.3))
 LINING = dict(kitchen=(.055, .20, .17), hall=(.20, .095, .045), gallery=(.17, .040, .085), library=(.36, .29, .19), study=(.17, .13, .06), attic=(.16, .09, .05), conservatory=(.30, .33, .27), boathouse=(.15, .15, .13))
 GLOWS = dict(kitchen=(1, .66, .34), hall=(1, .60, .27), gallery=(1, .52, .27), library=(1, .60, .26), study=(1, .62, .28), attic=(.62, .74, .86), conservatory=(.40, .86, .66), boathouse=(.55, .74, .86))
 def slates(name='slates', w=1024, seed=12):
@@ -73,12 +73,34 @@ def house(L, M):
         q = lambda i: (s * (x0 + .16 + (w - .32) * i / n), ya - .19, z0 + H / 2 * f + H / 2 * i / n + .46); rod([q(.3), q(n - .2)], .030, M.wal, 8)
     lamp((0, .55, z0 + H * .55), 34, (1, .62, .28), .15); o = light('AREA', (0, .1, z0 + H * .9), (0, 1.6, z0 + H * .3), 26, (1, .66, .34), w * .8); o.visible_camera = False
 def glasshouse(L, M):
-    a = L['rooms']['conservatory']; x0, z0, x1, z1 = a; xm, w = (x0 + x1) / 2, x1 - x0; f = M.lead; H = 1.5 if L is WIDE else 1.6
+    a = L['rooms']['conservatory']; x0, z0, x1, z1 = a; xm, w = (x0 + x1) / 2, x1 - x0; f = M.lead
     hole(L, M, 'conservatory', a); box(xm, .5, z0 - .5, w + .6, 1.3, .5, M.st, .02); wallface(x0 - .3, x1 + .3, z0 - .5, z0, -.16, M.st); box(xm, .35, z0 - .10, w + .75, 1.5, .10, M.trim, .02); [box(x, .1, z0, .20, .34, z1 - z0, f, .03) for x in (x0 - .10, x1 + .10)]; box(xm, .1, z1, w + .5, .42, .16, f, .03)
-    gl = clean(material('panes', (.05, .20, .16), .18, emit=.55, spec=.9)); C = lambda t, k=1.: (xm + (w / 2 + .05) * k * math.cos(t), z1 + .14 + H * k * math.sin(t)); mesh([(xm, .28, z1 + .14)] + [(C(t)[0], .28, C(t)[1]) for t in np.linspace(0, math.pi, 40)], [[0, i, i + 1] for i in range(1, 40)], gl)
-    for k in (1, .66, .33): rod([(C(t, k)[0], .20, C(t, k)[1]) for t in np.linspace(0, math.pi, 40)], .065 if k == 1 else .035, f, 8)
-    for t in np.linspace(0, math.pi, 11)[1:-1]: rod([(xm, .22, z1 + .14), (C(t)[0], .22, C(t)[1])], .035, f, 6)
-    slab([(xm + .42 * math.cos(t), z1 + .14 + .42 * math.sin(t)) for t in np.linspace(0, math.pi, 20)], .14, .10, f, .02); turn(xm, .2, z1 + H + .10, [(.13, 0), (.10, .10), (.05, .18), (.09, .28), (.05, .40), (.015, .62), (0, .62)], f, 14); light('POINT', (xm, -.5, z1 + .9), None, 26, (.4, 1, .75), .3)
+    # a palm house roof: curved glass going up to a row of small upright panes, then a little raised cap with a crest along it
+    def pane_(tint, haze):
+        """Tinted glass with a little haze on it. It's worked out exactly, not sampled, so it comes out without speckles."""
+        m = bpy.data.materials.new('pane'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; t, e, a_ = n.new('ShaderNodeBsdfTransparent'), n.new('ShaderNodeEmission'), n.new('ShaderNodeAddShader'); t.inputs[0].default_value = (*tint, 1); e.inputs[0].default_value = (.30, .86, .80, 1); e.inputs[1].default_value = haze; l.new(t.outputs[0], a_.inputs[0]); l.new(e.outputs[0], a_.inputs[1]); l.new(a_.outputs[0], n['Material Output'].inputs[0]); return clean(m)
+    near = [pane_((.80 * q, .97 * q, .92 * q), z) for q, z in ((1, .010), (.95, .022), (.88, .040), (.80, .085))]; far = pane_((.07, .15, .17), .006); pick = np.random.RandomState(8)
+    v = 1. if L is WIDE else .82; b = z1 + .12; X, Y0, Y1 = w / 2 + .16, -.04, 3.5; ym = (Y0 + Y1) / 2; Q = [i / 9 for i in range(10)]
+    bow = lambda x0_, y0_, z_, dx, dy, h: [(x0_ - dx * (1 - math.cos(t * math.pi / 2)), y0_ + dy * (1 - math.cos(t * math.pi / 2)), z_ + h * math.sin(t * math.pi / 2)) for t in Q]      # half width, front edge, height
+    up = lambda x, y, z_, h: [(x, y, z_), (x, y, z_ + h)]
+    S1 = bow(X, Y0, b, 1.25, 1.0, .98 * v); a1 = S1[-1]; S2 = up(a1[0], a1[1], a1[2] + .05, .30 * v); a2 = S2[-1]; S3 = bow(a2[0] + .07, a2[1] - .07, a2[2] + .05, .62, ym - a2[1] - .05, .50 * v); a3 = S3[-1]
+    for C, n, m, r in ((S1, 14, 5, .026), (S2, 14, 5, .026), (S3, 10, 4, .024)):
+        front = lambda s_, C=C: [(xm + s_ * x, y, z) for x, y, z in C]; back = lambda s_, C=C: [(xm + s_ * x, 2 * ym - y, z) for x, y, z in C]; side = lambda e, s_, C=C: [(xm + e * x, ym + s_ * (ym - y), z) for x, y, z in C]
+        for g_, n_ in ((front, n), (lambda q: side(-1, -q), m), (lambda q: side(1, q), m)):
+            for i in range(n_):
+                A, B_ = g_(-1 + 2 * i / n_), g_(-1 + 2 * (i + 1) / n_); half = (len(A) - 1) // 2 if len(A) > 2 else 0
+                for lo, hi in ((0, half), (half, len(A) - 1)):
+                    if hi > lo: k = hi - lo + 1; mesh(A[lo:hi + 1] + B_[lo:hi + 1], [[q, k + q, k + q + 1, q + 1] for q in range(k - 1)], near[pick.choice(4, p=(.42, .30, .18, .10))] if g_ is front else far)
+        A, B_ = back(1), back(-1); k = len(A); mesh(A + B_, [[q, k + q, k + q + 1, q + 1] for q in range(k - 1)], far)
+        [rod(front(s_), r, f, 6) for s_ in np.linspace(-1, 1, n + 1)[1:-1]]; [rod(back(s_), r * .8, f, 5) for s_ in np.linspace(-1, 1, n // 2 + 1)[1:-1]]; [rod(side(e, s_), r, f, 6) for e in (-1, 1) for s_ in np.linspace(-1, 1, m + 1)[1:-1]]; [rod(g_(e), .048, f, 8) for g_ in (front, back) for e in (-1, 1)]
+        ring = lambda x, y, z, q: rod([(xm - x, y, z), (xm + x, y, z), (xm + x, 2 * ym - y, z), (xm - x, 2 * ym - y, z), (xm - x, y, z)], q, f, 8); ring(*C[0], .055); ring(*C[-1], .05)
+        if C is not S2: ring(*C[4], .022)
+    # the crest along the top, and a finial at each end of it
+    rl = a3[0]; box(xm, ym, a3[2], 2 * rl + .16, .20, .07, f, .02); n = max(3, round(2 * rl / .24)); [rod([(xm - rl + 2 * rl * (i + .5) / n + .09 * math.cos(t), ym - .02, a3[2] + .08 + .15 * math.sin(t)) for t in np.linspace(0, math.pi, 9)], .024, f, 5) for i in range(n)]
+    for e in (-1, 1): turn(xm + e * rl, ym, a3[2] + .05, [(.10, 0), (.075, .08), (.04, .15), (.09, .25), (.05, .35), (.018, .56), (0, .56)], f, 12)
+    # what's growing up into it, lit from below
+    from furn import palm, broad; [palm(xm + x, ym + y, b + z, h * v, 13, k, (.05, .17, .075), droop=.8, wid=.08) for k, (x, y, z, h) in enumerate(((-w * .20, -.5, 0, 1.15), (w * .21, -.4, -.05, 1.1), (0, -.2, .30, 1.25)))]; [broad(xm + x, ym - .9, b - .10, .62 * v, 10, k, (.05, .155, .075), .20, .8) for k, x in enumerate((-w * .35, -w * .09, w * .09, w * .35))]
+    [light('POINT', (xm + x, ym - 1.1, b + .30), None, 36, (1, .74, .36), .12) for x in (-w * .28, 0, w * .28)]; light('POINT', (xm, ym - .3, b + 1.35 * v), None, 26, (1, .92, .58), .2)
 def boathouse_(L, M):
     a = L['rooms']['boathouse']; x0, z0, x1, z1 = a; xm, w = (x0 + x1) / 2, x1 - x0; H = 1.55; P = z0 - L['sea'] + .5
     hole(L, M, 'boathouse', a); [box(x, .5, z0 - .1, .26, 1.1, z1 - z0 + .2, M.walz, .02) for x in (x0 - .13, x1 + .13)]; box(xm, .5, z0 - .24, w + .8, 1.5, .24, M.boards, .02); box(xm, -.24, z0 - .20, w + .9, .12, .16, M.wal, .02); box(xm, .4, z1, w + .4, 1.2, .16, M.wal, .02)
@@ -150,7 +172,7 @@ def develop(name, expose=1.35):
     import OpenEXR; o = f'{T.HERE}/out/house-{name}'; ch = {}
     for part in OpenEXR.File(o + '.exr').parts:
         for n, c in part.channels.items(): ch[n.split('.', 1)[1]] = c.pixels.astype(np.float32)
-    A = next(ch[k] for k in ch if k.startswith('Combined') and ch[k].ndim == 3 and ch[k].shape[-1] == 4); a = np.clip(A[..., 3], 0, 1); dn = np.stack([ch['Denoising Normal.' + c] for c in 'XYZ'], -1); x = oidn.clean(A[..., :3], ch['Denoising Albedo'][..., :3], dn); H, W = a.shape; u = W / 1600
+    A = next(ch[k] for k in ch if k.startswith('Combined') and ch[k].ndim == 3 and ch[k].shape[-1] == 4); a = np.clip(A[..., 3], 0, 1); dn = np.stack([ch['Denoising Normal.' + c] for c in 'XYZ'], -1); al = oidn.clean(ch['Denoising Albedo'][..., :3]); dn = oidn.clean(dn * .5 + .5) * 2 - 1; x = oidn.clean(A[..., :3], al, dn); H, W = a.shape; u = W / 1600
     z = ch['Depth.Z']; z = np.where(z > 1e4, 60, z).astype(np.float32); lz = np.log(np.maximum(z, .1)); dip = np.clip(sum(np.clip((cv2.GaussianBlur(lz, (0, 0), r * u) - lz), -.02, .02) * w for r, w in ((3, 9), (9, 6))), -.32, .2)[..., None]; r = np.random.RandomState(3); n = cv2.GaussianBlur(r.normal(size=(H, W)).astype(np.float32), (0, 0), sigmaX=2.6 * u, sigmaY=.7 * u) * 2.2
     x = x * (1 + dip) * (1 + .03 * n)[..., None]; br = np.minimum(np.maximum(x - .9, 0), 3); x = x + (.09 * cv2.GaussianBlur(br, (0, 0), 7 * u) + .06 * cv2.GaussianBlur(br, (0, 0), 26 * u)) * np.array((1.1, .9, .74), np.float32)
     lum = DV.lum(x)[..., None]; x = np.maximum(lum + (x - lum) * 1.06, 0); t = np.clip(lum / .5, 0, 1); x = x * (np.array((.90, 1.0, 1.10)) * (1 - t) + np.array((1.03, 1.0, .95)) * t); img = DV.srgb(DV.film(np.power(np.maximum(x * expose, 0) / .18, .93) * .18)).astype(np.float32); img = np.clip(img + np.array((.004, .012, .019)) * (1 - img) ** 6, 0, 1)
