@@ -4,7 +4,7 @@
    This file only decides what to say. js/game.js draws it. */
 (function (root) {
   const D = root.D || require('./data.js'), Case = root.Case || require('./case.js');
-  const SKILLS = ['look', 'compare', 'story', 'why', 'accuse'];
+  const SKILLS = ['look', 'compare', 'story', 'fuse', 'why', 'accuse'];
 
   /* What the player has shown they can do. Only their own connections count, not the ones Tess spots when she thinks it over. */
   function shown(C, S) {
@@ -13,6 +13,7 @@
     for (const p of Object.values(S.pins)) { if (p.tess) continue; const r = Case.relate(C, p.a, p.b); if (!r) continue; if (r.cross.length || r.lie || r.strike) out.compare = 1; if (is(p, 'alibi', ['state', 'alibi', 'secret'])) out.story = 1; if (is(p, 'topic', ['worry'])) out.why = 1; }
     if (S.solvedCount) out.look = out.compare = out.story = out.accuse = 1;      // caught a thief: they know what they're doing
     if (S.solvedCount > 1) out.why = 1;
+    if (S.done['boathouse.fuse'] || (S.solved || {}).wires || S.solvedCount > 1) out.fuse = 1;
     return out;
   }
 
@@ -63,8 +64,10 @@
       if (here && !out(here) && !has(`alibi:${here}`)) return { id: 'ask', say: `Where was ${nm(here)} at nine o’clock?`, at: ['#guest button', '[data-a=ask][data-v=alibi]'] };
       const to = Object.keys(at).find(r => !locked.includes(r) && !out(at[r]) && !has(`alibi:${at[r]}`));
       if (to) return { id: 'askall', say: 'Where was everybody else at nine o’clock? Somebody’s story won’t hold up.', at: ['.h-map', cell(to)] };
-      return ready1(C, S);
     }
+
+    /* The Magpie's clue in the fuse box can't be had on any other night, and nothing else points to it. */
+    if (!learnt.fuse && !C.last && C.puzzles.wires && !locked.includes('boathouse')) return S.room === 'boathouse' ? { id: 'fuse', say: 'The fuse box is down here. Somebody has been at it.', at: [pick('fuse')] } : { id: 'fuse', say: 'All the lights went out at once. Has somebody been at the fuse box? It’s down in the boathouse.', at: ['.h-map', cell('boathouse')] };
 
     /* 4. From the second night: whose worry does the letter play on? */
     if (!learnt.why && C.night > 1 && !C.last && of('topic').length) {

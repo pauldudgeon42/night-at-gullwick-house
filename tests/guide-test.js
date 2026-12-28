@@ -22,6 +22,7 @@ const parts = {
         else if (n.id === 'drop2') { look(n.at[0].match(/"(.+)"/)[1]); assert(S.known.some(k => C.clue[k].type === 'trait'), tag + ': pointed at the wrong thing'); }
         else if (n.id === 'find' || n.id === 'room' || n.id === 'askall') { S.room = n.at[1].match(/"(.+)"/)[1]; t += 5; assert(D.ROOMS[S.room]); }
         else if (n.id === 'watch') { learn('watch:' + at[S.room]); t += 2; } else if (n.id === 'ask') { learn('alibi:' + at[S.room]); t += 4; } else if (n.id === 'state') look(n.at[0].match(/"(.+)"/)[1]);
+        else if (n.id === 'fuse') { if (S.room !== 'boathouse') { S.room = n.at[1].match(/"(.+)"/)[1]; assert.strictEqual(S.room, 'boathouse'); } else { assert(D.SPOTS.boathouse[n.at[0].match(/"(.+)"/)[1]].puzzle === 'wires'); S.done['boathouse.fuse'] = 1; } }
         else if (n.id === 'compare' || n.id === 'story') {
           if (tab !== 'links') { assert.deepStrictEqual(n.at, ['.h-book', '.index [data-v=links]']); tab = 'links'; continue; }
           if (n.id === 'compare') { const m = n.at[1].match(/data-v="(.+)"/); if (m) { if (!a) a = m[1]; else b = m[1]; continue; } assert.strictEqual(n.at[1], '[data-a=connect]'); }
@@ -30,9 +31,9 @@ const parts = {
           S.pins[r.id] = { a, b }; for (const [c, x] of r.cross) S.marks[`${c}.${x}`] = 'x'; a = b = null; tab = 'case';
         } else assert.fail(`${tag}: ${n.id}`);
       }
-      assert(learnt.look && learnt.compare && learnt.story, `${tag}: stopped early after ${said}`); assert(compared <= 45, `${tag}: ${compared} minutes to the first name`); most = Math.max(most, compared); assert(S.marks['who.' + C.culprit] !== 'x');
+      assert(learnt.look && learnt.compare && learnt.story && (learnt.fuse || C.locked === 'boathouse'), `${tag}: stopped early after ${said}`); assert(compared <= 45, `${tag}: ${compared} minutes to the first name`); most = Math.max(most, compared); assert(S.marks['who.' + C.culprit] !== 'x');
     }
-    return `${N} first nights: every one leads to a mark, a name crossed off within ${most} minutes, a story settled, and then quiet`;
+    return `${N} first nights: every one leads to a mark, a name crossed off within ${most} minutes, a story settled, the fuse box opened, and then quiet`;
   },
   /* The same with real clicks, taking whatever is lit. */
   async clicks(b) {

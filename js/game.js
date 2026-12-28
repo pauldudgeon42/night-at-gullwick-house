@@ -356,10 +356,12 @@
   }
 
   /* A connection you've made: what it means, and what it rules out. Worked out afresh each time, so it reads the same however long ago it was made. */
+  /* Somebody whose story has been proved isn't the one who's lying, whatever anybody else says. */
+  const truthful = s => Object.values(S.pins).some(p => { const r = Case.relate(C, p.a, p.b), t = r && r.clear && [clue(p.a).type, clue(p.b).type]; return t && t.every(q => q === 'alibi' || q === 'state') && r.cross.some(c => c[1] === s); });
   const twice = s => ` That’s two for ${nm(s)}. It wasn’t ${him(s)}.`;
   function linkOf(id) {
-    const p = S.pins[id], r = p && Case.relate(C, p.a, p.b); if (!r) return null;
-    return { ...r, a: p.a, b: p.b, t: p.t, tess: p.tess, text: r.text + (p.struck ? twice(r.strike) : ''), out: [...r.cross.map(c => c.join('.')), ...(p.struck ? [`who.${r.strike}`] : [])], odd: [].concat(r.lie || []).map(s => `who.${s}`) };
+    const p = S.pins[id], r = p && Case.relate(C, p.a, p.b); if (!r) return null; const L = [].concat(r.lie || []), sure = L.length > 1 && L.filter(truthful), liar = sure && sure.length === 1 && L.find(s => s !== sure[0]);
+    return { ...r, a: p.a, b: p.b, t: p.t, tess: p.tess, text: (liar ? r.text.replace(Case.EITHER, `${nm(sure[0])}’s story has been proved, so it’s ${nm(liar)} who’s lying. Ask ${him(liar)} about it.`) : r.text) + (p.struck ? twice(r.strike) : ''), out: [...r.cross.map(c => c.join('.')), ...(p.struck ? [`who.${r.strike}`] : [])], odd: L.filter(s => S.marks[`who.${s}`] !== 'x' && !(sure && sure.includes(s))).map(s => `who.${s}`) };
   }
   const links = () => Object.keys(S.pins).map(linkOf).filter(Boolean).reverse();
   const linked = id => links().filter(l => l.a === id || l.b === id);
@@ -472,7 +474,7 @@
   function table() {
     const id = pairId(), l = id && linkOf(id), f = nb.res, bad = id && !l && S.tried[id], fresh = f && f.fresh;
     const seen = v => v.map(chip).join('');
-    const verdict = l ? `<div class="verdict yes ${fresh ? 'fresh' : ''}" role="status"><p class="kick">${fresh ? l.tess && fresh === 2 ? 'Tess spots it' : l.odd.length || /^(Not |They can’t)|doesn’t match$/.test(l.title) ? 'They don’t agree' : l.out.length || / fits$/.test(l.title) ? 'They fit together' : 'You put them side by side' : `You connected these${l.t === undefined ? ' earlier' : ` at ${clock(l.t)}`}`}</p><h3>${l.title}</h3><p>${l.text}</p>${l.out.length ? `<div class="hit"><b>Ruled out:</b>${seen(l.out)}</div>` : ''}${l.odd.length ? `<div class="hit odd"><b>Now suspicious:</b>${seen(l.odd)}</div>` : ''}${l.out.length + l.odd.length ? '' : '<p class="tip">This doesn’t cross anything off by itself.</p>'}<button class="btn" data-a="clear">Clear the table</button></div>`
+    const verdict = l ? `<div class="verdict yes ${fresh ? 'fresh' : ''}" role="status"><p class="kick">${fresh ? l.tess && fresh === 2 ? 'Tess spots it' : l.lie || /^(Not |They can’t)|doesn’t match$/.test(l.title) ? 'They don’t agree' : l.out.length || / fits$/.test(l.title) ? 'They fit together' : 'You put them side by side' : `You connected these${l.t === undefined ? ' earlier' : ` at ${clock(l.t)}`}`}</p><h3>${l.title}</h3><p>${l.text}</p>${l.out.length ? `<div class="hit"><b>Ruled out:</b>${seen(l.out)}</div>` : ''}${l.odd.length ? `<div class="hit odd"><b>Now suspicious:</b>${seen(l.odd)}</div>` : ''}${l.out.length + l.odd.length ? '' : '<p class="tip">This doesn’t cross anything off by itself.</p>'}<button class="btn" data-a="clear">Clear the table</button></div>`
       : bad ? `<div class="verdict no ${fresh ? 'fresh' : ''}" role="status"><h3>${fresh ? 'Nothing there' : 'You’ve tried these two'}</h3><p>${fresh ? `You can’t see how “${describe(clue(nb.a)).title}” and “${describe(clue(nb.b)).title}” fit together. ` : 'Nothing came of it. '}${almost(clue(nb.a), clue(nb.b))}</p><button class="btn" data-a="clear">Clear the table</button></div>`
       : id ? '<div class="verdict ask"><p>Does one of these prove the other, or prove it wrong?</p><button class="btn" data-a="clear">Clear the table</button></div>'
       : f && f.title ? `<div class="verdict no" role="status"><h3>${f.title}</h3><p>${f.text}</p></div>` : '<p class="tip">A story and a room, a mark and a guest you’ve looked over, a worry and a clue with a feather pinned to it: put two together and see if one settles the other. Trying costs no time.</p>';
@@ -542,7 +544,7 @@
   }
   function apply(r, tess) {
     const p = S.pins[r.id] = S.pins[r.id] || { a: r.a, b: r.b, t: S.used }, by = { by: 'link', id: r.id }; if (tess) p.tess = 1;
-    for (const who of [].concat(r.lie || [])) { S.lies[who] = 1; if (!['x', 'ok'].includes(S.marks[`who.${who}`])) mark('who', who, '?', by); }
+    for (const who of [].concat(r.lie || [])) { if (truthful(who)) { delete S.lies[who]; continue; } S.lies[who] = 1; if (!['x', 'ok'].includes(S.marks[`who.${who}`])) mark('who', who, '?', by); }
     r.cross.forEach(([c, i]) => mark(c, i, 'x', by));
     if (r.strike) { const n = Object.values(S.pins).filter(p => { const q = Case.relate(C, p.a, p.b); return q && q.strike === r.strike; }).length; if (n >= 2) { p.struck = 1; mark('who', r.strike, 'x', by); } }
     Sound.play('pin'); save(); return r;

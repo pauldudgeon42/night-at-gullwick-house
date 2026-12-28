@@ -96,7 +96,7 @@ for (let i = FROM; i < FROM + N; i++) for (let night = 1; night <= 5; night++) {
   // Nothing true ever rules out the right answer, whatever order the clues come in.
   const R = Case.rng(tag), ids = R.shuffle(Object.keys(c.clue)), part = new Set();
   for (const id of ids) { part.add(id); const f = Case.infer(c, part); assert(f.left.who.includes(c.culprit) && f.left.how.includes(c.tool) && f.left.where.includes(c.hide) && (night === 1 || f.left.why.includes(c.why)), tag + ' ruled out the truth'); }
-  for (const a of ids) for (const b of ids) if (a < b) { const r = Case.relate(c, a, b); if (r) for (const [col, id] of r.cross) assert(id !== { who: c.culprit, how: c.tool, where: c.hide, why: c.why }[col], `${tag} pin ${r.id} crosses out the truth`); }
+  for (const a of ids) for (const b of ids) if (a < b) { const r = Case.relate(c, a, b); if (r && r.lie) { const w = [].concat(r.lie); assert(w.some(s => s === c.culprit || s === c.liar), `${tag} pin ${r.id} says somebody lied, and nobody did`); for (const s of w) assert(c.clue[`confront:${s}`], `${tag} ${s} has no answer to being asked again`); } if (r) for (const [col, id] of r.cross) assert(id !== { who: c.culprit, how: c.tool, where: c.hide, why: c.why }[col], `${tag} pin ${r.id} crosses out the truth`); }
   assert(!c.locked || c.clue['item:key'].room !== c.locked, tag + ' key locked in its own room');
   const lied = c.cast.filter(s => c.state[c.alibi[s].room] === 'empty');
   assert(lied.every(s => s === c.culprit || s === c.liar) && (!c.liar || lied.includes(c.liar)), tag + ' liars');

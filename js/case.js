@@ -186,7 +186,8 @@
       else add({ id: `heard:${s}`, type: 'gossip', who: s, about: s === sharp ? culprit : R.pick(cast.filter(x => x !== s && x !== culprit)) });
       if (s === liar) add({ id: `confront:${s}`, type: 'confession', who: s, truth });
       if (s === culprit) add({ id: `confront:${s}`, type: 'caught', who: s });
-      if (s === alibi[culprit].with || (liar && s === alibi[liar].with)) add({ id: `confront:${s}`, type: 'firm', who: s });
+      /* Anybody dragged into somebody else's lie can be asked again, and so can whoever they were really with. */
+      const named = [alibi[culprit].with, liar && alibi[liar].with].filter(Boolean); if (named.includes(s) || s !== culprit && s !== liar && named.includes(alibi[s].with)) add({ id: `confront:${s}`, type: 'firm', who: s });
     }
 
     const minutes = [0, 205, 235, 215, 210, 200][night] - (twists.includes('ferry') ? 30 : 0);
@@ -266,6 +267,7 @@
 
   /* Pin two clues together. Returns null if there's nothing between them, otherwise what it means:
      { id, title, text, cross: [[column, id]], tick: [[column, id]], lie, clear } */
+  const EITHER = 'One of them is lying. Ask them both about it.';
   function relate(c, idA, idB) {
     if (idA === idB) return null;
     const a = c.clue[idA], b = c.clue[idB]; if (!a || !b) return null;
@@ -284,10 +286,19 @@
       return res('Two stories, one room', `${nm(a.who)} and ${nm(b.who)} each remember the conversation differently, but they agree on the room and the time.`, { clear: a.who, cross: [['who', a.who], ['who', b.who]] });
     if (a.type === 'alibi' && b.type === 'alibi' && (a.with === b.who || b.with === a.who)) {
       const [x, y] = a.with === b.who ? [a, b] : [b, a];
-      return res('They can’t both be right', `${nm(x.who)} says they were together ${D.ROOMS[x.room].in}. ${nm(y.who)} says otherwise. One of them is lying. Ask them both about it.`, { lie: [x.who, y.who] });
+      return res('They can’t both be right', `${nm(x.who)} says they were together ${D.ROOMS[x.room].in}. ${nm(y.who)} says otherwise. ${EITHER}`, { lie: [x.who, y.who] });
     }
+    if (a.type === 'alibi' && b.type === 'alibi' && a.with && a.with === b.with && a.room !== b.room)
+      return res('They can’t both be right', `${nm(a.who)} says ${nm(a.with)} was ${D.ROOMS[a.room].in} with ${him(a.who)}. ${nm(b.who)} says ${nm(a.with)} was ${D.ROOMS[b.room].in}. Nobody can be in two rooms at once. ${EITHER}`, { lie: [a.who, b.who] });
     if ((p = pairOf('alibi', 'secret')) && p[0].who === p[1].who)
       return res(`${nm(p[0].who)}’s little secret`, `${nm(p[0].who)} wasn’t ${D.ROOMS[p[0].room].in} at all, but ${D.ROOMS[c.truth].in}. Embarrassing, but it isn’t a crime.`, { clear: p[0].who, cross: [['who', p[0].who]] });
+    /* What they owned up to says the same as what they left behind. */
+    if ((p = pairOf('alibi', 'confession')) && p[0].who === p[1].who)
+      return res(`${nm(p[0].who)}’s little secret`, `${nm(p[0].who)} said ${D.ROOMS[p[0].room].in}, and it was ${D.ROOMS[p[1].truth].in} all along. ${cap(he(p[0].who))} owned up to it. Embarrassing, but it isn’t a crime.`, { clear: p[0].who, cross: [['who', p[0].who]] });
+    if ((p = pairOf('state', 'confession')) && p[0].room === p[1].truth)
+      return res(`${nm(p[1].who)}’s second story holds`, `Somebody was ${D.ROOMS[p[0].room].in} at nine, just as ${nm(p[1].who)} says now. The truth, the second time of asking.`, { clear: p[1].who, cross: [['who', p[1].who]] });
+    if ((p = pairOf('secret', 'confession')) && p[0].who === p[1].who)
+      return res('Found out, and owned up', `What you found and what ${nm(p[0].who)} told you agree. ${cap(he(p[0].who))} was ${D.ROOMS[c.truth].in}.`, { clear: p[0].who, cross: [['who', p[0].who]] });
     if ((p = pairOf('state', 'secret')) && p[0].room === c.truth)
       return res('So that’s who it was', `Somebody was ${D.ROOMS[c.truth].in} at nine, and it was ${nm(p[1].who)}. Not stealing. Just embarrassed.`, { clear: p[1].who, cross: [['who', p[1].who]] });
     // Somebody who heard the music room can't have been out of earshot, whatever they say.
@@ -358,12 +369,13 @@
       const r = relate(c, ids[i], ids[j]);
       if (!r || pins[r.id]) continue;
       const fresh = r.cross.filter(([col, id]) => marks[`${col}.${id}`] !== 'x').length;
-      const v = (r.lie ? 4 : 0) + (r.clear && fresh ? 3 : 0) + fresh + (r.strike ? 2 : 0);
+      const news = r.lie && [].concat(r.lie).some(s => !marks[`who.${s}`]);      // no use to anybody if they're all under suspicion or in the clear already
+      const v = (news ? 4 : 0) + (r.clear && fresh ? 3 : 0) + fresh + (r.strike ? 2 : 0);
       if (v > score) { score = v; best = r; }
     }
     return best;
   }
 
-  const api = { rng, newSeed, make, week, standing, toldOn, reasons, timeline, magpieBoard, EARSHOT, heardWay, infer, relate, hint, NIGHTS, COST, START, allSlots, roomOf, list, cap };
+  const api = { EITHER, rng, newSeed, make, week, standing, toldOn, reasons, timeline, magpieBoard, EARSHOT, heardWay, infer, relate, hint, NIGHTS, COST, START, allSlots, roomOf, list, cap };
   if (typeof module !== 'undefined') module.exports = api; else root.Case = api;
 })(this);
