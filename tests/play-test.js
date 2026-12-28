@@ -68,9 +68,9 @@ const parts = {
   },
   async lose(b) {
     const pg = await open(b); await start(pg, 'TESTLOSE'); await tap(pg, 'begin');
-    for (let i = 0; i < 3; i++) { await tap(pg, 'accuse'); const [w, h, x] = await pg.evaluate(() => [Game.C.cast.find(s => s !== Game.C.culprit), Game.C.tool, Game.C.hide]); await tap(pg, 'choose', 'who.' + w); await tap(pg, 'choose', 'how.' + h); await tap(pg, 'choose', 'where.' + x); await tap(pg, 'point'); if (i < 2) { assert((await pg.textContent('.s-wrong')).includes('Two of your three')); await shot(pg, 'wrong'); await tap(pg, 'close'); } }
+    for (let i = 0; i < 3; i++) { await tap(pg, 'accuse'); const [w, h, x] = await pg.evaluate(i => [Game.C.cast.filter(s => s !== Game.C.culprit)[i], Game.C.tool, Game.C.hide], i); await tap(pg, 'choose', 'who.' + w); await tap(pg, 'choose', 'how.' + h); await tap(pg, 'choose', 'where.' + x); await tap(pg, 'point'); if (i < 2) { assert((await pg.textContent('.s-wrong')).includes('Two of your three')); await shot(pg, 'wrong'); await tap(pg, 'close'); } }
     await pg.waitForSelector('.s-end'); assert((await pg.textContent('#sheet')).includes('slips away')); await shot(pg, 'lost'); await tap(pg, 'endtitle'); assert.strictEqual(await pg.locator('[data-a=resume]').count(), 0, 'a lost run can’t be continued');
-    await tap(pg, 'new', 'calm'); await tap(pg, 'begin'); for (let i = 0; i < 4; i++) { await tap(pg, 'accuse'); const w = await pg.evaluate(() => Game.C.cast.find(s => s !== Game.C.culprit)); await tap(pg, 'choose', 'who.' + w); await tap(pg, 'choose', 'how.key'); await tap(pg, 'choose', 'where.bath'); await tap(pg, 'point'); await tap(pg, 'close'); } assert.strictEqual(await pg.evaluate(() => Game.S.phase), 'play', 'relaxed runs never end on a wrong guess');
+    await tap(pg, 'new'); await tap(pg, 'new', 'calm'); await tap(pg, 'begin'); for (let i = 0; i < 4; i++) { await tap(pg, 'accuse'); const w = await pg.evaluate(i => Game.C.cast.filter(s => s !== Game.C.culprit)[i], i); await tap(pg, 'choose', 'who.' + w); await tap(pg, 'choose', 'how.key'); await tap(pg, 'choose', 'where.bath'); await tap(pg, 'point'); await tap(pg, 'close'); } assert.strictEqual(await pg.evaluate(() => Game.S.phase), 'play', 'relaxed runs never end on a wrong guess');
     return [pg, 'three wrong accusations end a timed run, never a relaxed one'];
   },
   async puzzles(b) {
