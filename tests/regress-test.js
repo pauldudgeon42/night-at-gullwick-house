@@ -5,8 +5,7 @@ const URL_ = 'file://' + path.join(__dirname, '..', 'index.html'), Case = requir
 const blank = more => ({ v: 3, facts: [], met: [], told: [], pacts: [], seed: 'FAULT1', mode: 'timed', night: 2, candles: 3, gadgets: [], solvedCount: 1, used: 20, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, prog: {}, phase: 'play', ...more });
 async function open(b, more, { w = 1180, h = 700, mob, go = true } = {}) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, ...(mob ? { isMobile: true, hasTouch: true } : {}) }), pg = await ctx.newPage(); pg.errors = []; pg.setDefaultTimeout(15000); pg.on('pageerror', e => pg.errors.push(e.message));
-  if (more) await ctx.addInitScript(s => { if (!sessionStorage.getItem('put')) { sessionStorage.setItem('put', 1); localStorage.setItem('gullwick.run4', JSON.stringify(s)); } }, blank(more));
-  await pg.goto(URL_); if (more && go) { await pg.click('[data-a=resume]'); await pg.waitForSelector('#stage:not(.turning)'); } return pg;
+  await pg.goto(URL_); if (more) { await pg.evaluate(s => localStorage.setItem('gullwick.run4', JSON.stringify(s)), blank(more)); await pg.reload(); } if (more && go) { await pg.click('[data-a=resume]'); await pg.waitForSelector('#stage:not(.turning)'); } return pg;
 }
 const S = pg => pg.evaluate(() => JSON.parse(JSON.stringify(Game.S))), shut = async pg => { assert.deepStrictEqual(pg.errors, []); await pg.context().close(); };
 const find = (f, night = 2) => { for (let i = 0; i < 4000; i++) { const c = Case.make('FAULT' + i, night); if (f(c)) return c; } throw new Error('no such case'); };
@@ -83,6 +82,33 @@ const parts = {
     pg = await open(b, { seed: c.seed, used: end - 2 }); await pg.click('#spots [data-v=case]'); await pg.waitForSelector('.ex'); assert(await late(pg)); { await pg.evaluate(() => { document.querySelector('#hud [data-a=menu]').click(); document.querySelector('[data-a=title]').click(); }); await pg.waitForTimeout(100); await pg.waitForTimeout(2000); assert.strictEqual(await pg.locator('.s-title').count(), 1, 'the whistle blew over the title page'); } await shut(pg);
     pg = await open(b, { seed: c.seed, known: ['mark'] }); await pg.click('#hud [data-a=book]'); await pg.click('[data-a=think]'); const u = (await S(pg)).used; assert.strictEqual(await pg.evaluate(() => JSON.parse(localStorage.getItem('gullwick.run4')).used), u, 'thinking took no time after all'); await shut(pg);
     return 'the clue, the answer and the title page are all left alone, and the notebook can be opened to the end';
+  },
+  /* The accusation: the same wrong answer can't be paid for twice, what it cost is said out loud, and the sentence stays with its button. */
+  async accuse(b) {
+    const c = find(c => !c.locked && !c.twists.includes('blackout')), no = (l, r) => l.filter(x => x !== r), who = no(c.cast, c.culprit), how = no(Object.keys(D.TOOLS), c.tool), where = no(Object.keys(D.HIDES), c.hide), why = no(Object.keys(D.WHYS), c.why);
+    const say = async (pg, o) => { for (const [k, v] of Object.entries(o)) await pg.click(`#sheet [data-v="${k}.${v}"]`); }, off = pg => pg.locator('[data-a=point]').isDisabled();
+    for (const size of [{}, PHONE, SIDE]) {
+      const pg = await open(b, { seed: c.seed }, size); await pg.click('#hud [data-a=accuse]'); const near = () => pg.evaluate(() => { const v = q => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }; return v('.acc-say') && v('[data-a=point]'); });
+      for (const y of [0, 300, 9999]) { await pg.evaluate(y => { document.getElementById('sheet').scrollTop = y; }, y); assert(await near(), 'the sentence and the button are in sight together'); } assert(await off(pg));
+      const one = { who: who[0], how: c.tool, where: c.hide, why: c.why }; await say(pg, one); assert.strictEqual(await off(pg), false); await pg.click('[data-a=point]'); await pg.waitForSelector('.s-wrong'); let t = await pg.textContent('.s-wrong'); assert(/Three of your four/.test(t) && t.includes('half an hour') && t.includes('10:20 pm') && t.includes('2 left'), t);
+      await pg.click('#sheet [data-a=close]'); await pg.click('#hud [data-a=accuse]'); assert(await off(pg), 'the same answer again'); assert((await pg.textContent('#need')).includes('exactly that')); await pg.evaluate(() => { const e = document.querySelector('[data-a=point]'); e.disabled = false; }); let s = await S(pg); assert.deepStrictEqual([s.candles, s.wrong.length], [2, 1]);
+      await say(pg, { who: who[1], how: how[0], where: where[0], why: why[0] }); await pg.click('[data-a=point]'); await pg.waitForSelector('.s-wrong'); t = await pg.textContent('.s-wrong'); assert(t.includes('None of it is right')); s = await S(pg); assert.deepStrictEqual([s.marks[`who.${who[1]}`], s.marks[`how.${how[0]}`], s.marks[`where.${where[0]}`], s.marks[`why.${why[0]}`], s.marks[`who.${who[0]}`]], ['x', 'x', 'x', 'x', undefined], 'all of it is certain, and only that');
+      await pg.click('#sheet [data-a=close]'); await pg.click('#hud [data-a=book]'); await pg.click('.index [data-v=grid]'); await pg.evaluate(v => { document.querySelector(`[data-a=mark][data-v="${v}"]`).click(); }, `who.${who[1]}`); assert((await pg.textContent('.overpage')).includes('in front of everybody'), 'and the notebook knows why'); await pg.reload(); await pg.click('[data-a=resume]'); assert.strictEqual((await S(pg)).marks[`who.${who[1]}`], 'x'); await shut(pg);
+    }
+    return 'once each, with the time and the candle, on three screens';
+  },
+  /* Beginning again: nothing is thrown away without a word, and there are three ways to play. */
+  async start(b) {
+    const c = find(c => !c.locked);
+    for (const size of [{}, PHONE]) {
+      let pg = await open(b, { seed: c.seed, night: 3 }, { ...size, go: false }); assert((await pg.textContent('[data-a=resume]')).includes('night 3')); await pg.click('[data-a=new]'); assert((await pg.textContent('.warn')).includes('night 3'), 'the week you’re in is mentioned'); assert.strictEqual(await pg.evaluate(() => JSON.parse(localStorage.getItem('gullwick.run4')).night), 3); await pg.click('#sheet .x'); await pg.waitForSelector('[data-a=resume]'); await pg.waitForTimeout(550);
+      await pg.click('[data-a=seed]'); assert(await pg.locator('.warn').count()); if (!size.mob) { await pg.keyboard.type('ba-na na!'); assert.strictEqual(await pg.inputValue('#seedbox'), 'BANANA', 'what you see is what you play'); await pg.keyboard.press('Escape'); await pg.waitForSelector('.s-title'); }
+      await pg.evaluate(() => document.querySelector('[data-a=resume]') || document.querySelector('#sheet .x').click()); await pg.waitForTimeout(600); await pg.click('[data-a=new]'); await pg.click('[data-a=new][data-v=gentle]'); await pg.waitForSelector('.s-intro'); let s = await S(pg); assert.deepStrictEqual([s.mode, s.night, s.candles], ['gentle', 1, 5]); assert((await pg.textContent('.s-intro')).includes('1:55 am'), 'an hour later than 12:55'); await pg.waitForTimeout(550); await pg.click('[data-a=begin]'); assert.strictEqual(await pg.locator('#hud .candles i:not(.out)').count(), 5); assert((await pg.textContent('#hud .time')).includes('1:55')); await pg.evaluate(() => { Game.S.candles = 2; Game.S.used = Game.C.minutes + 10; }); await pg.click('#spots [data-v=case]'); await pg.waitForSelector('.ex'); s = await S(pg); assert.strictEqual(s.late, false, 'the extra hour is there to be used'); assert.strictEqual(await pg.locator('#hud .candles i').count(), 5); assert.strictEqual(await pg.locator('#hud .candles i.out').count(), 3); await shut(pg);
+      /* asking for more time in the middle of a week */
+      pg = await open(b, { seed: c.seed, candles: 1 }, size); await pg.click('#hud [data-a=menu]'); await pg.click('[data-a=ease]'); s = await S(pg); assert.deepStrictEqual([s.mode, s.candles, s.seed, s.night, s.used], ['gentle', 3, c.seed, 2, 20]); assert.strictEqual(await pg.locator('[data-a=ease]').count(), 0, 'once'); await pg.reload(); await pg.click('[data-a=resume]'); assert.strictEqual((await S(pg)).mode, 'gentle'); await shut(pg);
+    }
+    const pg = await open(b, null); await pg.click('[data-a=new]'); assert.strictEqual(await pg.locator('.warn').count(), 0); await pg.click('[data-a=new][data-v=calm]'); assert.deepStrictEqual([(await S(pg)).mode, await pg.locator('.candles').count()], ['calm', 0]); await shut(pg);
+    return 'a week is never thrown away without a word, and the gentler clock works from the start or the middle';
   },
 };
 (async () => {

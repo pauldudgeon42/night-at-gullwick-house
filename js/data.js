@@ -535,7 +535,7 @@
   const TWISTS = {
     blackout: { name: 'Lights out', text: 'The fuses have blown again. You’ll have to search by torchlight.' },
     planted:  { name: 'A planted clue', text: 'Something is off tonight. One of the four marks the thief left behind is a fake, meant to point at somebody else.' },
-    ferry:    { name: 'An early ferry', text: 'The storm is clearing. The guests leave half an hour sooner.' },
+    ferry:    { name: 'An early ferry', text: 'The storm is clearing, and the last boat won’t wait for its proper time. It’s going half an hour early.' },
     locked:   { name: 'A locked room', text: 'Somebody locked one of the rooms after nine and hid the key. Find it.' },
     restless: { name: 'Restless guests', text: 'Nobody can sit still. The guests change rooms every half hour.' },
   };

@@ -26,7 +26,7 @@ function selfCheck() {
     try {
       const r = await win.webContents.executeJavaScript(`(async () => {
         const wait = ms => new Promise(f => setTimeout(f, ms)), tap = q => document.querySelector(q).click();
-        await wait(1500); tap('[data-a=new]'); await wait(800); tap('[data-a=begin]'); await wait(1200);
+        await wait(1500); tap('[data-a=new]'); await wait(300); tap('[data-a=new][data-v=timed]'); await wait(800); tap('[data-a=begin]'); await wait(1200);
         document.querySelector('#spots [data-v=case]').click(); await wait(200);
         const im = document.querySelector('#scene img'); await document.fonts.load('20px Fell');
         return { clue: Game.S.known.includes('mark'), art: im.naturalWidth > 0, font: document.fonts.check('20px Fell'), saved: Object.keys(localStorage).some(k => k.startsWith('gullwick.run')), pictures: await Promise.all([Art.bust('tess'), Art.icon('gull')].map(h => { const i = new Image(); i.src = /src="([^"]+)/.exec(h)[1]; return i.decode().then(() => true, () => false); })).then(a => a.every(Boolean)) };
