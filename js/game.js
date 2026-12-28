@@ -89,7 +89,7 @@
   function spend(k) {
     if (S.used === undefined) return; const before = Math.floor(S.used / 30); S.used += cost(k);
     if (C.twists.includes('restless') && Math.floor(S.used / 30) !== before) { toast('You hear doors. The guests are on the move.'); guest(); }
-    hud(); if (timed() && !S.late && S.used >= budget()) { S.late = true; save(); clearTimeout(lateT); lateT = setTimeout(lateSheet, talk ? 7000 : 1500); }
+    hud(); if (timed() && !S.late && S.used >= budget()) { S.late = true; save(); clearTimeout(lateT); lateT = setTimeout(() => { if (!talk && !sheet && !$('say').hidden) lateT = setTimeout(lateSheet, 4500); else lateSheet(); }, talk ? 7000 : 1500); }
   }
   function learn(id) { if (has(id)) return false; S.known.push(id); S.when[id] = { t: S.used, r: S.room }; const k = clue(id); if (k.type === 'tool' && k.value === 'there') mark('how', k.tool, 'x', { by: 'clue', id }); if (k.type === 'mag') for (const f of [id, ...(k.wedge ? ['hint:fate'] : [])]) if (!S.facts.includes(f)) { S.facts.push(f); S.noted[f] = { n: S.night, t: S.used }; } if (k.sign) learn(k.sign); if (k.type === 'watch' && !S.met.includes(k.who)) S.met.push(k.who); if (k.type === 'worry' && !S.told.includes(k.who)) S.told.push(k.who); hud(true); return true; }
   /* A mark made by the evidence remembers why. The player's own marks don't have a reason, so the notebook can tell them apart. */
@@ -169,18 +169,18 @@
   /* A find worth a proper look opens as the thing itself. Anything smaller is told in the caption bar. */
   function examined(k) { const v = Examine.views({ ...k, ...(k.type === 'item' && k.item === 'sheet' ? { tune: C.tune } : {}), ...(k.sign && clue(k.sign) ? { timer: `${clue(k.sign).trait}_${clue(k.sign).value}` } : {}) }, describe(k)); return k.type === 'mag' && (signSaid(k) || k.night !== S.night) ? null : v; }
   function examine(id, { fresh, box, after } = {}) {
-    const k = clue(id), V = examined(k); if (!V || S.late && !after) return false; hush(); quiet();
+    const k = clue(id), V = examined(k); if (!V) return false; hush(); quiet();
     const st = $('stage').getBoundingClientRect(), d = describe(k), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
     openSheet('close', `<div class="cu-box" role="dialog" aria-label="${d.title}"><div id="ex"></div><nav class="cu-tags">${tag('close', after ? 'Back to the notebook' : 'Step back')}</nav></div>`);
     Examine.open($('ex'), Closeup.begin({ keep() {}, done() {} }), { views: V, d, fresh, noted: noted(k), after, where: source(id), here: !after && foundIn(id) === S.room, stage: st, spot: box && { x: st.left + (box[0] + box[2] / 2) * st.width / 1600, y: st.top + (box[1] + box[3] / 2) * st.height / 900 } }); return true;
   }
   const noted = k => { const a = Guide.about(k); return `Added to your notebook${a ? `: a clue to <b>${a}</b>` : ''}`; };
   function showClue(k, fresh, box) { if (examine(k.id, { fresh, box })) return; if (fresh) Sound.play('clue'); const d = describe(k); say(icon(k), `<h3>${d.title}</h3><p>${d.text}</p>`, fresh ? `<p class="new">${noted(k)}</p>` : ''); }
-  function hush() { $('say').hidden = true; delete $('say').dataset.by; nudge(); if (!talk) return; part(); if (S.late && S.phase === 'play' && !sheet) lateSheet(); }
+  function hush() { $('say').hidden = true; delete $('say').dataset.by; nudge(); if (talk) part(); }
   /* The end of a conversation, however it ends. Whoever was only waiting for you to finish goes after the others now. */
   function part(keep) { if (!talk) return; const who = talk, near = $('talk').contains(document.activeElement); paused = keep ? { who, view } : null; talk = null; Talk.close(); guest(); spots(); const g = $('guest').firstElementChild; if (near && g) g.focus({ preventScroll: true }); if (!paused && homes()[S.room] !== who) toast(`${nm(who)} goes after the others.`); }
   const leave = () => { if (paused) { paused = null; guest(); spots(); } };
-  const drop = () => { talk = paused = null; Talk.close(); };
+  const drop = () => { clearTimeout(lateT); talk = paused = null; Talk.close(); };
   /* Back from the notebook, to the same person and the same line. */
   function pickUp() { if (!paused || sheet || !S || S.phase !== 'play') return; const p = paused; if (S.late) return leave(); paused = null; talk = p.who; openTalk(p.who, { ...p.view, again: 1 }); }
   const quiet = () => { clearTimeout(toastT); $('toast').className = ''; };
@@ -483,7 +483,7 @@
     openSheet('book', `<div class="nb t-${nb.tab} ${turn ? 'turn' : ''}"><nav class="index" aria-label="Notebook sections">${Object.entries(TABS).map(([k, [n, s]]) => `<button class="i-${k} ${nb.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}" aria-label="${n}" ${nb.tab === k ? 'aria-current="page"' : ''}><span class="ln">${n}</span><span class="sn">${s}</span></button>`).join('')}</nav>${shut}
       <div class="leather"><div class="pages" data-keep="p"><section class="pg l" data-keep="l"><div class="in">${L}</div></section><section class="pg r" data-keep="r"><div class="in">${R}</div></section></div></div>
       <p class="tess-in" role="status" hidden></p>
-      <div class="desk ${nb.a ? 'has' : ''}"><div class="held">${nb.a ? mini(nb.a, 1) + (nb.b ? mini(nb.b, 2) : '<span class="wait">Pin a second clue to compare them.</span>') + (nb.tab !== 'links' ? '<button class="btn main" data-a="compare">Compare</button>' : '') : `<span class="wait">${ui('pin', 'pp')} Press the pin on a clue to put it on the table.</span>`}</div><button class="btn think" data-a="think">Think it over ${mins('think')}</button></div>
+      <div class="desk ${nb.a ? 'has' : ''}"><div class="held">${nb.a ? mini(nb.a, 1) + (nb.b ? mini(nb.b, 2) : '<span class="wait">Pin a second clue to compare them.</span>') + (nb.tab !== 'links' ? '<button class="btn main" data-a="compare">Compare</button>' : '') : `<span class="wait">${ui('pin', 'pp')} Press the pin on a clue to put it on the table.</span>`}</div>${S.late ? '' : `<button class="btn think" data-a="think">Think it over ${mins('think')}</button>`}</div>
       ${note ? `<div class="over" data-a="unread"></div><div class="overpage" role="dialog" aria-label="Full page"><button class="x" data-a="unread" aria-label="Close">×</button><div class="in" data-keep="n${nb.note.clue || nb.note.cell}">${note}</div></div>` : ''}</div>`, 'dim');
     if (!turn) document.querySelectorAll('.nb [data-keep]').forEach(e => { const k = e.dataset.keep; if (k in tops && !(k === 'r' && (was.read !== nb.read || was.who !== nb.who))) e.scrollTop = tops[k]; });
     shown = { tab: nb.tab, read: nb.read, who: nb.who, note: !!nb.note };
@@ -538,7 +538,7 @@
     openSheet('accuse', `<div class="paper wide acc">${S.late ? '' : shut}<p class="kick">The accusation</p><h2>Everybody into the music room</h2><p>${ready ? `“It was <b>${nm(pick.who)}</b>, using <b>${D.TOOLS[pick.how].a}</b>, and ${T()} is in <b>${D.HIDES[pick.where].a}</b>.${Y ? ` ${cap(D.SUSPECTS[pick.who].they)} did it <b>${why(pick.why, pick.who)}</b>.` : ''}”` : `Name the ${C.last ? 'Magpie' : 'thief'}, the tool${Y ? ', the hiding place and the reason' : ' and the hiding place'}. The ones you’ve crossed off have a line through them.`}</p>
       <h3>Who?</h3><div class="opts suspects">${C.cast.map(s => opt('who', s, Art.por(s), nm(s))).join('')}</div><h3>With what?</h3><div class="opts">${Object.entries(D.TOOLS).map(([t, v]) => opt('how', t, Art.icon(t), v.name)).join('')}</div><h3>Hidden where?</h3><div class="opts">${Object.entries(D.HIDES).map(([t, v]) => opt('where', t, Art.icon(t), v.name)).join('')}</div>${Y ? `<h3>Why?</h3><div class="opts">${Object.entries(Y).map(([t, v]) => opt('why', t, Art.icon('why', t), v.name)).join('')}</div>` : ''}
       ${S.wrong.length ? `<div class="tries"><b>Already tried:</b> ${S.wrong.map(w => `${nm(w.who)}, ${D.TOOLS[w.how].name.toLowerCase()}, ${D.HIDES[w.where].name.toLowerCase()}${w.why ? `, ${Y[w.why].name.toLowerCase()}` : ''} (${w.n} right)`).join(' · ')}</div>` : ''}
-      <button class="btn main" data-a="point" ${ready ? '' : 'disabled aria-describedby="need"'}>Make the accusation</button>${ready ? '' : `<p class="tip" id="need">You still need ${list(need, 'and')}.</p>`}${timed() ? `<p class="tip">${S.candles === 1 ? 'This is your last candle. Get this wrong and the run is over.' : `A wrong accusation costs a candle${S.late ? '' : ` and ${COST.wrong} minutes`}. You have ${S.candles}.`}</p>` : ''}</div>`, 'dim'); $('sheet').scrollTop = y;
+      <button class="btn main" data-a="point" ${ready ? '' : 'disabled aria-describedby="need"'}>Make the accusation</button>${ready ? '' : `<p class="tip" id="need">You still need ${list(need, 'and')}.</p>`}${S.late ? '<button class="btn" data-a="lastlook">Look in the notebook</button>' : ''}${timed() ? `<p class="tip">${S.candles === 1 ? 'This is your last candle. Get this wrong and the run is over.' : `A wrong accusation costs a candle${S.late ? '' : ` and ${COST.wrong} minutes`}. You have ${S.candles}.`}</p>` : ''}</div>`, 'dim'); $('sheet').scrollTop = y;
   }
   function point() {
     const Y = reasons(), of = Y ? 4 : 3, n = (pick.who === C.culprit) + (pick.how === C.tool) + (pick.where === C.hide) + (Y && pick.why === C.why ? 1 : 0);
@@ -549,7 +549,8 @@
     if (timed() && !S.late) spend('wrong'); save(); hud();
     openSheet('wrong', `<div class="paper small"><p class="kick">Not this time</p><h2>The room goes quiet</h2><p>${nm(pick.who)} looks at you for a long moment. “Prove it.” You can’t.</p><p class="big">${body}</p>${timed() ? `<div class="snuff">${Art.icon('candle')}<span>A candle goes out. ${S.candles} left.</span></div>` : ''}<button class="btn main" data-a="${S.late ? 'accuse' : 'close'}">${S.late ? 'Think again' : 'Back to work'}</button></div>`, 'dim');
   }
-  function lateSheet() { clearTimeout(lateT); if (!S || S.phase !== 'play' || sheet === 'late' || sheet === 'accuse') return; if (talk) part(); leave(); $('say').hidden = true; Sound.play('thunder'); openSheet('late', `<div class="paper small"><p class="kick">Out of time</p><h2>The ferry’s whistle blows</h2><p>It’s ${clock(budget())}. The guests are putting on their coats, and one of them is about to get away with ${T()}.</p><p>No more searching. You’ll have to accuse someone with what you’ve got.</p><button class="btn main" data-a="accuse">Stop them at the door</button><button class="btn" data-a="lastlook">Check the notebook first</button></div>`, 'dim'); }
+  /* A clue won with the last minutes is seen first. */
+  function lateSheet() { clearTimeout(lateT); if (!S || S.phase !== 'play' || ['late', 'accuse', 'wrong'].includes(sheet) || Examine.live) return; if (Closeup.live && Closeup.live.won) { lateT = setTimeout(lateSheet, 400); return; } if (talk) part(); leave(); $('say').hidden = true; Sound.play('thunder'); openSheet('late', `<div class="paper small"><p class="kick">Out of time</p><h2>The ferry’s whistle blows</h2><p>It’s ${clock(budget())}. The guests are putting on their coats, and one of them is about to get away with ${T()}.</p><p>No more searching. You’ll have to accuse someone with what you’ve got.</p><button class="btn main" data-a="accuse">Stop them at the door</button><button class="btn" data-a="lastlook">Check the notebook first</button></div>`, 'dim'); }
 
   function log(ok) { book.log.unshift({ seed: S.seed, night: S.night, treasure: C.treasure, who: C.culprit, how: C.tool, where: C.hide, why: C.why, ok, mode: S.mode, day: new Date().toLocaleDateString() }); book.log.length = Math.min(book.log.length, 40); if (ok) { book.solved++; book.caught[C.culprit] = (book.caught[C.culprit] || 0) + 1; } store.set(BOOK, book); }
   /* How it was done, step by step, with the clues that proved each step. */
@@ -627,14 +628,14 @@
   /* ---------- clicks and keys ---------- */
   const busy = () => S && (S.phase !== 'play' || S.late);
   const act = {
-    look: v => busy() || look(v), examine: v => examine(v, { after: () => notebook() }), poke: v => busy() || poke(v), search: v => busy() || search(v), talk: v => { if (busy()) return; Sound.play('paper'); openTalk(v); }, ask: v => busy() || !talk || ask(v), guide: () => busy() || !talk || guide(), goon: () => Talk.goon(), away: () => act.hush(), history: v => { Sound.play('paper'); history(v); }, hush,
+    look: v => busy() || look(v), examine: v => examine(v, { after: () => notebook() }), poke: v => busy() || poke(v), search: v => busy() || search(v), talk: v => { if (busy()) return; Sound.play('paper'); openTalk(v); }, ask: v => busy() || !talk || ask(v), guide: () => busy() || !talk || guide(), goon: () => Talk.goon(), away: () => act.hush(), history: v => { Sound.play('paper'); history(v); }, hush: () => { hush(); if (S && S.late && S.phase === 'play' && !sheet) lateSheet(); },
     map: () => busy() || (leave(), hush(), Sound.play('paper'), map()), go: v => busy() || go(v), biscuit: () => busy() || biscuit(),
     book: () => { if (talk) part(true); hush(); nb.note = nb.res = null; Sound.play('paper'); notebook(); }, tab: v => turnTo(v), read, unread, pin, connect, link: showLink, compare: () => turnTo('links'), clear: () => { nb.a = nb.b = nb.res = null; notebook(); },
     suspect: v => { nb.who = v; nb.tab === 'suspects' && !nb.note ? (Sound.play('paper'), notebook({ to: '.pg.r', narrow: 1 })) : turnTo('suspects', { who: v }); }, why: v => { nb.note = { cell: v }; Sound.play('paper'); notebook(); }, set: setMark, sort: v => { nb.sort = v; notebook(); }, tray: v => { nb.tray = v; notebook(); },
-    think: () => S.late ? toast('No time left to think!') : think(), mark: cycle,
-    accuse: () => { leave(); if (talk) part(); hush(); Sound.play('paper'); accuse(); }, choose: v => { const [c, i] = v.split('.'); pick[c] = i; Sound.play('click'); accuse(); }, point, lastlook: () => { hush(); notebook(); },
+    think: () => S.late || think(), mark: cycle,
+    accuse: () => { if (S.phase !== 'play') return; leave(); if (talk) part(); hush(); Sound.play('paper'); accuse(); }, choose: v => { const [c, i] = v.split('.'); pick[c] = i; Sound.play('click'); accuse(); }, point, lastlook: () => { hush(); notebook(); },
     pick: () => Closeup.give(() => { S.spent.picks = 1; }), force: () => Closeup.give(() => spend('force')), again: () => Closeup.again(),
-    close: () => { if (Examine.live && Examine.live.after) return closeSheet(); if (sheet === 'history' && fromBook) return notebook(); if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); pickUp(); } else title(); },
+    close: () => { if (Examine.live && Examine.live.after) return closeSheet(); if (Examine.live && S.late) { closeSheet(); return lateSheet(); } if (sheet === 'history' && fromBook) return notebook(); if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); pickUp(); } else title(); },
     begin, take, seal, after: () => S.phase === 'choice' ? choice() : gadgets(), fate: decide, deal, next: () => S.phase === 'dealt' && startNight(S.night + 1), endtitle: () => { store.del(SAVE); S = null; title(); },
     new: v => { Sound.start(); newRun(v); }, resume, title: () => { save(); title(); }, how, casebook, seed: () => seedSheet(), prefs: prefSheet, menu: () => { if (talk) part(true); hush(); prefSheet(); },
     tessnotes: v => { prefs.notes = !prefs.notes; if (prefs.notes) prefs.learnt = {}; store.set(PREFS, prefs); Sound.play('paper'); if (v === 'away') { nudge(); toast('Put away. They’re in the menu if you want them back.'); } else prefSheet(); },
@@ -650,11 +651,11 @@
   }
   document.addEventListener('click', ev => { Sound.start(); const b = ev.target.closest('[data-a]'); if (again(ev, b)) return; if (b && !b.disabled) return act[b.dataset.a](b.dataset.v); if (ev.target.id === 'sheet' && ['map', 'book', 'puzzle', 'accuse', 'prefs', 'how', 'history'].includes(sheet) && !S?.late) act.close(); });
   /* A tap on the slip, or on a bare bit of the room, puts the slip away. */
-  $('play').addEventListener('click', ev => { if (!$('say').hidden && !talk && !sheet && !ev.target.closest('button')) hush(); });
+  $('play').addEventListener('click', ev => { if (!$('say').hidden && !talk && !sheet && !ev.target.closest('button')) act.hush(); });
   document.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.id !== 'seedform') return; const v = $('seedbox').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length < 3) return seedSheet('A case number has at least three letters or numbers.'); newRun(ev.submitter?.dataset.m || 'timed', v); });
   document.addEventListener('keydown', ev => {
     if (ev.target.tagName === 'INPUT' || ev.metaKey || ev.ctrlKey || ev.altKey) return; const k = ev.key.toLowerCase();
-    if (k === 'escape') { if (sheet === 'book' && nb.note) return unread(); if (sheet && !['title', 'intro', 'gadgets', 'win', 'end', 'wrong', 'late', 'choice', 'deal'].includes(sheet)) act.close(); else if (!sheet) hush(); return; }
+    if (k === 'escape') { if (sheet === 'book' && nb.note) return unread(); if (sheet && !['title', 'intro', 'gadgets', 'win', 'end', 'wrong', 'late', 'choice', 'deal'].includes(sheet)) act.close(); else if (!sheet) act.hush(); return; }
     if (!S || !document.body.classList.contains('playing') || S.phase !== 'play') return;
     if (sheet && !{ n: 'book', h: 'map' }[k]) return; if (sheet && sheet !== { n: 'book', h: 'map' }[k]) return;
     if (talk && /^[1-6]$/.test(k)) { const b = $('talk').querySelectorAll('.asks button')[k - 1]; if (b) b.click(); return; } if (talk && Talk.waiting && k === 'enter' && ev.target.dataset.a !== 'goon') return Talk.goon(); if (k === 'n') sheet ? act.close() : act.book(); if (k === 'h') sheet ? act.close() : act.map(); if (k === 's' && !sheet) act.spots();
