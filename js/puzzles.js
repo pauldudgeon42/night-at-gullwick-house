@@ -51,7 +51,7 @@
     do { order = [...Array(9).keys()]; for (let i = 8; i > 0; i--) { const j = Math.floor(R() * (i + 1));[order[i], order[j]] = [order[j], order[i]]; } } while (order.filter((v, i) => v === i).length > 2);
     const first = [...order]; if (Array.isArray(saved) && [...saved].sort().join() === '0,1,2,3,4,5,6,7,8') order = [...saved];
     const right = () => order.every((v, k) => v === k), at = i => [(i % 3 - 1) * (w + GAP), (Math.floor(i / 3) - 1) * (h + GAP)], slot = v => order.indexOf(v);
-    const cu = Closeup.stage(me, box, { safe: [-372, -262, 744, 524], art: [['letter-back', -1100, -1100, 2200, 2200], ['letter-mid', -680, -520, 1360, 1040]], world: `<div class="bits">${rep(9, v => `<button class="bit" data-p="${v}" style="width:${w}px;height:${h}px"><canvas width="${(w + 2 * M) * Q}" height="${(h + 2 * M) * Q}" style="left:${-M}px;top:${-M}px;width:${w + 2 * M}px;height:${h + 2 * M}px"></canvas></button>`)}</div><p class="sr" aria-live="polite"></p>` });
+    const cu = Closeup.stage(me, box, { safe: [-372, -262, 744, 524], clear: true, art: [['letter-back', -1100, -1100, 2200, 2200], ['letter-mid', -680, -520, 1360, 1040]], world: `<div class="bits">${rep(9, v => `<button class="bit" data-p="${v}" style="width:${w}px;height:${h}px"><canvas width="${(w + 2 * M) * Q}" height="${(h + 2 * M) * Q}" style="left:${-M}px;top:${-M}px;width:${w + 2 * M}px;height:${h + 2 * M}px"></canvas></button>`)}</div><p class="sr" aria-live="polite"></p>` });
     const bits = [...cu.querySelectorAll('.bit')], say = cu.querySelector('.sr'); let pick = null, drag = null, skip = false, top = 1;
 
     /* Tears: every inside corner is nudged a little, and every edge between two corners is one ragged line that both pieces use. */

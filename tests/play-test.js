@@ -23,7 +23,7 @@ async function solvePuzzle(pg, kind) {
   }
   if (kind === 'wires') {   // work the route out from the drawn tiles, then click each tile round
     const plan = await pg.evaluate(() => {
-      const W = 5, H = 4, dx = [0, 1, 0, -1], dy = [-1, 0, 1, 0], t = [...document.querySelectorAll('.tile')].map(b => b.dataset.ports.split(',').map(Number)), row = side => +document.querySelector(`.link[data-side="${side}"]`).dataset.row, a = row(-1), z = row(1);
+      const W = 5, H = 4, dx = [0, 1, 0, -1], dy = [-1, 0, 1, 0], t = [...document.querySelectorAll('.tile')].map(b => b.dataset.ports.split(',').map(Number)), row = side => +document.querySelector(`.fuse-link[data-side="${side}"]`).dataset.row, a = row(-1), z = row(1);
       const go = (x, y, from, seen) => { const i = y * W + x; for (let k = 0; k < 4; k++) { const ports = t[i].map(d => (d + k) % 4); if (!ports.includes(from)) continue; for (const d of ports) { if (d === from) continue; if (x === W - 1 && y === z && d === 1) return [[i, k]]; const X = x + dx[d], Y = y + dy[d]; if (X < 0 || X >= W || Y < 0 || Y >= H || seen.has(Y * W + X)) continue; const rest = go(X, Y, (d + 2) % 4, new Set([...seen, Y * W + X])); if (rest) return [[i, k], ...rest]; } } return null; };
       return go(0, a, 3, new Set([a * W]));
     });

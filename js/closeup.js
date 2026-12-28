@@ -35,13 +35,14 @@
   const begin = o => { end(); live = session(o); return live; };
   const give = paid => live && live.win(paid), again = () => live && !live.won && live.reset && live.reset();
 
+  /* clear: things can be dropped anywhere in the safe part, so the buttons have to keep right out of it. On a phone held sideways they stand in a column beside it. */
   /* Build the scene. safe: the part [x, y, w, h] that must always be in sight, in scene units measured from the middle of the picture. */
-  function stage(me, box, { safe, art, world, note = '', tall = [96, 128], side = 0, share = .30, foot = 10, max = 1.4 }) {
+  function stage(me, box, { safe, art, world, note = '', tall = [96, 128], side = 0, share = .30, foot = 10, max = 1.4, clear = false }) {
     box.innerHTML = `<div class="cu"><div class="world">${art.map(([n, x, y, w, h]) => `<img class="plate" src="img/puzzles/${n}.webp" alt="" draggable="false" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">`).join('')}${world}</div><div class="shade"></div>${note}<p class="mutter" aria-live="polite"></p></div>`;
     const cu = box.firstElementChild, w = cu.querySelector('.world'), n = cu.querySelector('.cu-note');
     const fit = () => {
-      const W = cu.clientWidth, H = cu.clientHeight, up = W < H * 1.05 || W < 700; cu.classList.toggle('tall', up); let l = 0, t = 10, r = 0, b = 10;
-      if (up) { t = tall[0] - 40; b = tall[1]; if (n) t = n.offsetTop + n.offsetHeight + 6; } else if (n) l = Math.min(side, W * share); if (!up) b = foot;
+      const W = cu.clientWidth, H = cu.clientHeight, up = W < H * 1.05, low = !up && clear && H < 480; cu.classList.toggle('tall', up); cu.classList.toggle('low', low); let l = 0, t = 10, r = 0, b = 10;
+      if (up) { t = tall[0] - 40; b = tall[1]; if (n) t = n.offsetTop + n.offsetHeight + 6; } else if (n) l = Math.min(side, W * share); if (!up) b = clear && !low ? 78 : foot; if (low) r = 172;
       const s = Math.min((W - l - r - 12) / safe[2], (H - t - b) / safe[3], max); me.scale = s; w.style.transform = `translate(${l + (W - l - r) / 2}px, ${t + (H - t - b) / 2}px) scale(${s}) translate(${-(safe[0] + safe[2] / 2)}px, ${-(safe[1] + safe[3] / 2)}px)`; w.style.setProperty('--s', s);
     };
     fit(); me.listen(window, 'resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => me.on() && fit());
