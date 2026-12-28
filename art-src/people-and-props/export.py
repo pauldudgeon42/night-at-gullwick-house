@@ -6,7 +6,7 @@ def files(d): return [f for f in sorted(os.listdir(f'{HERE}/{d}')) if f.endswith
 def props():
     for f in files('props'):
         im = Image.open(f'{HERE}/props/{f}')
-        if f.startswith('z_') or im.width < 512 or names and f[:-4] not in names: continue
+        if f.startswith(('z_', 'nb_')) or im.width < 512 or names and f[:-4] not in names: continue
         if f == 'mag.png': c = im.convert('RGBA'); m = Image.blend(c.convert('L').convert('RGB'), c.convert('RGB'), .3); m.putalpha(c.getchannel('A')); im = m   # black and white, with only a hint of blue
         put(im, 'props/' + f[:-4].replace(' ', '-'), 88)
 def people():
@@ -33,6 +33,9 @@ def ui():
     def calm(im): a=np.array(im).astype(float); b=np.array(im.filter(ImageFilter.GaussianBlur(26))).astype(float); H,W=a.shape[:2]; m=np.zeros((H,W)); m[26:-26,60:-60]=1; m=np.array(Image.fromarray((m*255).astype('uint8')).filter(ImageFilter.GaussianBlur(8)))/255.; a[...,:3]=a[...,:3]*(1-m[...,None]*.62)+b[...,:3]*m[...,None]*.62; return Image.fromarray(a.clip(0,255).astype('uint8'))
     thing('frame',(600,600)); thing('cover',(600,600)); thing('rail',(1500,120),80,rail); thing('plaque',(500,170),88,calm); thing('red',(340,120)); thing('blue',(340,120)); thing('watch',(260,300)); thing('desk',(1600,900),80,lambda i:i.convert('RGB').crop((27,15,1573,885)))
     for n in ('map','notebook','bell','seal'): thing(n,(220,220))
+    for n in ('pin','brasspin','clip','feather','flower','pencil'):   # the loose things in the notebook, made by book.py
+        p=f'{HERE}/props/nb_{n}.png'
+        if os.path.exists(p): im=Image.open(p); im=im.crop(im.getbbox()); k={'pin':84,'brasspin':84,'clip':150,'feather':420,'flower':380,'pencil':420}[n]/max(im.size); im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS).save(f'{G_}nb-{n}.webp',quality=88,method=6,alpha_quality=92)
     def glass(im): a=np.array(im).astype(float); m=(a[...,3]>10)&(a[...,3]<235); a[m,:3]=a[m,:3]*.45+np.array((190,214,216))*.55; a[m,3]=150; return Image.fromarray(a.clip(0,255).astype('uint8'))
     thing('lens',(220,220),88,glass)
 for k in want: globals()[k](); print('exported', k)

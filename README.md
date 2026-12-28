@@ -47,13 +47,14 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 |---|---|
 | `node tests/case-test.js 500` | 500 random weeks: every case has exactly one answer, can be solved, and no true clue ever rules that answer out |
 | `node tests/play-test.js` | Plays the game in a browser: a won week, a lost one, every puzzle, every twist and small screens |
+| `node tests/notebook-test.js` | The notebook: reading is free, connections are kept and explained, your own marks stay apart from the evidence, older saves still open, and nothing is given away |
 | `node tests/picture-test.js` | Every clue has its own picture and none are missing |
 | `node tests/lights-test.js` | Every room picture exists. Lamps flicker, always come back, never flash more than three times a second, and stay still when the Mac asks for reduced motion. |
 | `node tests/spell-test.js` | Spelling of every line, against a British dictionary (needs `hunspell` with `en_GB`) |
 | `npm run smoke` | The desktop app starts |
 
-The play, picture and lights tests need Playwright. Changing `case.js`, or adding guests, tools or rooms, changes what existing case numbers produce.
+The play, notebook, picture and lights tests need Playwright. Changing `case.js`, or adding guests, tools or rooms, changes what existing case numbers produce.
 
 ## Credits
 
-The fonts (IM FELL Double Pica, Alegreya, Gochi Hand) are free under the SIL Open Font License; see `fonts/LICENSE.txt`. The guests were modelled starting from [MakeHuman](http://www.makehumancommunity.org/)'s bodies and clothes, which its makers have released under CC0. All the pictures were made for this game.
+The fonts (IM FELL Double Pica, Alegreya, Gochi Hand, Courier Prime) are free under the SIL Open Font License; see `fonts/LICENSE.txt`. The guests were modelled starting from [MakeHuman](http://www.makehumancommunity.org/)'s bodies and clothes, which its makers have released under CC0. All the pictures were made for this game.

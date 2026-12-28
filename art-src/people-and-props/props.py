@@ -116,7 +116,7 @@ def sheetof(names, out, k=200, cols=8, bg=(52, 44, 40)):
         d.text((x + 6, y + k), n, (230, 220, 200))
     S.save(out)
 if __name__ == '__main__':
-    import props1, props2, props3, props4, dog  # noqa: they fill PROPS
+    import props1, props2, props3, props4, dog, book  # noqa: they fill PROPS
     a = [q for q in sys.argv[1:] if q[0] != '-' and '/' not in q or q.endswith('.png')]; big = '--big' in sys.argv
     if '--sheet' in sys.argv: sheetof([n for n in sys.modules['props'].PROPS if not a[1:] or any(n.startswith(q) for q in a[1:])], a[0]); sys.exit()
     P = sys.modules['props']; names = [n for n in P.PROPS if any(n == q or (q.endswith('*') and n.startswith(q[:-1])) for q in a)] or (list(P.PROPS) if not a else []); 

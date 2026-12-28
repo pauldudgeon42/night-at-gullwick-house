@@ -7,8 +7,7 @@
   Object.assign(Sound.on, { sound: prefs.sound, music: prefs.music });
   const book = Object.assign({ runs: 0, wins: 0, solved: 0, caught: {}, magpies: {}, endings: {}, log: [] }, store.get(BOOK, {}));
   const { COST, NIGHTS, START, list, cap } = Case;
-  let S = null, C = null, sheet = null, talk = null, pinA = null, filter = 'all', pick = {};
-  
+  let S = null, C = null, sheet = null, talk = null, pick = {};
 
   const has = id => S.known.includes(id), gear = g => S.gadgets.includes(g), clue = id => C.clue[id];
   const nm = s => D.SUSPECTS[s].name, T = () => D.TREASURES[C.treasure].name;
@@ -74,22 +73,23 @@
     book.runs++; store.set(BOOK, book); startNight(1);
   }
   function startNight(n) {
-    Object.assign(S, { night: n, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, wrong: [], late: false, spent: {}, phase: 'intro' });
-    C = Case.make(S.seed, n); pick = {}; pinA = null;
+    Object.assign(S, { night: n, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, phase: 'intro' });
+    C = Case.make(S.seed, n); pick = {}; nb = nbNew(); mend();
     if (S.facts.includes(`next:${n}`)) S.known.push('tip:next');
     if (S.night > 1 && !C.last) for (const s of S.told) if (C.cast.includes(s)) S.known.push(`worry:${s}`);   // you remember what they told you
-    if (C.last) for (const id of Object.keys(C.clue)) if (S.facts.includes(id) || id.startsWith('absent:') || (id.startsWith('pointed:') && pointedOn(C.clue[id].who))) { S.known.push(id); if (/^(absent|not|pointed):/.test(id)) mark('who', C.clue[id].who, 'x'); }
+    if (C.last) for (const id of Object.keys(C.clue)) if (S.facts.includes(id) || id.startsWith('absent:') || (id.startsWith('pointed:') && pointedOn(C.clue[id].who))) { S.known.push(id); if (/^(absent|not|pointed):/.test(id)) mark('who', C.clue[id].who, 'x', { by: 'clue', id }); }
     save(); render(); intro();
   }
-  function resume() { S = store.get(SAVE, null); if (!S) return title(); C = Case.make(S.seed, S.night); pick = {}; render(); if (S.phase === 'intro') intro(); else if (S.phase === 'gadget') gadgets(); else if (S.phase === 'dealt') startNight(S.night + 1); else if (S.phase === 'choice') choice(); else if (S.phase === 'over' || S.phase === 'won') finale(); else if (S.late) lateSheet(); else { closeSheet(); say(null, `Back to it. ${cap(T())} is still missing.`); } }
+  function resume() { S = store.get(SAVE, null); if (!S) return title(); C = Case.make(S.seed, S.night); pick = {}; nb = nbNew(); mend(); render(); if (S.phase === 'intro') intro(); else if (S.phase === 'gadget') gadgets(); else if (S.phase === 'dealt') startNight(S.night + 1); else if (S.phase === 'choice') choice(); else if (S.phase === 'over' || S.phase === 'won') finale(); else if (S.late) lateSheet(); else { closeSheet(); say(null, `Back to it. ${cap(T())} is still missing.`); } }
 
   function spend(k) {
     if (S.used === undefined) return; const before = Math.floor(S.used / 30); S.used += cost(k);
     if (C.twists.includes('restless') && Math.floor(S.used / 30) !== before) { toast('You hear doors. The guests are on the move.'); guest(); }
     hud(); if (timed() && !S.late && S.used >= budget()) { S.late = true; save(); setTimeout(lateSheet, 1500); }
   }
-  function learn(id) { if (has(id)) return false; S.known.push(id); const k = clue(id); if (k.type === 'tool' && k.value === 'there') mark('how', k.tool, 'x'); if (k.type === 'mag') for (const f of [id, ...(k.wedge ? ['hint:fate'] : [])]) if (!S.facts.includes(f)) S.facts.push(f); if (k.sign) learn(k.sign); if (k.type === 'watch' && !S.met.includes(k.who)) S.met.push(k.who); if (k.type === 'worry' && !S.told.includes(k.who)) S.told.push(k.who); hud(true); return true; }
-  function mark(col, id, m) { S.marks[`${col}.${id}`] = m; }
+  function learn(id) { if (has(id)) return false; S.known.push(id); S.when[id] = { t: S.used, r: S.room }; const k = clue(id); if (k.type === 'tool' && k.value === 'there') mark('how', k.tool, 'x', { by: 'clue', id }); if (k.type === 'mag') for (const f of [id, ...(k.wedge ? ['hint:fate'] : [])]) if (!S.facts.includes(f)) { S.facts.push(f); S.noted[f] = { n: S.night, t: S.used }; } if (k.sign) learn(k.sign); if (k.type === 'watch' && !S.met.includes(k.who)) S.met.push(k.who); if (k.type === 'worry' && !S.told.includes(k.who)) S.told.push(k.who); hud(true); return true; }
+  /* A mark made by the evidence remembers why. The player's own marks don't have a reason, so the notebook can tell them apart. */
+  function mark(col, id, m, why) { const v = `${col}.${id}`; S.marks[v] = m; if (why && !(S.proof[v] && S.proof[v].m === m)) S.proof[v] = { m, ...why }; }
 
   /* ---------- the scene ---------- */
   /* What this room looks like tonight, and which of its doors and drawers have been opened. */
@@ -167,8 +167,8 @@
   }
   function search(id) {
     if (S.searched[id]) return; S.searched[id] = 1; S.done[`${S.room}.${id}`] = 1; const h = D.HIDES[id];
-    if (id === C.hide) { for (const x of Object.keys(D.HIDES)) mark('where', x, x === id ? 'ok' : 'x'); Sound.play('win'); say(Art.icon(C.treasure), `<h3>Found it!</h3><p>${cap(T())}, tucked inside ${h.a}. You put it back and say nothing. Now for the thief.</p>`); }
-    else { mark('where', id, 'x'); Sound.play('dud'); say(Art.icon(id), `<h3>${h.name}</h3><p>You search every inch of it. Nothing but disappointment. You cross it off.</p>`); }
+    if (id === C.hide) { for (const x of Object.keys(D.HIDES)) mark('where', x, x === id ? 'ok' : 'x', { by: 'search', id }); Sound.play('win'); say(Art.icon(C.treasure), `<h3>Found it!</h3><p>${cap(T())}, tucked inside ${h.a}. You put it back and say nothing. Now for the thief.</p>`); }
+    else { mark('where', id, 'x', { by: 'search', id }); Sound.play('dud'); say(Art.icon(id), `<h3>${h.name}</h3><p>You search every inch of it. Nothing but disappointment. You cross it off.</p>`); }
     spend('search'); save(); spots();
   }
 
@@ -182,12 +182,12 @@
   }
   function ask(id) {
     const key = `${id}:${talk}`, who = talk, k = clue(key); if (!k) return;
-    if (!has(key)) { spend(id === 'watch' || id === 'worry' ? 'watch' : 'ask'); learn(key); Sound.play('paper'); if (k.type === 'confession') { mark('who', who, 'x'); toast(`${nm(who)} is cleared`); } if (k.type === 'caught') mark('who', who, '?'); if (k.type === 'firm') toast(`${nm(who)} looks you straight in the eye.`); save(); }
+    if (!has(key)) { spend(id === 'watch' || id === 'worry' ? 'watch' : 'ask'); learn(key); Sound.play('paper'); if (k.type === 'confession') { mark('who', who, 'x', { by: 'clue', id: key }); toast(`${nm(who)} is cleared`); } if (k.type === 'caught') mark('who', who, '?', { by: 'clue', id: key }); if (k.type === 'firm') toast(`${nm(who)} looks you straight in the eye.`); save(); }
     openTalk(who, describe(k).text);
   }
   function guide() {
     const who = talk; S.spent.handbook = 1; const lie = !!C.alibi[who].lie; Sound.play('paper');
-    if (lie) S.lies[who] = 1; else mark('who', who, 'x'); save();
+    if (lie) S.lies[who] = 1; else mark('who', who, 'x', { by: 'guide' }); save();
     openTalk(who, lie ? `The Guide is clear. Shifty eyes, twitching thumb: ${nm(who)} is lying about where ${D.SUSPECTS[who].they} was.` : `The Guide is clear. Steady hands, steady voice: ${nm(who)} is telling the truth. You cross ${him(who)} off.`);
   }
 
@@ -206,7 +206,7 @@
       <button class="btn" data-a="new" data-v="calm">Relaxed run<small>No clock, and wrong guesses cost nothing</small></button></div>
       <div class="row"><button class="link" data-a="how">How to play</button><button class="link" data-a="casebook">Casebook</button><button class="link" data-a="seed">Enter a case number</button><button class="link" data-a="prefs">Sound</button></div></div>`);
   }
-  const RULES = [['mark', 'prised', 'Search the rooms', 'Tap anything that looks interesting. Turn on “Show spots” if you’d rather not hunt.'], ['speech', '', 'Question the guests', 'Everyone tells the truth about what they saw and heard. The thief lies about where they were, and might even name a companion. Somebody else may lie too, to hide something silly.'], ['book', '', 'Pin clues together', 'In the notebook, pick two clues. If one proves or disproves the other, you’ll find out, and the names cross themselves off.'], ['accuse', '', 'Make your accusation', 'Name the thief, the tool, the hiding place and, from the second night, the reason. Get it wrong and you lose a candle, but you’ll hear how many answers were right.'], ['mag', '', 'Unmask the Magpie', 'Somebody is putting the thieves up to it. The fuse box in the boathouse gives away one thing about them each night, and you’ll need it on the last. Listen to the gossip, too. Now and then somebody points at the real thief, and that’s something the Magpie would never do.'], ['state', 'occupied', 'Mind the clock', 'Looking, asking, walking and searching all use up minutes. When the ferry leaves, the searching stops, so choose what matters.']];
+  const RULES = [['mark', 'prised', 'Search the rooms', 'Tap anything that looks interesting. Turn on “Show spots” if you’d rather not hunt.'], ['speech', '', 'Question the guests', 'Everyone tells the truth about what they saw and heard. The thief lies about where they were, and might even name a companion. Somebody else may lie too, to hide something silly.'], ['book', '', 'Pin clues together', 'In the notebook, press the pins on two clues to put them side by side, then connect them. If one proves or disproves the other, you’ll find out, and the names cross themselves off.'], ['accuse', '', 'Make your accusation', 'Name the thief, the tool, the hiding place and, from the second night, the reason. Get it wrong and you lose a candle, but you’ll hear how many answers were right.'], ['mag', '', 'Unmask the Magpie', 'Somebody is putting the thieves up to it. The fuse box in the boathouse gives away one thing about them each night, and you’ll need it on the last. Listen to the gossip, too. Now and then somebody points at the real thief, and that’s something the Magpie would never do.'], ['state', 'occupied', 'Mind the clock', 'Looking, asking, walking and searching all use up minutes. When the ferry leaves, the searching stops, so choose what matters.']];
   const how = () => openSheet('how', `<div class="paper">${shut}<h2>How to play</h2><div class="rules">${RULES.map(([i, v, h, t]) => `<div>${Art.icon(i, v)}<div><h3>${h}</h3><p>${t}</p></div></div>`).join('')}</div><p>After each solved case you can take a gadget, or let the thief talk and hear what they know.</p><p><b>Keys:</b> N notebook, H house, S show spots, Esc close.</p><button class="btn main" data-a="close">Got it</button></div>`);
   const seedSheet = err => openSheet('seed', `<div class="paper small">${shut}<h2>Enter a case number</h2><p>Every run has a case number. Type a friend’s to play exactly the same five nights.</p><form id="seedform"><input id="seedbox" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Case number" placeholder="For example GULL42">${err ? `<p class="err">${err}</p>` : ''}<button class="btn main" data-m="timed">Play it</button><button class="btn" data-m="calm">Play it relaxed</button></form></div>`);
   const prefSheet = () => openSheet('prefs', `<div class="paper small">${shut}<h2>${S && C && document.body.classList.contains('playing') ? 'Menu' : 'Sound'}</h2>${S && C && document.body.classList.contains('playing') ? `<p>Case number <b class="seed">${S.seed}</b>, night ${S.night}. Your game saves itself as you go.</p>` : ''}<div class="stack"><button class="btn" data-a="toggle" data-v="sound">Sound effects: ${prefs.sound ? 'on' : 'off'}</button><button class="btn" data-a="toggle" data-v="music">Music: ${prefs.music ? 'on' : 'off'}</button>${document.fullscreenEnabled ? '<button class="btn" data-a="full">Full screen</button>' : ''}<button class="btn" data-a="how">How to play</button>${document.body.classList.contains('playing') ? '<button class="btn" data-a="title">Save and go to the title</button>' : ''}</div></div>`);
@@ -242,62 +242,221 @@
     S.spent.biscuit = 1; save(); Sound.play('bark'); map(); const el = document.querySelector('.c-' + best); if (el) el.classList.add('sniff'); toast(`Biscuit pulls towards the ${D.ROOMS[best].name.toLowerCase()}.`);
   }
 
-  /* ---------- the notebook ---------- */
-  const TABS = { all: 'Everything', found: 'Evidence', said: 'Statements', people: 'Guests', tools: 'Tools', magpie: 'The Magpie' };
-  const row = (col, id, pic, name, sub) => { const m = S.marks[`${col}.${id}`] || ''; return `<li class="m-${m || 'none'}"><span class="p">${pic}</span><span class="n"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><button data-a="mark" data-v="${col}.${id}" aria-label="${name}: ${{ '': 'not marked', x: 'ruled out', '?': 'suspicious', ok: 'certain' }[m]}. Change mark">${{ '': '', x: '✗', '?': '?', ok: '✓' }[m]}</button></li>`; };
-  function dossier(s) { const w = has(`watch:${s}`), m = w || S.met.includes(s), t = C.traits[s]; return `${t.height}, ${t.hair} hair${m ? `, ${t.hand}-handed, ${t.scent}` : ''}${w ? `, ${D.TRAITS.shoes.say[t.shoes]}` : ''}`; }
+  /* ---------- the notebook ----------
+     Six sections. The paper of a clue opens it to read; its pin puts it on the table, ready to connect with another.
+     Nothing in here uses up time except thinking it over. */
+  const TABS = { case: ['Case overview', 'Case'], suspects: ['Suspects', 'Suspects'], evidence: ['Evidence', 'Evidence'], links: ['Connections', 'Links'], grid: ['Possibilities', 'Options'], magpie: ['The Magpie', 'Magpie'] };
+  const nbNew = () => ({ tab: 'case', a: null, b: null, res: null, who: null, read: null, sort: 'room', tray: 'all', note: null });
+  let nb = nbNew();
+  const wide = () => innerWidth >= 900;
+  const ui = (n, cls = '') => Art.thing('nb-' + n, cls), plain = t => t.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;');
+  const at = t => t === undefined ? '' : clock(t), many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+  const word = { '': 'Not marked', '?': 'Suspicious', x: 'Ruled out', ok: 'Confirmed' }, sign = { '': '', '?': '?', x: '✗', ok: '✓' };
+  const said = k => kindOf(k) === 'said' && k.who && !['not', 'pointed'].includes(k.type);
+  const proved = v => { const p = S.proof[v]; return p && p.m === (S.marks[v] || '') ? p : null; };      // marked by the evidence, and not changed since
+  const option = v => { const [c, i] = v.split('.'); return c === 'who' ? { pic: Art.por(i), name: nm(i), sub: dossier(i) } : c === 'how' ? { pic: Art.icon(i), name: D.TOOLS[i].name, sub: toolSays(D.TOOLS[i]) } : c === 'where' ? { pic: Art.icon(i), name: D.HIDES[i].name, sub: cap(D.ROOMS[D.HIDES[i].room].in) } : { pic: Art.icon('why', i), name: reasons()[i].name, sub: '' }; };
+  const columns = () => [['who', C.cast, C.last ? 'Who is the Magpie?' : 'Who took it?'], ['how', Object.keys(D.TOOLS), 'What did they use?'], ['where', Object.keys(D.HIDES), 'Where is it hidden?'], ...(reasons() ? [['why', Object.keys(reasons()), C.last ? 'Why did the Magpie do it?' : 'Why did they do it?']] : [])];
+  function dossier(s) { const w = has(`watch:${s}`), m = w || S.met.includes(s), t = C.traits[s]; return `${cap(t.height)}, ${t.hair} hair${m ? `, ${t.hand}-handed, ${t.scent}` : ''}${w ? `, ${D.TRAITS.shoes.say[t.shoes]}` : ''}`; }
   const toolSays = v => `${v.noise === 'loud' ? 'Noisy' : 'Quiet'}, ${v.size === 'small' ? 'fits a pocket' : 'too long for a pocket'}`;
-  const ledger = () => `<div class="ledger"><h3>Who did it?</h3><ul>${C.cast.map(s => row('who', s, Art.por(s), nm(s), dossier(s))).join('')}</ul><h3>With what?</h3><ul class="two">${Object.entries(D.TOOLS).map(([t, v]) => row('how', t, Art.icon(t), v.name, toolSays(v))).join('')}</ul><h3>Hidden where?</h3><ul class="two">${Object.entries(D.HIDES).map(([h, v]) => row('where', h, Art.icon(h), v.name)).join('')}</ul>${reasons() ? `<h3>${C.last ? 'Why did the Magpie do it?' : 'Why did they do it?'}</h3><ul class="two why">${Object.entries(reasons()).map(([y, v]) => row('why', y, Art.icon('why', y), v.name)).join('')}</ul>` : ''}</div>`;
+
+  /* Older saved games don't say when a clue was found or why a name was crossed off. Work out what can be worked out, and leave the rest blank. */
+  function mend() {
+    for (const k of ['when', 'proof', 'tried', 'tale', 'noted']) S[k] = S[k] || {};
+    const set = (v, m, how) => { if (!S.proof[v] && S.marks[v] === m) S.proof[v] = { m, ...how }; }, hits = {};
+    for (const [id, p] of Object.entries(S.pins)) {
+      const r = Case.relate(C, p.a, p.b); if (!r) continue; r.cross.forEach(c => set(c.join('.'), 'x', { by: 'link', id })); [].concat(r.lie || []).forEach(s => set(`who.${s}`, '?', { by: 'link', id }));
+      if (r.strike) { if (hits[r.strike] && !S.proof[`who.${r.strike}`] && S.marks[`who.${r.strike}`] === 'x') { p.struck = 1; set(`who.${r.strike}`, 'x', { by: 'link', id }); } hits[r.strike] = 1; }
+    }
+    for (const id of S.known) { const k = clue(id); if (!k) continue; if (k.type === 'tool' && k.value === 'there') set(`how.${k.tool}`, 'x', { by: 'clue', id }); if (['confession', 'absent', 'not', 'pointed'].includes(k.type)) set(`who.${k.who}`, 'x', { by: 'clue', id }); if (k.type === 'caught') set(`who.${k.who}`, '?', { by: 'clue', id }); }
+    for (const h of Object.keys(S.searched)) if (h === C.hide) for (const x of Object.keys(D.HIDES)) set(`where.${x}`, x === h ? 'ok' : 'x', { by: 'search', id: h }); else set(`where.${h}`, 'x', { by: 'search', id: h });
+  }
+
+  /* A connection you've made: what it means, and what it rules out. Worked out afresh each time, so it reads the same however long ago it was made. */
+  const twice = s => ` That’s two for ${nm(s)}. It wasn’t ${him(s)}.`;
+  function linkOf(id) {
+    const p = S.pins[id], r = p && Case.relate(C, p.a, p.b); if (!r) return null;
+    return { ...r, a: p.a, b: p.b, t: p.t, tess: p.tess, text: r.text + (p.struck ? twice(r.strike) : ''), out: [...r.cross.map(c => c.join('.')), ...(p.struck ? [`who.${r.strike}`] : [])], odd: [].concat(r.lie || []).map(s => `who.${s}`) };
+  }
+  const links = () => Object.keys(S.pins).map(linkOf).filter(Boolean).reverse();
+  const linked = id => links().filter(l => l.a === id || l.b === id);
+  const aboutWho = (l, s) => l.out.includes(`who.${s}`) || l.odd.includes(`who.${s}`) || [l.a, l.b].some(i => clue(i).who === s);
+
+  /* Where a clue came from, and when. */
+  function source(id) {
+    const k = clue(id), w = S.when[id], t = w ? ` at ${clock(w.t)}` : '';
+    if (k.from === 'tip' || k.type === 'not') return `A tip from ${nm(k.by)}, kept from earlier in the week`;
+    if (k.from === 'page' || (k.type === 'mag' && k.night !== S.night) || ['absent', 'pointed'].includes(k.type)) return `Kept from ${k.night && k.type !== 'pointed' ? `night ${k.night}` : 'earlier in the week'}`;
+    if (k.type === 'watch') return `What you noticed${t}`;
+    if (said(k)) return w ? `${nm(k.who)} told you${t}` : k.type === 'worry' && S.told.includes(k.who) ? `${nm(k.who)} told you, on an earlier night or tonight` : `${nm(k.who)} told you`;
+    const r = foundIn(id); return r ? `Found ${D.ROOMS[r].in}${t}` : `Found${t || ' tonight'}`;
+  }
+  const foundIn = id => { const k = clue(id); return said(k) || k.type === 'watch' || k.from ? null : k.type === 'mag' && k.night !== S.night ? null : k.room || (S.when[id] || {}).r || null; };
+  const GROUPS = [['The thief’s marks', ['trait', 'touch']], ['How it was done', ['mark', 'size']], ['Where it went', ['level', 'metal']], ['Letters and reasons', ['topic', 'tone', 'fate', 'grudge']], ['Rooms at nine o’clock', ['state']], ['Tools', ['tool']], ['Odd things', ['secret']], ['The Magpie', ['mag', 'absent', 'not', 'pointed']], ['In your pocket', ['item']]];
+  const LABEL = { trait: 'A mark', touch: 'A mark', mark: 'The display case', size: 'Orders', metal: 'Orders', level: 'A trail', topic: 'A letter', tone: 'A letter', fate: 'A letter', grudge: 'A letter', state: 'A room', tool: 'A tool', secret: 'An odd thing', mag: 'The timer', absent: 'From your notes', not: 'From your notes', pointed: 'From your notes', item: 'In your pocket', watch: 'A guest, looked over', alibi: 'Statement', noise: 'Statement', way: 'Statement', gossip: 'Gossip', worry: 'Statement', confession: 'Statement', caught: 'Statement', firm: 'Statement' };
+
+  /* ----- the pieces the pages are made of ----- */
+  const onTable = id => nb.a === id ? 1 : nb.b === id ? 2 : 0;
+  const pinBtn = (id, big) => { const n = onTable(id), t = plain(describe(clue(id)).title); return `<button class="pinit ${n ? 'on' : ''} ${big ? 'btn' : ''}" data-a="pin" data-v="${id}" aria-pressed="${!!n}" aria-label="${n ? `Take “${t}” off the table` : `Put “${t}” on the table`}" title="${n ? 'Take it off the table' : 'Put it on the table'}">${ui('pin')}${big ? `<span>${n ? 'Take it off the table' : 'Put it on the table'}</span>` : ''}</button>`; };
+  const card = (id, small) => { const k = clue(id), d = describe(k), n = onTable(id), c = linked(id).length; return `<li class="clip k-${kindOf(k)} ${n ? 'on' : ''} ${small ? 'sm' : ''}">${n ? `<em class="nth">${n === 1 ? 'First clue' : 'Second clue'}</em>` : ''}<button class="rd ${nb.tab === 'evidence' && nb.read === id ? 'open' : ''}" data-a="read" data-v="${id}"><span class="ci">${icon(k)}</span><span class="ct"><b>${d.title}</b><small>${d.short}</small>${c ? `<i class="knots">${many(c, 'connection')}</i>` : ''}</span></button>${pinBtn(id)}</li>`; };
+  const chip = v => { const o = option(v), m = S.marks[v] || ''; return `<button class="chip" data-a="why" data-v="${v}"><span class="cp">${o.pic}</span><span>${o.name}</span></button>`; };
+  const stamp = v => { const m = S.marks[v] || ''; return !m ? '' : proved(v) ? `<span class="stamp s-${{ x: 'x', '?': 'q', ok: 'ok' }[m]}">${m === '?' ? 'Told a lie' : m === 'ok' ? v.startsWith('where') ? 'Found' : 'Proved' : v.startsWith('who') ? 'Cleared' : 'Ruled out'}</span>` : `<span class="pencil p-${{ x: 'x', '?': 'q', ok: 'ok' }[m]}">${m === '?' ? 'suspicious?' : m === 'ok' ? 'sure of it!' : 'not this one'}</span>`; };
+  /* Four plain choices, for the player's own opinion. */
+  const marker = v => `<div class="marker" role="group" aria-label="Your own mark">${['', '?', 'x', 'ok'].map(m => `<button class="${(S.marks[v] || '') === m ? 'on' : ''}" data-a="set" data-v="${v}.${m}" aria-pressed="${(S.marks[v] || '') === m}"><i>${sign[m] || '–'}</i>${word[m]}</button>`).join('')}</div>`;
+  /* Why something is marked the way it is. */
+  function because(v) {
+    const m = S.marks[v] || '', p = S.proof[v], o = option(v), [col, id] = v.split('.'); if (!p) return m ? `<p>That’s your own pencil mark. Nothing you’ve found proves it yet.</p>` : '<p>Nothing you’ve found settles this one yet.</p>';
+    const off = p.m !== m ? `<p class="tip">You’ve changed this mark yourself. The evidence said “${word[p.m].toLowerCase()}”.</p>` : '';
+    if (p.by === 'link') { const l = linkOf(p.id); return l ? `<div class="reason"><b>${l.title}</b><p>${l.text}</p><button class="link" data-a="link" data-v="${p.id}">See the two clues</button></div>${off}` : off; }
+    if (p.by === 'clue') { const d = describe(clue(p.id)); return `<div class="reason"><b>${d.title}</b><p>${d.text}</p><button class="link" data-a="read" data-v="${p.id}">Read the clue</button></div>${off}`; }
+    if (p.by === 'search') return `<p>${m === 'ok' ? `You looked inside and there it was: ${T()}.` : p.id === id ? 'You searched every inch of it and found nothing.' : `You found ${T()} somewhere else.`}</p>${off}`;
+    return `<p>The Lie-Spotter’s Guide says ${nm(id)} was telling the truth.</p>${off}`;
+  }
+  /* One clue, full size. */
+  function detail(id) {
+    const k = clue(id), d = describe(k), L = linked(id), other = l => l.a === id ? l.b : l.a, near = foundIn(id), tied = new Set(L.map(other));
+    const kin = S.known.filter(i => i !== id && !tied.has(i) && (k.who ? clue(i).who === k.who : near && foundIn(i) === near)).slice(0, 5);
+    return `<article class="full"><p class="exhibit"><span>${LABEL[k.type]}</span><span>No. ${S.known.indexOf(id) + 1}</span></p><div class="shot ${/por/.test(icon(k)) ? 'face' : ''}">${icon(k)}${ui('tape', 'tape')}</div><h2>${d.title}</h2><p class="src">${source(id)}</p><p class="${said(k) ? 'typed' : 'body'}">${d.text}</p><p class="margin">${d.short}</p>${pinBtn(id, 1)}
+      ${L.length ? `<h3>Connected to</h3><ul class="rel">${L.map(l => `<li><button data-a="link" data-v="${l.id}"><span class="cp">${icon(clue(other(l)))}</span><span><b>${describe(clue(other(l))).title}</b><small>${l.title}</small></span></button></li>`).join('')}</ul>` : ''}
+      ${kin.length ? `<h3>${k.who ? `Also about ${nm(k.who)}` : 'From the same room'}</h3><ul class="rel">${kin.map(i => `<li><button data-a="read" data-v="${i}"><span class="cp">${icon(clue(i))}</span><span><b>${describe(clue(i)).title}</b><small>${describe(clue(i)).short}</small></span></button></li>`).join('')}</ul>` : ''}</article>`;
+  }
+
+  /* ----- the six sections: each gives a left page and a right page ----- */
+  /* Loose ends, using only what's already in the notebook. */
+  function questions() {
+    const q = [], add = (t, a, v) => q.push(`<li><button data-a="${a}" data-v="${v}">${t}</button></li>`), L = links(), out = s => S.marks[`who.${s}`] === 'x', inn = r => D.ROOMS[r].in, the = r => D.ROOMS[r].the, open = id => !has(`confront:${id}`), pairs = L.filter(l => l.odd.length === 2);
+    for (const l of pairs) { const [x, y] = l.odd.map(v => v.slice(4)); if (open(x) && open(y)) add(`${nm(x)} and ${nm(y)} can’t both be right. Which of them is lying?`, 'link', l.id); }
+    for (const s of C.cast) { if (S.lies[s] && open(s) && !out(s) && !pairs.some(l => l.odd.includes(`who.${s}`))) add(`Why did ${nm(s)} lie about where ${D.SUSPECTS[s].they} was?`, 'suspect', s); if (has(`confront:${s}`) && clue(`confront:${s}`).type === 'caught') add(`What is ${nm(s)} hiding?`, 'suspect', s); }
+    if (has('item:code') && !S.solved.code) add('Which three numbers open the locked drawer?', 'read', 'item:code'); if (has('item:sheet') && !S.solved.piano) add('What happens when somebody plays that page of music?', 'read', 'item:sheet');
+    if (C.locked) { if (!has('item:key')) add(`${cap(the(C.locked))} is locked. Where’s the key?`, 'tab', 'evidence'); else if (!S.known.some(i => S.when[i] && S.when[i].r === C.locked)) add(`What’s behind the locked door of ${the(C.locked)}?`, 'read', 'item:key'); }
+    if (!has('mark')) add('How did the thief open the display case?', 'tab', 'evidence'); if (!has('level')) add('Which way did the thief run?', 'tab', 'evidence');
+    for (const i of S.known) if (clue(i).type === 'state' && clue(i).value === 'passed' && !linked(i).length) add(`Who was in and out of ${the(clue(i).room)} soon after nine?`, 'read', i);
+    if (!S.solved.wires) add('What’s been done to the fuse box in the boathouse?', 'tab', 'magpie');
+    const quiet = C.cast.filter(s => !has(`alibi:${s}`)); if (quiet.length) add(quiet.length === C.cast.length ? 'Where was everybody at nine o’clock?' : `Where ${quiet.length === 1 ? 'was' : 'were'} ${quiet.length > 3 ? `the other ${quiet.length} guests` : list(quiet.map(nm), 'and')} at nine o’clock?`, 'suspect', quiet[0]);
+    const gone = S.known.filter(i => clue(i).type === 'tool' && clue(i).value === 'gone' && S.marks[`how.${clue(i).tool}`] !== 'x'); if (gone.length) add(`Who has ${list(gone.map(i => D.TOOLS[clue(i).tool].a.replace(/^an? /, 'the ')), 'and')}?`, 'read', gone[0]);
+    return q.slice(0, 7);
+  }
+  function pageCase() {
+    const t = D.TREASURES[C.treasure], late = S.known.filter(i => S.when[i]).slice(-3).reverse(), n = links().length, clear = C.cast.filter(s => S.marks[`who.${s}`] === 'x').length, q = questions();
+    const goal = ([c, ids, ask]) => { const sure = ids.find(i => S.marks[`${c}.${i}`] === 'ok'), left = ids.filter(i => S.marks[`${c}.${i}`] !== 'x'), one = sure || (left.length === 1 && left[0]); return `<li class="${one ? 'done' : ''}"><button data-a="tab" data-v="grid"><b>${ask}</b><small>${one ? `${sure ? 'You’re sure of this one' : 'Only one left'}: ${option(`${c}.${one}`).name}` : left.length ? `${left.length} of ${ids.length} still possible` : 'You’ve crossed off everything. Something must be wrong.'}</small><span class="tally" aria-hidden="true">${ids.map(i => `<i class="${{ x: 't-x', ok: 't-ok', '?': 't-q' }[S.marks[`${c}.${i}`]] || ''}"></i>`).join('')}</span></button></li>`; };
+    return [`<p class="kick">Night ${S.night} of ${NIGHTS}</p><h2>The case of ${T()}</h2><div class="stolenpic"><div class="shot">${Art.icon(C.treasure)}${ui('tape', 'tape')}</div><div><p class="typed">${cap(T())}, ${t.blurb}. Stolen from the display case in the music room at nine o’clock.</p><span class="stamp s-x">Missing</span></div></div>
+      ${C.twists.length ? `<h3>Tonight</h3>${C.twists.map(x => `<p class="body"><b>${D.TWISTS[x].name}.</b> ${D.TWISTS[x].text}</p>`).join('')}` : ''}
+      <h3>So far</h3><p class="body">${many(S.known.length, 'clue')}, ${many(n, 'connection')} and ${many(clear, 'guest')} ruled out. It’s ${clock(S.used)}${timed() ? S.late ? ', and the ferry is leaving' : `, and the ferry leaves at ${clock(budget())}` : ''}.</p>
+      ${late.length ? `<h3>Latest finds</h3><ul class="clips">${late.map(i => card(i, 1)).join('')}</ul>` : ''}`,
+    `<h2>What you need to find out</h2><ul class="goals">${columns().map(goal).join('')}</ul><h3>Still puzzling you</h3>${q.length ? `<ul class="asking">${q.join('')}</ul>` : '<p class="body">Nothing. Every loose end is tied up. It might be time to accuse somebody.</p>'}${ui('flower', 'flower')}`];
+  }
+  function pageSuspects() {
+    const s = C.cast.includes(nb.who) ? nb.who : C.cast[0], V = D.SUSPECTS[s], t = C.traits[s], w = has(`watch:${s}`), m = w || S.met.includes(s), v = `who.${s}`, q = '<i class="unk">Not known yet</i>', L = links().filter(l => aboutWho(l, s)), says = ['alibi', 'heard', 'worry', 'confront'].map(x => `${x}:${s}`).filter(has), head = { alibi: 'Where they were at nine', heard: 'What they noticed', worry: 'What’s on their mind', confront: 'When you asked again' };
+    const hintAt = S.known.filter(i => clue(i).type === 'gossip' && clue(i).about === s && clue(i).who !== s);
+    const row = (a, b) => `<tr><th>${a}</th><td>${b || q}</td></tr>`;
+    return [`<h2>The guests</h2><ul class="faces">${C.cast.map(x => `<li class="${x === s ? 'on' : ''} ${S.marks[`who.${x}`] === 'x' ? 'out' : ''}"><button data-a="suspect" data-v="${x}" aria-pressed="${x === s}"><span class="photo">${Art.por(x)}</span><b>${nm(x)}</b><small>${D.SUSPECTS[x].role}</small>${stamp(`who.${x}`)}</button></li>`).join('')}</ul>`,
+    `<article class="dossier"><div class="top"><span class="photo big">${Art.bust(s)}${ui('clip', 'paperclip')}</span><div><p class="kick">${V.role}</p><h2>${V.name}</h2>${stamp(v)}<table>${row('Height', cap(t.height))}${row('Hair', cap(t.hair))}${row('Hand', m && cap(`${t.hand}-handed`))}${row('Smells of', m && cap(t.scent))}${row('Shoes', w && cap(D.TRAITS.shoes.say[t.shoes]))}</table></div></div>
+      <h3>Statements</h3>${says.length ? `<ul class="slips">${says.map(i => `<li><button class="rd" data-a="read" data-v="${i}"><small>${head[i.split(':')[0]]}${S.when[i] ? ` <i>told you at ${clock(S.when[i].t)}</i>` : ''}</small><span class="typed">${describe(clue(i)).text}</span></button>${pinBtn(i)}</li>`).join('')}</ul>` : `<p class="body">${V.name} hasn’t told you anything yet.</p>`}
+      ${w ? '' : `<p class="margin">Look ${him(s)} over: hands, shoes, scent</p>`}${w ? `<ul class="clips one">${card(`watch:${s}`, 1)}</ul>` : ''}
+      ${hintAt.length ? `<p class="body">${list(hintAt.map(i => nm(clue(i).who)), 'and')} pointed a finger at ${him(s)}.</p>` : ''}
+      <h3>Is it ${him(s)}?</h3>${because(v)}${marker(v)}
+      ${L.length ? `<h3>What you’ve worked out</h3><ul class="made">${L.map(made).join('')}</ul>` : ''}</article>`];
+  }
+  const made = l => `<li><button data-a="link" data-v="${l.id}"><span class="two"><span class="cp">${icon(clue(l.a))}</span><span class="cp">${icon(clue(l.b))}</span></span><span><b>${l.title}</b><small>${describe(clue(l.a)).title} + ${describe(clue(l.b)).title}${l.out.length ? `. Rules out ${list([...l.out.slice(0, 3).map(v => option(v).name), ...(l.out.length > 3 ? [`${l.out.length - 3} more`] : [])], 'and')}` : ''}</small></span></button></li>`;
+  function pageEvidence() {
+    const ids = S.known.filter(i => ['found', 'tools', 'items'].includes(kindOf(clue(i))) || ['not', 'pointed'].includes(clue(i).type) || clue(i).from), rooms = [...Object.keys(D.ROOMS).map(r => [D.ROOMS[r].name, ids.filter(i => foundIn(i) === r)]), ['Kept from earlier nights', ids.filter(i => !foundIn(i))]], kinds = GROUPS.map(([n, t]) => [n, ids.filter(i => t.includes(clue(i).type))]);
+    const got = (nb.sort === 'room' ? rooms : kinds).filter(g => g[1].length); if (!ids.includes(nb.read)) nb.read = ids.length ? ids[ids.length - 1] : null;
+    return [`<div class="bar"><h2>Evidence</h2><div class="pick" role="group" aria-label="Sort the evidence">${[['room', 'By room'], ['kind', 'By kind']].map(([k, n]) => `<button class="${nb.sort === k ? 'on' : ''}" data-a="sort" data-v="${k}" aria-pressed="${nb.sort === k}">${n}</button>`).join('')}</div></div>${got.length ? got.map(([n, L]) => `<h3>${n}</h3><ul class="clips">${L.map(i => card(i)).join('')}</ul>`).join('') : '<p class="empty">Nothing here yet. Go and be nosy.</p>'}`,
+      nb.read ? detail(nb.read) : '<p class="empty">The things you find go here, with where and when you found them.</p>'];
+  }
+  /* The table: two clues side by side, the string between them, and everything worked out so far. */
+  const slot = n => { const id = n === 1 ? nb.a : nb.b, k = id && clue(id), d = k && describe(k); return k ? `<div class="slot full${n}"><em class="nth">${n === 1 ? 'First clue' : 'Second clue'}</em>${ui('pin', 'pp')}<button class="off" data-a="pin" data-v="${id}" aria-label="Take “${plain(d.title)}” off the table">×</button><span class="ci">${icon(k)}</span><b>${d.title}</b><small>${source(id)}</small><p class="${said(k) ? 'typed' : 'body'}">${d.text}</p></div>` : `<div class="slot none"><em class="nth">${n === 1 ? 'First clue' : 'Second clue'}</em><p>${n === 1 ? 'Press the pin on any clue to put it here.' : nb.a ? 'Now pin the clue you want to compare it with.' : ''}</p></div>`; };
+  const pairId = () => nb.a && nb.b ? [nb.a, nb.b].sort().join('+') : null;
+  function table() {
+    const id = pairId(), l = id && linkOf(id), f = nb.res, bad = id && !l && S.tried[id], fresh = f && f.fresh;
+    const seen = v => v.map(chip).join('');
+    const verdict = l ? `<div class="verdict yes ${fresh ? 'fresh' : ''}" role="status"><p class="kick">${fresh ? l.tess && fresh === 2 ? 'Tess spots it' : 'They fit together' : `You connected these${l.t === undefined ? ' earlier' : ` at ${clock(l.t)}`}`}</p><h3>${l.title}</h3><p>${l.text}</p>${l.out.length ? `<div class="hit"><b>Ruled out:</b>${seen(l.out)}</div>` : ''}${l.odd.length ? `<div class="hit odd"><b>Now suspicious:</b>${seen(l.odd)}</div>` : ''}${l.out.length + l.odd.length ? '' : '<p class="tip">This doesn’t cross anything off by itself.</p>'}<button class="btn" data-a="clear">Clear the table</button></div>`
+      : bad ? `<div class="verdict no ${fresh ? 'fresh' : ''}" role="status"><h3>${fresh ? 'Nothing there' : 'You’ve tried these two'}</h3><p>${fresh ? `You can’t see how “${describe(clue(nb.a)).title}” and “${describe(clue(nb.b)).title}” fit together. Not yet, anyway. Try swapping one of them.` : 'Nothing came of it. Try swapping one of them.'}</p><button class="btn" data-a="clear">Clear the table</button></div>`
+      : id ? '<div class="verdict ask"><p>Does one of these prove the other, or prove it wrong?</p><button class="btn main" data-a="connect">Connect these two</button> <button class="btn" data-a="clear">Clear the table</button></div>'
+      : f && f.title ? `<div class="verdict no" role="status"><h3>${f.title}</h3><p>${f.text}</p></div>` : '<p class="tip">A story and a room, a mark and a person, a worry and a feather: put two together and see if one settles the other. Trying costs no time.</p>';
+    const str = l ? `<svg class="yarn ${fresh ? 'draw' : ''}" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path class="sh" pathLength="1" d="M25 5Q50 22 75 5"/><path pathLength="1" d="M25 4Q50 20 75 4"/></svg>` : bad && fresh ? '<svg class="yarn snap" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M25 4Q50 20 75 4"/></svg>' : '';
+    return `<div class="table ${l ? 'tied' : ''}">${slot(1)}${slot(2)}${str}</div>${verdict}`;
+  }
+  const TRAY = { all: 'Everything', found: 'Found', said: 'Statements', people: 'Guests', tools: 'Tools' };
+  function pageLinks() {
+    const show = S.known.filter(i => kindOf(clue(i)) !== 'items' && (nb.tray === 'all' || kindOf(clue(i)) === nb.tray)).reverse(), rank = i => ({ gossip: 2, tool: 1 }[clue(i).type] || 0); show.sort((x, y) => rank(x) - rank(y)); const L = links();
+    return [`<h2>Your clues</h2><div class="pick" role="group" aria-label="Which clues to show">${Object.entries(TRAY).map(([k, n]) => `<button class="${nb.tray === k ? 'on' : ''}" data-a="tray" data-v="${k}" aria-pressed="${nb.tray === k}">${n}</button>`).join('')}</div><ul class="clips">${show.map(i => card(i, 1)).join('') || '<li class="empty">Nothing here yet. Go and be nosy.</li>'}</ul>`,
+      `<h2>On the table</h2>${table()}<h3>Worked out so far</h3>${L.length ? `<ul class="made">${L.map(made).join('')}</ul>` : '<p class="body">Nothing yet. Every connection you make is written down here, so you can come back and see why a name was crossed off.</p>'}`];
+  }
+  function pageGrid() {
+    const cell = v => { const o = option(v), m = S.marks[v] || '', p = proved(v); return `<li class="m-${{ '': 'none', x: 'x', '?': 'q', ok: 'ok' }[m]} ${p ? 'ink' : 'own'}"><button class="body" data-a="why" data-v="${v}"><span class="cp">${o.pic}</span><span><b>${o.name}</b>${o.sub ? `<small>${o.sub}</small>` : ''}${stamp(v)}</span></button><button class="box" data-a="mark" data-v="${v}" aria-label="${o.name}: ${word[m].toLowerCase()}${p ? ', by the evidence. See why' : '. Change your mark'}">${sign[m]}</button></li>`; };
+    const [who, how, where, y] = columns(), group = g => g ? `<h3>${g[2]}</h3><ul class="grid g-${g[0]}">${g[1].map(i => cell(`${g[0]}.${i}`)).join('')}</ul>` : '';
+    return [`<h2>Possibilities</h2><div class="legend"><p><span class="stamp s-x">Ruled out</span> in ink: the evidence proves it</p><p><span class="pencil p-q">suspicious?</span> in pencil: your own idea</p></div>${group(who)}${group(how)}`, `${group(where)}${group(y)}${y ? '' : '<p class="tip">Nobody needs to know why on the first night.</p>'}<p class="body">Press a name to see why it’s marked. Press its box to change your own mark.</p>${S.phase === 'play' ? '<button class="btn main" data-a="accuse">Make your accusation</button>' : ''}`];
+  }
   /* What the week has turned up about whoever is behind it all. */
-  function magpiePage() {
+  function pageMagpie() {
     const w = C.week, b = Case.magpieBoard(C, S.facts, S.met), says = { caught: o => `Caught on night ${o.night}. Took orders, didn’t give them.`, away: (o, s) => `${w.who[s].place === 'staff' ? `Had night ${o.night} off` : `Wasn’t here on night ${o.night}`}, so couldn’t have wound the timer.`, word: () => 'Cleared by a thief who talked.', pointed: o => `Pointed at the real thief on night ${o.night}. The Magpie would never do that.`, mark: o => `Doesn’t match: ${D.TIMER[o.trait].short(w.who[w.magpie][o.trait]).replace('The Magpie', 'the Magpie')}.` };
-    const fact = (ic, top, text, cls = '') => `<li class="${cls}">${ic}<span><b>${top}</b>${text}</span></li>`;
-    const got = w.timers.map((a, i) => { const v = w.who[w.magpie][a], n = i + 1, tip = n > S.night || (S.facts.some(f => f.startsWith(`sign:${a}:`)) && !(S.night === 5 && n === 5 && S.solved.wires)); return S.facts.includes('mag:' + a) ? fact(tip ? Art.icon('letter') : Art.icon('timer_' + a, v), tip ? 'A thief’s tip' : `Night ${n}`, D.TIMER[a].short(v)) : n <= S.night ? fact(Art.icon('mag'), `Night ${n}`, n === S.night ? 'Not found yet. Try the fuse box.' : 'You never opened the fuse box.', 'miss') : ''; }).join('');
-    const G = D.GRAND[w.grand], more = (S.facts.includes('hint:fate') ? fact(Art.icon('wedge', G.fate), 'Under the timer, night 4', D.WEDGE[G.fate].short) : '') + (S.facts.includes('tip:grudge') ? fact(Art.icon('letter'), 'A thief’s tip', D.GRUDGE[G.grudge].short) : '');
-    const seal = S.sealed ? `<p class="sealed">${Art.icon('envelope')}<span>There’s a sealed envelope at the back of the notebook, dated night ${S.sealed.night}. You’ll open it when it’s all over.</span></p>`
-      : S.night < 3 || C.last ? '' : `<h3>Got a hunch?</h3><p>Write down a name, seal it in an envelope, and open it when it’s all over. You only get one.</p><div class="hunch">${b.left.map(s => `<button data-a="seal" data-v="${s}">${nm(s)}</button>`).join('')}</div>`;
-    return `<div class="mag"><p>Somebody in this house slips a letter into a coat pocket, wires a timer to the fuse box and lets another guest take the blame. They sign with a magpie’s feather.</p><ul class="facts">${got}${more}</ul><h3>Who could it be?</h3><ul class="board">${Object.keys(D.SUSPECTS).sort((x, y) => !!b.out[x] - !!b.out[y]).map(s => { const o = b.out[s]; return `<li class="${o ? 'no' : ''}"><span class="ph">${Art.por(s)}</span><span><b>${nm(s)}</b><small>${o ? says[o.why](o, s) : S.met.includes(s) ? `${D.SUSPECTS[s].role}. ${cap(w.who[s].height)}, ${w.who[s].hair} hair, ${w.who[s].hand}-handed, ${w.who[s].scent}` : `${D.SUSPECTS[s].role}. You haven’t looked them over yet.`}</small></span></li>`; }).join('')}</ul>${seal}</div>`;
+    const fact = (ic, top, text, cls = '') => `<li class="${cls}"><span class="cp">${ic}</span><span><b>${text}</b><small>${top}</small></span></li>`, stampAt = f => S.noted[f] && S.noted[f].t !== undefined ? `, ${clock(S.noted[f].t)}` : '';
+    const isTip = (a, n) => n > S.night || (S.facts.some(f => f.startsWith(`sign:${a}:`)) && !(S.night === 5 && n === 5 && S.solved.wires));
+    const got = w.timers.map((a, i) => { const v = w.who[w.magpie][a], n = i + 1, tip = isTip(a, n); return S.facts.includes('mag:' + a) ? fact(tip ? Art.icon('letter') : Art.icon('timer_' + a, v), tip ? 'A tip from a thief' : `The timer from night ${n}${stampAt('mag:' + a)}`, D.TIMER[a].short(v)) : ''; }).join('');
+    const G = D.GRAND[w.grand], more = (S.facts.includes('hint:fate') ? fact(Art.icon('wedge', G.fate), 'Folded under the timer on night 4', D.WEDGE[G.fate].short) : '') + (S.facts.includes('tip:grudge') ? fact(Art.icon('letter'), 'A tip from a thief', D.GRUDGE[G.grudge].short) : '');
+    const night = n => {
+      if (n > S.night) return `<li class="later"><b class="nn">Night ${n}</b></li>`;
+      const c = w.nights[n], past = n < S.night || ['gadget', 'dealt', 'choice', 'won'].includes(S.phase), th = past && (n < 5 ? w.thieves[n - 1] : w.magpie), a = w.timers[n - 1], f = 'mag:' + a, tale = S.tale[n], L = [];
+      if (S.facts.includes(f) && !isTip(a, n)) L.push(`The timer in the fuse box: ${D.TIMER[a].short(w.who[w.magpie][a]).replace('The Magpie', 'the Magpie')}${stampAt(f)}.`); else L.push(n === S.night && !past ? 'You haven’t opened the fuse box yet.' : 'You never opened the fuse box.');
+      if (th && S.pacts.includes(th)) { const x = w.talk[n], sg = S.facts.find(q => q.startsWith('sign:') && q.endsWith(':' + th)); L.push(`${nm(th)} talked. ${sg ? `${D.TIMER[sg.split(':')[1]].short(w.who[w.magpie][sg.split(':')[1]])}.` : x && x.not ? `It isn’t ${nm(x.not)}.` : x && x.grudge ? 'You know what the Magpie has against Lady Gullwick.' : `${cap(D.SUSPECTS[th].they)} knew something about the next theft.`}`); }
+      for (const s of Object.keys(D.SUSPECTS)) if (S.facts.includes(`pointed:${s}:${n}`)) L.push(`${nm(s)} dropped a hint about ${nm(th)}, and it was right.`);
+      if (S.sealed && S.sealed.night === n) L.push('You sealed a name in an envelope.');
+      return `<li><b class="nn">Night ${n}</b><span class="cp">${Art.icon(c.treasure)}</span><div><b>${cap(D.TREASURES[c.treasure].name)}</b><p>${th ? `Stolen by ${nm(th)}, and found again${tale ? ` after ${many(tale.clues, 'clue')} and ${many(tale.links, 'connection')}` : ''}.` : 'Still missing.'}</p>${L.map(x => `<p>${x}</p>`).join('')}</div>${th ? `<span class="photo">${Art.por(th)}</span>` : ''}</li>`;
+    };
+    const seal = S.sealed ? `<div class="sealed">${Art.icon('envelope')}<p><b>Sealed on night ${S.sealed.night}</b>There’s a name inside. You’ll open it when it’s all over.</p></div>`
+      : S.night < 3 || C.last ? `<div class="sealed none">${Art.icon('envelope')}<p><b>An empty envelope</b>${C.last ? 'You never wrote a name down, and it’s too late to be clever now.' : 'From the third night you can write down who you think the Magpie is, and seal it.'}</p></div>` : `<div class="sealed none">${Art.icon('envelope')}<p><b>Got a hunch?</b>Write down a name, seal it in the envelope, and open it when it’s all over. You only get one.</p></div><div class="hunch">${b.left.map(s => `<button data-a="seal" data-v="${s}">${nm(s)}</button>`).join('')}</div>`;
+    const board = Object.keys(D.SUSPECTS).sort((x, y) => !!b.out[x] - !!b.out[y]);
+    return [`${ui('feather', 'feather')}<h2>The Magpie</h2><p class="body">Somebody in this house slips a letter into a coat pocket, wires a timer to the fuse box and lets another guest take the blame. They sign with a magpie’s feather.</p><h3>The week so far</h3><ol class="week">${[1, 2, 3, 4, 5].map(night).join('')}</ol><h3>Your prediction</h3>${seal}`,
+      `<h2>What you know</h2>${got || more ? `<ul class="facts">${got}${more}</ul>` : '<p class="body">Nothing yet. The fuse box in the boathouse gives away one thing about the Magpie every night.</p>'}<h3>Who could it be?</h3><ul class="board">${board.map(s => { const o = b.out[s]; return `<li class="${o ? 'no' : ''}"><span class="photo">${Art.por(s)}</span><span><b>${nm(s)}</b><small>${o ? says[o.why](o, s) : S.met.includes(s) ? `${D.SUSPECTS[s].role}. ${cap(w.who[s].height)}, ${w.who[s].hair} hair, ${w.who[s].hand}-handed, ${w.who[s].scent}` : `${D.SUSPECTS[s].role}. You haven’t looked them over yet.`}</small></span></li>`; }).join('')}</ul>`];
   }
   function seal(s) { if (S.sealed || S.night < 3 || C.last) return; S.sealed = { who: s, night: S.night }; Sound.play('paper'); save(); notebook(); toast('Sealed. No peeking.'); }
-  function notebook(slip) {
-    const last = id => ({ gossip: 2, tool: 1 }[clue(id).type] || 0) - (slip && (id === slip.a || id === slip.b) ? 9 : 0);
-    const ids = S.known.slice().reverse().sort((a, b) => last(a) - last(b)), items = ids.filter(i => kindOf(clue(i)) === 'items'), show = ids.filter(i => kindOf(clue(i)) !== 'items' && (filter === 'all' || kindOf(clue(i)) === filter));
-    const pinned = {}; Object.values(S.pins).forEach(p => { pinned[p.a] = pinned[p.b] = 1; });
-    const card = id => { const k = clue(id), d = describe(k); return `<button class="card k-${kindOf(k)} ${pinA === id ? 'on' : ''} ${slip && (slip.a === id || slip.b === id) ? 'tied' : ''}" data-a="card" data-v="${id}" data-id="${id}" title="${d.text.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}">${pinned[id] ? '<i class="pin"></i>' : ''}<span class="ci">${icon(k)}</span><b>${d.title}</b><small>${d.short}</small></button>`; };
-    const A = pinA && describe(clue(pinA));
-    const keep = document.querySelector('.cork'), y = keep ? keep.scrollTop : 0, ly = document.querySelector('.ledger') ? document.querySelector('.ledger').scrollTop : 0;
-    openSheet('book', `<div class="spread">${shut}<section class="left"><div class="tabs">${Object.entries(TABS).map(([k, v]) => `<button class="${filter === k ? 'on' : ''}" data-a="tab" data-v="${k}">${v}</button>`).join('')}<button class="think" data-a="think">Think it over ${mins('think')}</button></div>
-      <div class="cork"><svg class="string" aria-hidden="true"></svg>${items.length ? `<div class="pocket"><b>In your pocket:</b> ${items.map(i => `<button data-a="item" data-v="${i}">${icon(clue(i))}${describe(clue(i)).title}</button>`).join('')}</div>` : ''}${filter === 'magpie' ? magpiePage() : `<div class="cards">${show.map(card).join('') || '<p class="empty">Nothing here yet. Go and be nosy.</p>'}</div>`}</div>
-      <div class="slip ${slip ? 'res' : ''}">${slip ? `<h3>${slip.title}</h3><p>${slip.text}</p>` : A ? `<h3>${A.title}</h3><p>${A.text}</p><p class="tip">Now pick the clue that goes with it.</p>` : '<p class="tip">Pick two clues to pin them together. A story and a room, a mark and a person, a worry and a feather…</p>'}</div></section>${ledger()}</div>`, 'dim');
-    document.querySelector('.cork').scrollTop = slip && slip.a ? 0 : y; document.querySelector('.ledger').scrollTop = ly;
-    if (slip) string(slip.a, slip.b);
+
+  /* ----- putting the book together ----- */
+  const PAGES = { case: pageCase, suspects: pageSuspects, evidence: pageEvidence, links: pageLinks, grid: pageGrid, magpie: pageMagpie };
+  let shown = {};
+  function notebook(o = {}) {
+    const el = document.activeElement, key = el && el.dataset && el.dataset.a && el.closest('#sheet') ? [el.dataset.a, el.dataset.v || ''] : null, was = shown, tops = {}; document.querySelectorAll('.nb [data-keep]').forEach(e => { tops[e.dataset.keep] = e.scrollTop; });
+    for (const k of ['a', 'b', 'read']) if (nb[k] && !has(nb[k])) nb[k] = null; if (!nb.a && nb.b) { nb.a = nb.b; nb.b = null; }
+    const [L, R] = PAGES[nb.tab](), turn = sheet === 'book' && was.tab !== nb.tab, mini = (id, n) => id ? `<button class="mini on" data-a="read" data-v="${id}" aria-label="${n === 1 ? 'First' : 'Second'} clue: ${plain(describe(clue(id)).title)}. Read it">${ui('pin', 'pp')}<span class="cp">${icon(clue(id))}</span><span><i>${n === 1 ? 'First clue' : 'Second clue'}</i><b>${describe(clue(id)).title}</b></span></button><button class="off" data-a="pin" data-v="${id}" aria-label="Take it off the table">×</button>` : '';
+    const note = nb.note && (nb.note.clue ? detail(nb.note.clue) : (() => { const v = nb.note.cell, q = option(v); return `<article class="full"><div class="cellhead"><span class="cp">${q.pic}</span><div><h2>${q.name}</h2>${q.sub ? `<p class="src">${q.sub}</p>` : ''}${stamp(v)}</div></div>${because(v)}<h3>Your own mark</h3>${marker(v)}</article>`; })());
+    openSheet('book', `<div class="nb t-${nb.tab} ${turn ? 'turn' : ''}"><nav class="index" aria-label="Notebook sections">${Object.entries(TABS).map(([k, [n, s]]) => `<button class="i-${k} ${nb.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}" aria-label="${n}" ${nb.tab === k ? 'aria-current="page"' : ''}><span class="ln">${n}</span><span class="sn">${s}</span></button>`).join('')}</nav>${shut}
+      <div class="leather"><div class="pages" data-keep="p"><section class="pg l" data-keep="l"><div class="in">${L}</div></section><section class="pg r" data-keep="r"><div class="in">${R}</div></section></div></div>
+      <div class="desk ${nb.a ? 'has' : ''}"><div class="held">${nb.a ? mini(nb.a, 1) + (nb.b ? mini(nb.b, 2) : '<span class="wait">Pin a second clue to compare them.</span>') + (nb.tab !== 'links' ? '<button class="btn main" data-a="compare">Compare</button>' : '') : `<span class="wait">${ui('pin', 'pp')} Press the pin on a clue to put it on the table.</span>`}</div><button class="btn think" data-a="think">Think it over ${mins('think')}</button></div>
+      ${note ? `<div class="over" data-a="unread"></div><div class="overpage" role="dialog" aria-label="Full page"><button class="x" data-a="unread" aria-label="Close">×</button><div class="in" data-keep="n${nb.note.clue || nb.note.cell}">${note}</div></div>` : ''}</div>`, 'dim');
+    if (!turn) document.querySelectorAll('.nb [data-keep]').forEach(e => { const k = e.dataset.keep; if (k in tops && !(k === 'r' && (was.read !== nb.read || was.who !== nb.who))) e.scrollTop = tops[k]; });
+    shown = { tab: nb.tab, read: nb.read, who: nb.who, note: !!nb.note };
+    const to = o.to && document.querySelector(o.to); if (to && !(wide() && o.narrow)) to.scrollIntoView({ block: 'start' });
+    const f = nb.note && !was.note ? document.querySelector('.overpage .x') : key && [...document.querySelectorAll('#sheet [data-a]')].find(e => e.dataset.a === key[0] && (e.dataset.v || '') === key[1]); if (f) f.focus({ preventScroll: true });
   }
-  function string(a, b) {
-    const s = document.querySelector('.string'), box = document.querySelector('.cork'), q = i => box.querySelector(`[data-id="${i}"]`), A = q(a), B = q(b); if (!A || !B) return;
-    s.style.height = box.scrollHeight + 'px'; const o = box.getBoundingClientRect(), pt = el => { const r = el.getBoundingClientRect(); return [r.left - o.left + r.width / 2, r.top - o.top + box.scrollTop + 12]; }, [x, y] = pt(A), [u, v] = pt(B), sag = 24 + Math.abs(x - u) * .08;
-    s.innerHTML = `<path d="M${x} ${y}Q${(x + u) / 2} ${(y + v) / 2 + sag} ${u} ${v}" fill="none" stroke="#1a1322" stroke-width="6" opacity=".35" transform="translate(0 4)"/><path d="M${x} ${y}Q${(x + u) / 2} ${(y + v) / 2 + sag} ${u} ${v}" fill="none" stroke="#c8283a" stroke-width="4"/><circle cx="${x}" cy="${y}" r="7" fill="#c8283a" stroke="#1a1322" stroke-width="2"/><circle cx="${u}" cy="${v}" r="7" fill="#c8283a" stroke="#1a1322" stroke-width="2"/>`;
+  const turnTo = (tab, o = {}) => { Object.assign(nb, { note: null }, o, { tab }); Sound.play('paper'); notebook(); };
+  /* Reading never touches what's on the table. */
+  function read(id) { const page = nb.tab === 'evidence' && wide() && !nb.note && !said(clue(id)) && clue(id).type !== 'watch'; if (page) nb.read = id; else nb.note = { clue: id }; Sound.play('paper'); notebook(); }
+  function unread() { nb.note = null; notebook(); }
+  function pin(id) {
+    if (nb.a === id) { nb.a = nb.b; nb.b = null; } else if (nb.b === id) nb.b = null; else if (!nb.a) nb.a = id; else nb.b = id;
+    nb.res = null; nb.note = null; Sound.play(nb.a === id || nb.b === id ? 'click' : 'paper'); notebook(nb.tab === 'links' && nb.b === id ? { to: '.pg.r', narrow: 1 } : {});
   }
-  function apply(r) {
-    S.pins[r.id] = { a: r.a, b: r.b }; for (const who of [].concat(r.lie || [])) { S.lies[who] = 1; if (S.marks[`who.${who}`] !== 'x') mark('who', who, '?'); }
-    r.cross.forEach(([c, i]) => mark(c, i, 'x'));
-    if (r.strike) { const n = Object.values(S.pins).filter(p => { const q = Case.relate(C, p.a, p.b); return q && q.strike === r.strike; }).length; if (n >= 2) { mark('who', r.strike, 'x'); r = { ...r, text: r.text + ` That’s two for ${nm(r.strike)}. It wasn’t ${him(r.strike)}.` }; } }
+  function apply(r, tess) {
+    const p = S.pins[r.id] = S.pins[r.id] || { a: r.a, b: r.b, t: S.used }, by = { by: 'link', id: r.id }; if (tess) p.tess = 1;
+    for (const who of [].concat(r.lie || [])) { S.lies[who] = 1; if (!['x', 'ok'].includes(S.marks[`who.${who}`])) mark('who', who, '?', by); }
+    r.cross.forEach(([c, i]) => mark(c, i, 'x', by));
+    if (r.strike) { const n = Object.values(S.pins).filter(p => { const q = Case.relate(C, p.a, p.b); return q && q.strike === r.strike; }).length; if (n >= 2) { p.struck = 1; mark('who', r.strike, 'x', by); } }
     Sound.play('pin'); save(); return r;
   }
-  function card(id) {
-    if (pinA === id) { pinA = null; return notebook(); }
-    if (!pinA) { pinA = id; Sound.play('paper'); return notebook(); }
-    const r = Case.relate(C, pinA, id), a = pinA; pinA = null;
-    if (!r) { Sound.play('nope'); return notebook({ a: null, b: null, title: 'Nothing there', text: `You can’t see how “${describe(clue(a)).title}” and “${describe(clue(id)).title}” fit together. Not yet, anyway.` }); }
-    notebook(apply(r));
+  function connect() {
+    if (!nb.a || !nb.b) return; const r = Case.relate(C, nb.a, nb.b); nb.res = { fresh: 1 };
+    if (r) apply(r); else { S.tried[pairId()] = 1; Sound.play('nope'); save(); } notebook({ to: '.table' });
   }
+  function showLink(id) { const p = S.pins[id]; if (p) turnTo('links', { a: p.a, b: p.b, res: null }); if (!wide()) notebook({ to: '.pg.r' }); }
   function think() {
-    const h = Case.hint(C, new Set(S.known), S.pins, S.marks); spend('think');
-    if (h) { filter = 'all'; pinA = null; return notebook(apply(h)); }
+    const h = Case.hint(C, new Set(S.known), S.pins, S.marks); spend('think'); nb.note = null; nb.tab = 'links';
+    if (h) { apply(h, 1); Object.assign(nb, { a: h.a, b: h.b, res: { fresh: 2 } }); return notebook({ to: '.table' }); }
     const f = Case.infer(C, new Set(S.known), S.searched).left, need = [f.who.length > 1 && 'the thief', f.how.length > 1 && 'the tool', f.where.length > 1 && 'the hiding place', f.why.length > 1 && 'the reason'].filter(Boolean);
     const unseen = C.cast.filter(s => !has(`alibi:${s}`) || !has(`watch:${s}`) || (reasons() && !C.last && !has(`worry:${s}`))), rooms = Object.keys(D.ROOMS).filter(r => left(r));
-    notebook({ title: 'Tess chews her pencil', text: need.length ? `You’ve squeezed these clues dry. You still need to pin down ${list(need, 'and')}. ${unseen.length ? `Have you questioned ${list(unseen.slice(0, 2).map(nm), 'and')} properly?` : rooms.length ? `There’s more to find in ${list(rooms.slice(0, 2).map(r => 'the ' + D.ROOMS[r].name.toLowerCase()), 'and')}.` : 'Try a search.'}` : 'You have everything you need. It’s time to accuse somebody.' });
+    Object.assign(nb, { a: null, b: null, res: { title: 'Tess chews her pencil', text: need.length ? `You’ve squeezed these clues dry. You still need to pin down ${list(need, 'and')}. ${unseen.length ? `Have you questioned ${list(unseen.slice(0, 2).map(nm), 'and')} properly?` : rooms.length ? `There’s more to find in ${list(rooms.slice(0, 2).map(r => 'the ' + D.ROOMS[r].name.toLowerCase()), 'and')}.` : 'Try a search.'}` : 'You have everything you need. It’s time to accuse somebody.' } }); notebook({ to: '.table' });
   }
-  function cycle(v) { const o = ['', 'x', '?', 'ok'], m = S.marks[v] || ''; S.marks[v] = o[(o.indexOf(m) + 1) % 4]; Sound.play('click'); save(); const y = document.querySelector('.ledger').scrollTop; notebook(); document.querySelector('.ledger').scrollTop = y; }
+  function setMark(v) { const i = v.lastIndexOf('.'), key = v.slice(0, i); S.marks[key] = v.slice(i + 1); Sound.play('click'); save(); notebook(); }
+  function cycle(v) { if (proved(v)) { nb.note = { cell: v }; Sound.play('paper'); return notebook(); } const o = ['', '?', 'x', 'ok']; setMark(`${v}.${o[(o.indexOf(S.marks[v] || '') + 1) % 4]}`); }
 
   /* ---------- puzzles ---------- */
   function puzzle(kind) {
@@ -345,7 +504,7 @@
   const him = s => D.SUSPECTS[s].they === 'he' ? 'him' : 'her';
   const fibber = () => C.liar ? `<p>And ${nm(C.liar)}, who lied to you as well? ${cap(D.ROOMS[C.truth].in)}, all along, with ${D.SUSPECTS[C.liar].item}.</p>` : '';
   function win() {
-    S.solvedCount++; log(true); S.phase = C.last ? 'choice' : 'gadget'; if (C.last) { book.wins++; book.magpies[C.culprit] = (book.magpies[C.culprit] || 0) + 1; store.set(BOOK, book); } else for (const s of pointers()) S.facts.push(`pointed:${s}:${S.night}`); save(); hush(); quiet(); Sound.play('win');
+    S.solvedCount++; S.tale[S.night] = { clues: S.known.length, links: Object.keys(S.pins).length, used: S.used, wrong: S.wrong.length }; log(true); S.phase = C.last ? 'choice' : 'gadget'; if (C.last) { book.wins++; book.magpies[C.culprit] = (book.magpies[C.culprit] || 0) + 1; store.set(BOOK, book); } else for (const s of pointers()) S.facts.push(`pointed:${s}:${S.night}`); save(); hush(); quiet(); Sound.play('win');
     openSheet('win', `<div class="paper wide reveal"><div class="caught">${Art.fig(C.culprit)}<span class="loot">${Art.icon(C.treasure)}</span></div><div><p class="kick">Case solved${timed() && !S.late ? ` at ${clock(S.used)}` : ''}</p><h2>${C.last ? `${nm(C.culprit)} is the Magpie!` : `It was ${nm(C.culprit)}!`}</h2><p class="line">“${C.last ? D.SUSPECTS[C.culprit].mask : D.SUSPECTS[C.culprit].confess}”</p>${motive()}${loot()}${fibber()}${told()}${opened()}${C.last ? '' : `<p>${D.LADY[S.night - 1]}</p>`}<button class="btn main" data-a="after">${C.last ? 'Decide what happens next' : 'Go on'}</button><h3 class="how">How it was done</h3>${steps()}</div></div>`, 'dim');
   }
   /* The last word is the player's. */
@@ -390,7 +549,9 @@
   const act = {
     look: v => busy() || look(v), poke: v => busy() || poke(v), search: v => busy() || search(v), talk: v => { if (busy()) return; Sound.play('paper'); openTalk(v); }, ask: v => busy() || ask(v), guide: () => busy() || guide(), hush,
     map: () => busy() || (hush(), Sound.play('paper'), map()), go: v => busy() || go(v), biscuit: () => busy() || biscuit(),
-    book: () => { hush(); pinA = null; Sound.play('paper'); notebook(); }, tab: v => { filter = v; notebook(); }, card, think: () => S.late ? toast('No time left to think!') : think(), mark: cycle, item: v => { const d = describe(clue(v)); notebook({ title: d.title, text: d.text }); },
+    book: () => { hush(); nb.note = nb.res = null; Sound.play('paper'); notebook(); }, tab: v => turnTo(v), read, unread, pin, connect, link: showLink, compare: () => turnTo('links'), clear: () => { nb.a = nb.b = nb.res = null; notebook(); },
+    suspect: v => { nb.who = v; nb.tab === 'suspects' && !nb.note ? (Sound.play('paper'), notebook({ to: '.pg.r', narrow: 1 })) : turnTo('suspects', { who: v }); }, why: v => { nb.note = { cell: v }; Sound.play('paper'); notebook(); }, set: setMark, sort: v => { nb.sort = v; notebook(); }, tray: v => { nb.tray = v; notebook(); },
+    think: () => S.late ? toast('No time left to think!') : think(), mark: cycle,
     accuse: () => { hush(); Sound.play('paper'); accuse(); }, choose: v => { const [c, i] = v.split('.'); pick[c] = i; Sound.play('click'); accuse(); }, point, lastlook: () => { hush(); notebook(); },
     pick: () => { S.spent.picks = 1; solved(puzzle.kind); }, force: v => { spend('force'); solved(v); },
     close: () => { if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); } else title(); },
@@ -403,7 +564,7 @@
   document.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.id !== 'seedform') return; const v = $('seedbox').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length < 3) return seedSheet('A case number has at least three letters or numbers.'); newRun(ev.submitter?.dataset.m || 'timed', v); });
   document.addEventListener('keydown', ev => {
     if (ev.target.tagName === 'INPUT' || ev.metaKey || ev.ctrlKey || ev.altKey) return; const k = ev.key.toLowerCase();
-    if (k === 'escape') { if (sheet && !['title', 'intro', 'gadgets', 'win', 'end', 'wrong', 'late', 'choice', 'deal'].includes(sheet)) act.close(); else if (!sheet) hush(); return; }
+    if (k === 'escape') { if (sheet === 'book' && nb.note) return unread(); if (sheet && !['title', 'intro', 'gadgets', 'win', 'end', 'wrong', 'late', 'choice', 'deal'].includes(sheet)) act.close(); else if (!sheet) hush(); return; }
     if (!S || !document.body.classList.contains('playing') || S.phase !== 'play') return;
     if (sheet && !{ n: 'book', h: 'map' }[k]) return; if (sheet && sheet !== { n: 'book', h: 'map' }[k]) return;
     if (k === 'n') sheet ? act.close() : act.book(); if (k === 'h') sheet ? act.close() : act.map(); if (k === 's' && !sheet) act.spots();
