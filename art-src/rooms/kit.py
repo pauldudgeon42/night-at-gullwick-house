@@ -15,17 +15,21 @@ def reset():
 def lit(name):
     """Lamps made inside belong to one circuit, which the game can dim on its own."""
     _lg.append(name); GROUPS.append(name) if name not in GROUPS else None; yield; _lg.pop()
-def light(*a, **k): o = stage.light(*a, **k); o.lightgroup = _lg[-1]; return o
+def light(kind, at, to=None, *a, **k): o = stage.light(kind, _w(at), _w(to), *a, **k); o.lightgroup = _lg[-1]; return o
 def world(c, k): stage.world(c, k); bpy.context.scene.world.lightgroup = 'base'
 @contextlib.contextmanager
 def spot(name): _cur.append(name); yield; _cur.pop()
-_group = []
+_group = []; _mats = [__import__('mathutils').Matrix.Identity(4)]
+def _w(p): return tuple(_mats[-1] @ Vector(p)) if p is not None else p
 @contextlib.contextmanager
 def group(at=(0, 0, 0), rot=0, tilt=0, scale=1):
-    """Everything made inside is moved together: build at the origin, then place."""
+    """Everything made inside is moved together, lamps and all: build at the origin, then place."""
+    from mathutils import Matrix, Euler
     e = bpy.data.objects.new('g', None); bpy.context.scene.collection.objects.link(e); _group.append(e); e.location = at; e.rotation_euler = (math.radians(tilt), 0, math.radians(rot)); e.scale = (scale,) * 3
     if len(_group) > 1: e.parent = _group[-2]
-    yield e; _group.pop()
+    _mats.append(_mats[-1] @ Matrix.LocRotScale(Vector(at), Euler((math.radians(tilt), 0, math.radians(rot))), Vector((scale,) * 3)))
+    yield e; _group.pop(); _mats.pop()
+def moved(dx=0, dy=0, dz=0): return group((dx, dy, dz))
 def add(o):
     if o.name not in bpy.context.scene.collection.objects: bpy.context.scene.collection.objects.link(o)
     if _group: o.parent = _group[-1]
@@ -206,7 +210,7 @@ def bolt(box_, power=500, to=(0, -3, 0), y=-.35, land=None):
         a, b, c, d = box_; o = light('AREA', ((a + b) / 2, y, (c + d) / 2), (to[0] * .6, to[1], to[2]), power, (.62, .80, 1), b - a, 170, d - c); o.visible_camera = o.visible_glossy = False
         L = land or [(to[0] - (b - a) * .7, to[1] + 1, 0), (to[0] + (b - a) * .7, to[1] - .6, 0)]; SHAFTS.append(([(a, 0, d), (b, 0, d), (b, 0, c), (L[1]), (L[0]), (a, 0, c)], (.6, .8, 1), .55, 'bolt')); SKIES.append([(a - .1, 0, c - .1), (b + .1, 0, c - .1), (b + .1, 0, d + .1), (a - .1, 0, d + .1)])
 def lamp(at_, power, color=(1, .60, .26), size=.06, glow_=.5, radius=.7):
-    o = light('POINT', at_, None, power, color, size); GLOW.append((at_, color, glow_, radius, _lg[-1])); return o
+    o = light('POINT', at_, None, power, color, size); GLOW.append((_w(at_), color, glow_, radius, _lg[-1])); return o
 def curtain(x0, x1, z0, z1, mat, y=-.2, folds=7, deep=.07, gather=None, side=1, rows=26, n=120, tie=None, seed=0):
     """A hanging curtain. gather: (height 0..1, how narrow, towards which side)."""
     u = np.linspace(0, 1, n); g = []; r = np.random.RandomState(seed); ph = np.cumsum(r.uniform(.7, 1.3, folds + 2)); ph = (ph - ph[0]) / (ph[-1] - ph[0]); base = np.interp(u, ph, np.arange(folds + 2) * math.pi * 2)

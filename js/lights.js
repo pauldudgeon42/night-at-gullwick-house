@@ -17,8 +17,8 @@
   };
   /* Weather and small movements, in the 1600 x 900 units of the picture. drip: [x, from, to]. glint: a stretch of moving water [x, y, w, h, colour]. */
   const FX = {
-    gallery: { drip: [[919, 0, 646]] }, hall: { drip: [[1356, 0, 698]] }, kitchen: { steam: [[727, 392]] }, library: { sparks: [[800, 560, 90]] }, study: {},
-    attic: { drip: [[668, 40, 655]] }, conservatory: { glint: [[640, 590, 290, 50, '150,255,205'], [705, 497, 180, 14, '150,255,205']], falls: [[724, 508, 612], [776, 516, 628], [838, 516, 628], [868, 508, 612]], drip: [[1180, 0, 800]] },
+    gallery: { drip: [[960, 0, 646]] }, hall: { drip: [[1356, 0, 698]] }, kitchen: { steam: [[727, 392]] }, library: { sparks: [[766, 585, 70]] }, study: {},
+    attic: { drip: [[668, 40, 655]] }, conservatory: { glint: [[640, 590, 290, 50, '176,226,222'], [705, 497, 180, 14, '176,226,222']], falls: [[724, 508, 612], [776, 516, 628], [838, 516, 628], [868, 508, 612]], drip: [[1180, 0, 800]] },
     boathouse: { glint: [[470, 470, 660, 130, '190,235,240']], drip: [[1010, 0, 850], [420, 0, 800]] }, title: { glint: [[0, 625, 470, 260, '190,235,240'], [900, 700, 330, 180, '255,214,140']] },
   };
   let room = null, lays = [], els = {}, off = {}, stage, cv, g, sky = [], shafts = [], rain = [], dust = [], strike = null, next = 6, fork = null, clock = 0, last = 0, onThunder = () => {};

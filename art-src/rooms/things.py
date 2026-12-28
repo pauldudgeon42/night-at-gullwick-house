@@ -35,7 +35,7 @@ def coatstand(x, y, gone):
     hangcoat(x - .17, y - .08, 1.80, 1.15, (.16, .10, .045), 'wool', 1); hangcoat(x + .17, y - .10, 1.80, .95, (.02, .09, .09), 'wool', 2); hangcoat(x + .02, y + .04, 1.84, 1.2, (.05, .05, .06), 'wool', 3)
     # Lady Gullwick's best hat, tipped towards us
     with group((x, y - .06, 2.04), 0, 24):
-        f = cloth((.17, .025, .10), 'velvet'); turn(0, 0, 0, [(0, .13), (.10, .13), (.125, .11), (.13, .0), (.24, -.015), (.25, -.01), (.24, .0), (.135, .012)], f, 40, .92); turn(0, 0, .008, [(.132, 0), (.138, .02), (.132, .04)], cloth((.55, .30, .06), 'satin'), 40, .92)
+        f = cloth((.12, .030, .060), 'wool'); turn(0, 0, 0, [(0, .13), (.10, .13), (.125, .11), (.13, .0), (.24, -.015), (.25, -.01), (.24, .0), (.135, .012)], f, 40, .92); turn(0, 0, .008, [(.132, 0), (.138, .02), (.132, .04)], cloth((.55, .30, .06), 'satin'), 40, .92)
         for i in range(5): a = i * 1.256; ball(-.10 + .03 * math.cos(a), -.11 + .012 * math.sin(a), .045 + .03 * math.sin(a), .024, cloth((.62, .30, .32), 'satin'), (1, .6, 1), 12)
         r = np.random.RandomState(1); veil = material('veil', (.5, .5, .52), .8)
         for i in range(9): u = -.2 + .05 * i; rod([(u, -.16, .02), (u * 1.1, -.24, -.04), (u * 1.15, -.26, -.11)], .0016, veil, 5, 8)
@@ -78,62 +78,8 @@ def tablelamp(x, y, z, power=12, h=.42, shade=(.30, .10, .04)):
 def vase(x, y, z, h=.26, c=(.02, .07, .07), dead=True, seed=0):
     turn(x, y, z, [(0, 0), (.045, 0), (.05, .01), (.085, h * .45), (.06, h * .8), (.035, h * .9), (.05, h), (.04, h), (0, h * .8)], paint(c, .12, .7), 28); R = np.random.RandomState(seed); m = material('stem', (.09, .075, .03), .8); f = material('petal', (.20, .06, .05) if dead else (.6, .1, .12), .8)
     for i in range(7): a = R.uniform(0, 6.28); q = R.uniform(.08, .2); k = R.uniform(.1, .28); P = [(x, y, z + h * .9), (x + q * .5 * math.cos(a), y + q * .4 * math.sin(a), z + h + k), (x + q * math.cos(a), y + q * .7 * math.sin(a), z + h + k * (.8 if dead else 1.2))]; rod(P, .003, m, 6, 10); [ball(P[2][0] + .014 * math.cos(b), P[2][1] - .008, P[2][2] - .01 + .014 * math.sin(b), .013, f, n=8) for b in np.linspace(0, 6.28, 6)[:-1]]
-def hall(v):
-    """Grand Hall. Oxblood and black marble. Showpiece: the arched sea door under the candle wheel."""
-    world((.05, .08, .10), .55); tile = T.deco('oxblood', (70, 16, 20), (190, 120, 62), 'papyrus', seed=4); wd = wood((.06, .023, .012), 'z', .32); wx = wood((.065, .025, .012), 'x', .32); b = brass(.28); bm = marble((.014, .018, .018), (.34, .26, .13), .14, 1.1, .022)
-    old = oldwall(T.wall('oxold', tile, 1.05, seed=9, damp=((-3.0, .9, 1.0), (3.4, 1.9, 1.6), (1.35, .5, 1.3)), peel=((3.55, 2.25, .7, .9), (-2.75, 3.4, .7, .6), (1.6, 3.5, .4, .5)), soot=((1.17, 2.7, .5),), ghost=((-3.2, 2.9, .5, .4),), cracks=6, grime=.42))
-    fl = chequer((.46, .43, .36), (.016, .020, .022), .62, .12, .85); shell(old, fl, side=paper(tile, .8, rep=(.95, .95), tint=(.7, .7, .68))); wainscot(wd); rail(0, SKIRT, wx); rail(1.12, DADO, b); panels(.32, .68, (-3.55, -2.75, -1.95, 1.15, 1.8), .62, wx, m=.05)
-    # the front door, with the storm beyond its fanlight
-    dx = -.32; sk = T.sky('sky2', seed=11, moon=(.5, .2))
-    for q, (o, dep) in enumerate(((2.86, .26), (2.62, .20), (2.40, .14))): hollow(arch(dx, 0, o, 3.74 + (o - 2.2) * .5, 32), arch(dx, .001, o - .24, 3.74 + (o - 2.44) * .5, 32), -dep / 2, dep, bm if q % 2 == 0 else b, .012)
-    wb = window(dx, .5, 2.06, 3.02, wx, sk, 4, 2, bright=1.4, bar=.05); box(dx, -.1, 0, 2.2, .14, .5, wd, .01); box(dx, -.15, 2.36, 2.2, .2, .12, wx, .014); box(dx, -.155, 0, 1.28, .12, 2.38, wx, .012); dr = paint((.018, .095, .088), .3)
-    with spot('door'):
-        box(dx, -.215, .02, 1.10, .05, 2.3, dr, .008); [hollow(rect(dx, .20 + .05 * i, 1.0 - .16 * i, 2.02 - .10 * i), rect(dx, .23 + .05 * i, .94 - .16 * i, 1.96 - .10 * i), -.245, .014, b if i % 2 == 0 else dr, .003) for i in range(3)]
-        turn(dx + .46, -.29, 1.06, [(0, 0), (.036, .012), (.04, .035), (.02, .05), (.02, .07), (0, .07)], b, 24, axis='y'); rod([(dx + .075 * math.sin(a), -.275, 1.50 - .075 * math.cos(a) - .07) for a in np.linspace(.4, 5.9, 26)], .011, b, 10); ball(dx, -.265, 1.50, .035, b); box(dx, -.25, .98, .26, .02, .05, b, .004); box(dx, -.245, .03, 1.02, .015, .13, b, .003); sunburst(dx, 1.66, .34, b, -.248, 9, 20, 160, .3)
-    sunburst(dx, 2.62, .52, b, -.19, 13, 12, 168, .3); moonlight(wb, 60, (.34, .70, .88), (-.4, -4.5, 0), -.45, .30, [(-1.6, -3.6, 0), (.9, -4.8, 0)], bolt_=16)
-    box(dx, -.55, 0, 1.15, .5, .02, cloth((.10, .075, .045), 'tweed'), .006)
-    with spot('post'): R = np.random.RandomState(5); [pane(dx - .35 + .13 * i, -.62 + .1 * R.uniform(-1, 1), .024 + .003 * i, .17, .11, paper(T.path('env') if os.path.exists(T.path('env')) else T.writing('env', ['Gullwick House'], (206, 194, 160), (60, 40, 40), 340, 220, 'fell-italic', 40, 0, False), .8), R.uniform(-40, 40), 90) for i in range(5)]
-    # the telephone, half lost among everything else on its table
-    sidetable(-3.05, -.62, .98, .46, .78)
-    with spot('phone'): telephone(-3.10, -.66, .784)
-    with spot('tubes'): tubes(-3.12, 1.62)
-    with lit('buzz'): tablelamp(-2.72, -.62, .78, 15)
-    with spot('vase'): vase(-3.42, -.60, .78, .24, seed=3)
-    box(-2.92, -.78, .78, .22, .13, .035, paint((.10, .03, .03), .6), .004, 8); box(-2.90, -.78, .815, .20, .12, .03, paint((.03, .06, .07), .6), .004, -6); pane(-3.28, -.76, .786, .15, .1, paper(T.path('env'), .8), 20, 90)
-    framed(-3.2, 2.62, .62, .44, paper(T.oil('pic2', T.Image.open(T.sky('sea2', 900, 640, 21, .5, (.3, .25))).convert('RGB')), .5), worn('gilt', (.6, .37, .12), .36, .9), .07)
-    with spot('clock'): longclock(-2.10, -.5)
-    with spot('fern'): turn(-2.62, -1.25, 0, [(0, 0), (.13, 0), (.17, .08), (.2, .22), (.18, .3), (.16, .3), (.15, .25), (0, .25)], b, 28); broad(-2.62, -1.25, .22, .72, 13, 4, (.045, .085, .03), .2)
-    with spot('umbrella'): umbrellas(1.28, -.52)
-    with spot('boots'): [(rod([(1.02 + .15 * i, -.40, .36), (1.02 + .15 * i, -.40, .08), (1.02 + .15 * i, -.52, .05)], [.062, .055, .045], paint((.014, .03, .024), .3), 16, 14)) for i in (0, 1)] if False else None; [rod([(-1.42 - .15 * i, -.42, .34), (-1.42 - .15 * i, -.42, .10), (-1.42 - .17 * i, -.56, .055)], [.066, .056, .046], paint((.016, .035, .028), .28), 16, 14) for i in (0, 1)]
-    with spot('coats'): coatstand(1.86, -.66, v['gone'])
-    with spot('barometer'): barometer(1.22, 1.72)
-    # stairs
-    x0, st, ri, d0, d1 = 2.22, .27, .172, -.10, -1.32; red = cloth((.22, .015, .022), 'velvet'); s2 = wood((.05, .02, .01), 'y', .35)
-    for i in range(9):
-        x = x0 + st * i; z = ri * i; box(x + st / 2 + .8, (d0 + d1) / 2, z, st + 1.6, d0 - d1, ri - .03, wd, 0); box(x + st / 2 - .012, (d0 + d1) / 2, z + ri - .03, st + .03, d0 - d1 + .03, .03, s2, .008); box(x + st / 2 - .018, (d0 + d1) / 2, z + ri, st + .02, .74, .012, red, .004); box(x - .022, (d0 + d1) / 2, z + .0, .012, .74, ri, red, .003); rod([(x - .034, (d0 + d1) / 2 - .4, z + .012), (x - .034, (d0 + d1) / 2 + .4, z + .012)], .008, b, 8)
-        if i:
-            for k in (0, 1): u = x + st * (.25 + .5 * k); hh = .72 + ri * (.25 + .5 * k); (i, k) not in ((4, 1),) and turn(u, d1 + .06, z + ri, [(0, 0), (.02, 0), (.010, .03), (.010, .28), (.020, .32), (.010, .36), (.010, hh), (0, hh)], b, 10)
-    rod([(x0 + .1, d1 + .06, .96), (x0 + .45, d1 + .06, 1.10), (x0 + 3.0, d1 + .06, 1.10 + 2.55 * ri / st)], .034, wood((.10, .038, .015), 'x', .22), 14); turn(x0 + .02, d1 + .06, 0, [(0, 0), (.13, 0), (.13, .16), (.10, .2), (.085, .9), (.12, .94), (.12, 1.02), (.09, 1.05), (0, 1.05)], wood((.08, .03, .013), 'z', .25), 28)
-    with lit('lamp'):
-        with spot('statue'): statue(x0 + .02, d1 + .06, 1.07, .62, 44)
-        light('SPOT', (2.85, -.8, 4.2), (2.85, 0, 2.85), 40, (1, .74, .44), .1, 50); sconce(1.22, 2.42, power=18, k=.8)
-    with spot('admiral'): framed(2.85, 2.95, .92, 1.16, paper(T.portrait('admiral', 'admiral-face', shape=.8), .5, tint=(.9, .85, .75)), worn('gilt', (.6, .37, .12), .36, .9), .11)
-    # luggage nobody has carried up yet
-    with spot('bags'): suitcase(3.18, -2.05, 0, .72, .24, .46, (.16, .075, .03), 6); suitcase(3.10, -2.05, .47, .58, .2, .3, (.03, .07, .07), -5); turn(3.66, -2.3, 0, [(0, 0), (.17, 0), (.17, .2), (.176, .2), (.176, .26), (0, .27)], cloth((.2, .16, .10), 'linen'), 28)
-    with spot('bucket'): bucket(2.42, -2.35, 0, .13, .22)
-    rg = T.rug('hallrug', (74, 14, 20), (28, 34, 40), (176, 132, 62)); im = np.array(T.Image.open(rg)).astype(float); wear = T.blob(700, 1200, 620, 360, 330, 150, 3, .9)[..., None] * .34; T.keep('hallrugold', T.Image.fromarray(np.clip(im * (1 - wear) + np.array((104, 84, 62)) * wear * (.6 + .5 * T.noise(700, 1200, 6, 2, 3))[..., None], 0, 255).astype(np.uint8))); flat_rug(-.35, -3.15, 3.0, 1.45, T.path('hallrugold'))
-    with spot('rug'):
-        lv = v['level']; mud = dict(c=(.21, .15, .09), a=.82); prints([(-1.62, -3.48), (-1.2, -3.34), (-.62, -3.2)], toes=lv == 'up', **mud)
-        if lv == 'ground': prints([(-.5, -2.95), (-.95, -2.72), (-1.5, -2.75), (-2.2, -3.05), (-3.1, -3.25)], **mud)
-        elif lv == 'up': prints([(-.25, -3.06), (.7, -2.62), (1.5, -1.75), (1.95, -1.1)], toes=True, **mud)
-        else: prints([(-.42, -2.9), (-.36, -2.0), (-.32, -1.0)], **mud); drops(-1.0, -3.2, .8, 60, 1); drops(-.4, -1.6, .8, 90, 2, .004)
-    with spot('count'), lit('candle'): chandelier(-.20, -2.6, 2.62, v['n'])
-    fluted(-3.76, -.28, 4.6, .19, bm, b); fills(120, 60)
-    puddle(-.2, -1.25, .75, .22, 3); puddle(2.45, -2.45, .36, .2, 5); puddle(-2.9, -2.4, .4, .2, 6); rubble(3.6, -1.6, .25, 22, 4); leaves(-.3, -1.3, .9, 16, 3); leaves(1.1, -1.6, .5, 6, 4)
-    cobweb(-3.55, -.3, 3.76, .9, seed=1); cobweb(1.10, -.02, 3.76, .7, seed=2); cobweb(-2.42, -.68, 1.86, .22, True, seed=3) ; cobweb(3.28, -.08, 2.32, .3, True, seed=4); strand((-.6, -2.6, 2.7), (-1.6, -.4, 3.5), .16); strand((2.0, -1.2, 1.9), (2.4, -.1, 2.4), .1)
-    weather(.5, .4)
 # ---------- kitchen ----------
-def cooker(x, y, w=2.0, d=.62, h=.94):
+def cooker(x, y, w=2.0, d=.62, h=.94, fire=True):
     """The great black range, stepped like a cinema, with a fire in its belly."""
     i = iron((.030, .031, .034), .42); i2 = iron((.016, .017, .019), .5); b = brass(.3); f = y - d / 2
     box(x, y, 0, w + .06, d + .04, .10, i2, .01); box(x, y, .10, w, d, h - .16, i, .012); box(x, y, h - .06, w + .10, d + .08, .06, i2, .014); rod([(x - w / 2 - .02, f - .09, h - .10), (x + w / 2 + .02, f - .09, h - .10)], .016, b, 12); [rod([(x + s * w * .46, f, h - .10), (x + s * w * .46, f - .09, h - .10)], .012, b, 8) for s in (-1, 0, 1)]
@@ -141,7 +87,8 @@ def cooker(x, y, w=2.0, d=.62, h=.94):
         for k in range(3): hollow(rect(x + s * .66, .17 + .03 * k, .58 - .10 * k, .58 - .06 * k), rect(x + s * .66, .19 + .03 * k, .54 - .10 * k, .54 - .06 * k), f - .012 - .010 * k, .022, i if k % 2 == 0 else b, .003)
         rod([(x + s * .44, f - .05, .36), (x + s * .44, f - .05, .56)], .010, b, 8); sunburst(x + s * .66, .32, .20, b, f - .03, 7, 20, 160, .3)
     box(x, f + .02, .42, .60, .06, .40, paint((.004, .003, .003), .9), 0); hollow(rect(x, .38, .72, .46), rect(x, .43, .58, .36), f - .02, .035, i2, .008); hollow(rect(x, .365, .75, .49), rect(x, .38, .72, .46), f - .03, .018, b, .003); box(x, f - .02, .14, .62, .04, .19, i, .01); rod([(x - .16, f - .06, .24), (x + .16, f - .06, .24)], .009, b, 8)
-    with lit('fire'):
+    if fire:
+     with lit('fire'):
         R = np.random.RandomState(2); g = glow((1, .30, .06), 9); g2 = glow((1, .55, .14), 14)
         for k in range(26): q = R.uniform(-.22, .22); ball(x + q, f - .005 + .02 * R.uniform(), .46 + .07 * R.uniform() * (1 - abs(q) * 2), R.uniform(.022, .042), g if k % 3 else g2, (1, .7, .8), 8)
         for k in range(7): q = -.2 + .066 * k; L = R.uniform(.08, .2); slab([(x + q - .028, .50), (x + q + .028, .50), (x + q + .018, .50 + L * .5), (x + q + .01 * math.sin(k * 2), .50 + L), (x + q - .02, .50 + L * .5)], f - .004, .004, g2 if k % 2 else g, .001)
@@ -196,7 +143,7 @@ def bellboard(x, z, w=1.5):
     for i, n in enumerate(names):
         u = x + (i - 3) * (w - .22) / 6.4; pane(u, -.082, z + .06, .165, .07, paper(T.label('bell' + n, n, (190, 172, 128), (40, 26, 14), w=330, h=140), .7)); turn(u, -.08, z + .25, [(.030, 0), (.044, 0), (.044, -.014), (.030, -.014)], b, 20, axis='y')
         if n == 'Boats':
-            with lit('buzz'): turn(u, -.085, z + .25, [(0, -.014), (.02, -.010), (.032, 0)], glow((1, .10, .05), 9), 16, axis='y'); lamp((u, -.2, z + .25), 7, (1, .12, .06), .03, .5, .35)
+            with lit('buzz'): turn(u, -.085, z + .25, [(0, -.014), (.02, -.010), (.032, 0)], glow((1, .10, .05), 9), 16, axis='y'); lamp((u, -.2, z + .25), 3, (1, .12, .06), .03, .42, .3)
         else: turn(u, -.085, z + .25, [(0, -.014), (.02, -.010), (.032, 0)], paint((.10, .016, .012), .1, .8), 16, axis='y')
 def onions(x, z, y=-.12, n=9, seed=0, c=(.40, .17, .05)):
     R = np.random.RandomState(seed); rod([(x, y, z), (x + .01, y, z - .09 * n)], .014, material('straw', (.30, .22, .09), .9), 8); m = paint(c, .28); [ball(x + (.045 if i % 2 else -.045) + R.uniform(-.01, .01), y - .03, z - .06 - .075 * i, .044, m, (1, 1, .9), 14) for i in range(n)]
@@ -208,54 +155,6 @@ def mug(x, y, z, r=.042, h=.085, c=(.55, .52, .44), rot=0, cocoa=True):
 def loaf(x, y, z, rot=0):
     m = plaster((.36, .19, .07), .8, .5, 9, .4)
     with group((x, y, z), rot): box(0, 0, -.05, .36, .30, .02, wood((.26, .15, .07), 'x', .6), .008); ball(-.02, 0, .035, .11, m, (1.25, .85, .68), 28); [rod([(-.08 + .06 * i, -.07, .09), (-.06 + .06 * i, 0, .112), (-.05 + .06 * i, .06, .095)], .009, plaster((.52, .34, .16), .9, .3, 9), 8, 10) for i in range(3)]; box(.13, 0, -.03, .015, .12, .11, plaster((.55, .42, .26), .9, .3, 12), .02, 0, 80); box(.02, -.13, -.028, .3, .035, .004, steel(), 0, 6)
-def kitchen(v):
-    """Kitchen. Sea-green tiles and copper. Showpiece: the black range under its copper hood."""
-    world((.05, .09, .10), .55); b = brass(.28); st = v['state']; TX, TY = -.94, -3.3
-    wl = T.tiles('ktiles', (34, 104, 100), None, seed=3, band=((1.275, 1.425, 3.075), (196, 178, 134)), damp=((1.9, 1.4, 2.6), (3.7, .9, 2.2), (-3.9, .8, 1.6)), soot=((-1.35, 1.4, 1.3), (-1.35, 2.3, 1.2)), missing=.018, cracked=.09, grime=.5)
-    fl = chequer((.36, .40, .36), (.030, .055, .056), .5, .13, .9, 'kfloor', 5); shell(oldwall(wl, rough=.16, spec=.6, bump=.3), fl); wx = wood((.07, .03, .014), 'x', .35); rail(0, SKIRT, paint((.02, .045, .045), .3))
-    with spot('range'): cooker(-1.35, -.33)
-    cookerhood(-1.35)
-    with spot('kettle'): bigkettle(-.80, -.30, .955, .98)
-    saucepan(-1.42, -.26, .955, .17, .24, True, 200); saucepan(-1.95, -.30, .955, .13, .15, True, -150); saucepan(-1.12, -.50, .955, .085, .09, False, -100) if False else None
-    [turn(-2.02 + .32 * i, -.40, 2.46 if False else 2.005, [(0, 0), (.07, 0), (.075, .05), (.055, .09), (.03, .12), (0, .13)], copper(), 12, sharp=20) for i in range(0)]
-    # beside the range: a scuttle, a log basket, a flour bin
-    with spot('mat'): scuttle(-2.62, -.62)
-    with spot('logs'): basket(-3.22, -1.05, .24, .26, logs=True)
-    with spot('broom'): rod([(-2.44, -.14, .3), (-2.52, -.05, 1.55)], .013, wood((.3, .18, .08), 'z'), 8); rod([(-2.43, -.15, .34), (-2.42, -.17, .02)], [.03, .085, .10], material('bristle', (.28, .19, .07), .95), 12)
-    # the pickle shelf
-    box(-3.16, -.13, 1.90, 1.66, .27, .035, wx, .006); [slab([(0, 1.66), (0, 1.90), (-.22, 1.90)], -3.9 + 1.44 * i, .03, wx, .004, 'yz') for i in range(2)]
-    with spot('count'): pickles(-3.90, 1.936, v['n'])
-    box(-3.16, -.12, 2.52, 1.66, .24, .03, wx, .006); [turn(-3.8 + .30 * i, -.10, 2.70 + .0, [(0, 0), (.13, 0), (.14, -.012), (.10, -.012), (0, -.006)], paint(((.50, .47, .38), (.10, .25, .25))[i % 2], .2), 32, axis='y') for i in range(5)]
-    onions(-2.18, 3.0, n=8, seed=1) if False else None
-    # the table, cluttered, with the slate propped in among it
-    tw = wood((.22, .125, .06), 'x', .55); box(TX, TY, .74, 1.46, .74, .055, tw, .008); [box(TX + s * .66, TY + q, 0, .08, .08, .74, wood((.17, .095, .045), 'z', .6), .008) for s in (-1, 1) for q in (-.29, .29)]; box(TX, TY - .31, .60, 1.26, .03, .13, tw, .004); box(TX - .1, TY - .335, .625, .5, .02, .085, wood((.19, .10, .05), 'x', .5), .004); ball(TX - .1, TY - .355, .668, .016, b, n=12)
-    z = .796
-    with spot('table'):
-        slate(TX + .30, TY - .02, z + .012, st, .36, .27, -24, 57)
-        if st in ('occupied', 'pair'): mug(TX + .62, TY - .10, z, rot=-20)
-        if st == 'pair': mug(TX + .56, TY + .10, z, rot=200, c=(.46, .50, .44))
-    with spot('bread'): loaf(TX - .34, TY - .05, z + .05, 12)
-    turn(TX - .08, TY - .20, z, [(0, 0), (.055, 0), (.10, .055), (.105, .075), (.095, .075), (.05, .012), (0, .012)], paint((.50, .46, .36), .2), 28); [ball(TX - .08 + .045 * math.cos(a), TY - .20 + .04 * math.sin(a), z + .06, .034, paint((.52, .33, .19), .5), (1, 1, 1.2), 14) for a in (0, 2, 4)]
-    bottle(TX - .62, TY + .18, z, .30, .042, (.02, .07, .035), label_=(.5, .42, .28)); bottle(TX - .52, TY + .24, z, .24, .036, (.12, .05, .015)); [ball(TX - .60 + .075 * i, TY - .20 + .03 * (i % 2), z + .035, .038, paint(((.34, .12, .10), (.42, .36, .26))[i % 2], .5), (1, 1, .88), 14) for i in range(3)]; jug(TX + .10, TY - .21, z, h=.21); turn(TX + .26, TY + .30, z, [(0, 0), (.06, 0), (.06, .13), (.064, .135), (.064, .15), (0, .16)], paint((.05, .13, .13), .3), 24); turn(TX + .42, TY + .29, z, [(0, 0), (.05, 0), (.05, .10), (.054, .105), (.054, .12), (0, .13)], paint((.42, .36, .22), .3), 24)
-    # the sink under its window
-    sk = T.sky('sky3', seed=17, moon=(.3, .2)); wb = window(1.82, 1.62, 1.16, 1.22, paint((.05, .11, .10), .4), sk, 4, 3, bright=1.3, sill=paint((.40, .42, .36), .35), flat=.45); moonlight(wb, 34, (.34, .72, .86), (1.2, -3.6, 0), shaft=.42, land=[(.4, -2.6, 0), (2.1, -3.6, 0)], bolt_=16)
-    with spot('sink'): sinkunit(1.82, opened=v['open'] == 'sink')
-    vase(1.42, -.17, 1.62, .13, (.10, .16, .15), True, 5); [bottle(2.12 + .1 * i, -.17, 1.62, .15 + .03 * i, .025, ((.02, .10, .12), (.10, .04, .015))[i], False) for i in range(2)]
-    with spot('icebox'): icebox(3.12, v['gone'])
-    with spot('bells'): bellboard(.42, 2.42, 1.3)
-    rod([(-.10, -.09, 2.24), (.98, -.09, 2.24)], .012, iron(), 8)
-    with spot('pans'): [hangpan(-.02 + .22 * i, 2.22, r) for i, r in enumerate((.09, .125, .07, .11, .06))]; whisk(.98, 2.20)
-    onions(-3.55, 1.86, n=5, seed=2) if False else None; onions(2.52, 3.3, -.10, 10, 4); onions(2.60, 3.0, -.16, 6, 5, (.55, .50, .38))
-    with lit('lamp'): pendant(-.75, -2.75, 2.36, 78, r=.21); light('AREA', (2.4, -3.6, 3.6), (2.2, -.6, .8), 34, (1, .66, .34), 1.0)
-    # floor: suds, mop and bucket, a mouse's front door
-    suds(1.25, -2.15, 1.25, .95)
-    if st == 'passed':
-        with spot('table2'): prints([(2.6, -3.1), (1.7, -2.35), (.95, -1.75)], c=(.03, .035, .035), z=.006, a=.6); prints([(1.12, -1.60), (1.9, -2.12), (2.8, -2.80)], c=(.03, .035, .035), z=.006, a=.6)
-    if st in ('occupied', 'pair'): prints([(2.5, -2.9), (1.5, -2.4), (.3, -2.6)], c=(.03, .035, .035), z=.006, a=.5, seed=2); prints([(.4, -2.3), (1.0, -1.6), (1.6, -1.5), (.8, -2.0), (.2, -1.8)], c=(.03, .035, .035), z=.006, a=.5)
-    with spot('bucket'): bucket(2.55, -1.55, 0, .17, .27); rod([(2.60, -1.52, .12), (2.86, -.80, 1.50)], .013, wood((.3, .18, .08), 'z'), 8)
-    with spot('mouse'): slab(arch(.78, .0, .11, .13, 14), -.062, .012, paint((.004, .004, .004), .9), 0); hollow(arch(.78, .0, .15, .155, 14), arch(.78, .001, .11, .13, 14), -.066, .012, wx, .002)
-    puddle(1.5, -1.0, .45, .16, 2); puddle(3.0, -2.0, .4, .2, 7); rubble(3.75, -1.0, .2, 14, 3, (.03, .10, .10)); rubble(-3.7, -.5, .15, 10, 6, (.03, .10, .10)); box(.62, -.6, 0, .4, .3, .04, cloth((.2, .06, .05), 'tweed'), .01) if False else None
-    fills(100, 70); cobweb(-3.98, -.02, 3.76, .8, seed=1); cobweb(2.36, -.02, 3.0, .35, seed=2); cobweb(3.98, -.02, 3.76, .9, True, seed=3); cobweb(-2.34, -.1, 2.52, .3, True, seed=4); strand((-.2, -.06, 2.9), (-.4, -.7, 2.2), .1); weather(.4, .42, .5)
 def scuttle(x, y, k=1.0):
     m = worn('scuttle', (.10, .09, .08), .4, .8, (.03, .03, .03)); b = brass(.32); co = []; n = 24; S = [(.105, 0), (.14, .06), (.19, .26), (.20, .32)]
     for r, h in S: co += [(x + r * math.cos(t) * k, y - (r * math.sin(t) * .8 + (.10 * h * max(0, math.sin(t)) * 2.2)) * k, (h + .10 * max(0, math.sin(t)) * (h / .32) * -.9 + (.10 * max(0, -math.sin(t)) * (h / .32))) * k + .03) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)]
@@ -337,48 +236,6 @@ def pile(x, y, z, n, seed=0, w=.24, d=.18):
     R = np.random.RandomState(seed); h = z; C = [(.18, .03, .03), (.03, .10, .08), (.05, .06, .13), (.22, .13, .04), (.10, .05, .025), (.12, .03, .09)]
     for i in range(n): t = R.uniform(.025, .055); a = R.uniform(-22, 22); s = R.uniform(.8, 1.1); c = C[R.randint(6)]; box(x + R.uniform(-.015, .015), y, h, w * s, d * s, t, paint(c, .6), .005, a); box(x + .006, y - .004, h + .005, w * s * .985, d * s * .985, t - .010, paint((.5, .44, .32), .85), 0, a); h += t
     return h
-def library(v):
-    """Library. Bottle green and firelight. Showpiece: the stepped marble hearth under the wreck of the Patience."""
-    world((.05, .09, .09), .55); b = brass(.28); st = v['state']; tile = T.deco('bottle', (18, 58, 46), (170, 128, 62), 'arches', seed=7); wx = wood((.06, .026, .012), 'x', .32); wz = wood((.06, .026, .012), 'z', .32); gilt = worn('gilt', (.6, .37, .12), .36, .9)
-    old = oldwall(T.wall('bottleold', tile, .92, seed=21, damp=((1.4, 1.3, 2.4), (-1.35, .5, 1.6), (3.0, 1.2, 1.2)), peel=((1.75, 2.95, .5, .8), (-1.22, 3.5, .35, .6)), soot=((-.2, 1.7, 1.0),), cracks=6, grime=.45)); fl = floorboards((.085, .042, .020), .15, .2, 3, 'libfloor', .75); [q for q in fl.node_tree.nodes if q.type == 'MAPPING'][0].inputs['Rotation'].default_value = (0, 0, math.pi / 2)
-    shell(old, fl, side=paper(tile, .8, rep=(1.09, 1.09), tint=(.6, .6, .6))); wainscot(wz); rail(0, SKIRT, wx); rail(1.12, DADO, b); zs = (.17, .56, .95, 1.36, 1.76, 2.16, 2.56, 2.96, 3.36)
-    bookcase(-3.98, -2.52, zs, seed=1, odd=((3, -3.62, .16), (5, -2.9, .14), (1, -3.2, .2))); bookcase(-2.42, -1.42, zs, seed=2, odd=((4, -1.7, .16), (6, -2.1, .12))); bookcase(1.98, 3.98, zs, seed=5, odd=((4, 2.6, .18), (3, 3.5, .15), (6, 3.1, .16), (5, 2.3, .1)), empty=())
-    # things put down among the books
-    bust(-3.62, -.18, 1.36, .30); ship(-2.90, -.20, 2.16); turn(-3.2, -.2, .56, [(0, 0), (.07, 0), (.10, .10), (.05, .2), (.06, .24), (0, .24)], paint((.02, .09, .09), .1), 24)
-    with spot('owl'): owl(2.60, -.20, 1.76, .30)
-    [turn(3.5, -.2, 1.36 + 0, [(0, 0), (.08, 0), (.085, .14), (.07, .16), (0, .17)], worn('tin', (.25, .06, .04), .4, .6), 20)]; ship(3.10, -.2, 2.56); oillamp(-1.70, -.2, 1.76, .8); hourglass(-2.1, -.2, 2.56); hourglass(2.3, -.22, 2.16)
-    rod([(-3.98, -.40, 3.02), (-1.42, -.40, 3.02)], .016, b, 10)
-    with spot('ladder'): ladder(-3.02)
-    with spot('steps'): steps(3.42, -.78)
-    with spot('atlas'): giantatlas(-1.86, -.66, .85, 9)
-    lectern(-1.86, -.62, 9); [box(-1.35, -.55, 0, .4, .3, .05, cloth((.04, .09, .12), 'leather'), .006, 14)]; pile(-2.46, -.80, 0, 7, 4, .30, .22); pile(-1.30, -.62, 0, 4, 5, .34, .26); pile(-3.62, -.95, 0, 9, 6, .28, .2)
-    # chimney breast, fire and painting
-    fireplace(-.2); [box(-.2 + s * .98, -.05, 1.47, .16, .10, 3, wz, .008) for s in (-1, 1)]; [box(-.2 + s * (.98 + q), -.105, 1.47, .012, .012, 3, b, .002) for s in (-1, 1) for q in (-.04, 0, .04)]
-    with spot('count'): framed(-.2, 2.56, 1.60, .94, paper(T.wreck(f'wreck{v["n"]}', v['n']), .45, tint=(1.1, 1.06, .98)), gilt, .10)
-    with lit('lamp'): rod([(-.2, -.02, 3.2), (-.2, -.22, 3.27), (-.2, -.34, 3.2)], .012, b, 8, 12); turn(-.46, -.35, 3.18, [(0, 0), (.026, 0), (.026, .52), (0, .52)], b, 14, axis='x'); light('AREA', (-.2, -.36, 3.17), (-.2, -.02, 2.4), 16, (1, .74, .44), .5, 160, .05).visible_camera = False
-    with lit('candle'): [candle(-.2 + q, -.30, 1.50 + .03, h, .020, True, 13, cup=b) for q, h in ((-.90, .20), (-.80, .13), (.92, .17))]
-    with spot('mclock'): mclock(-.2, -.24, 1.495)
-    [turn(-.55, -.26, 1.495, [(0, 0), (.04, 0), (.055, .06), (.03, .13), (.045, .15), (0, .15)], paint((.22, .05, .02), .1), 20), box(.22, -.17, 1.495, .16, .02, .22, paint((.45, .38, .26), .8), .003, 8, 8), box(.32, -.18, 1.495, .13, .012, .17, paint((.5, .44, .32), .8), .002, -6, 10)]
-    with spot('hearth'): firetools(1.12, -.46, v['gone'])
-    with spot('bellows'): bellows(-1.36, -.36) if False else bellows(-.98, -.62)
-    # a slim window, a reading table, a chair somebody slept in
-    sk = T.sky('sky4', seed=23, moon=(.6, .25)); wb = window(1.46, 1.35, .74, 2.05, paint((.06, .11, .09), .4), sk, 2, 5, bright=1.4, sill=wx); moonlight(wb, 46, (.34, .72, .82), (.9, -4.0, 0), shaft=.5, land=[(.2, -2.9, 0), (1.5, -4.1, 0)], bolt_=15); g = cloth((.022, .085, .06), 'velvet'); curtain(.98, 1.16, .9, 3.75, g, -.16, 3, .05, None, -1, seed=8, n=50); curtain(1.78, 1.96, .9, 3.75, g, -.16, 3, .05, None, 1, seed=9, n=50)
-    tx, ty, tz = 1.50, -1.02, .72; m = wood((.10, .042, .018), 'z', .25); turn(tx, ty, tz - .04, [(0, 0), (.36, 0), (.37, .02), (.36, .04), (0, .04)], wood((.13, .055, .022), 'x', .22), 48); turn(tx, ty, tz - .03, [(.372, 0), (.374, .018)], b, 48); turn(tx, ty, 0, [(0, 0), (.24, 0), (.24, .03), (.18, .05), (.18, .08), (.05, .10), (.045, .5), (.12, .66), (0, .69)], m, 8, sharp=20)
-    pile(tx - .20, ty + .08, tz, 3, 9, .20, .15); oillamp(tx + .16, ty + .10, tz, .95); box(tx + .02, ty - .19, tz, .22, .15, .03, paint((.12, .03, .03), .6), .004, 18)
-    with spot('teatable'):
-        if st == 'occupied': hourcandle(tx - .06, ty - .12, tz + .0, .085)
-        if st == 'pair': hourcandle(tx - .07, ty - .10, tz, .085); hourcandle(tx + .10, ty - .16, tz + .03, .08)
-        if st == 'passed': hourcandle(tx - .06, ty - .12, tz, .20)
-        if st == 'unclear': teacup(tx - .05, ty - .14, tz)
-        if st == 'empty': ball(tx + .16, ty + .10, tz + .15, .001, b, n=6)
-        turn(tx, ty, tz, [(0, 0), (.30, 0)], paint((.10, .042, .018), .25), 24).hide_render = True; box(tx, ty - .05, tz, .52, .3, .30, None, 0).hide_render = True
-    wingback(2.52, -1.10, 24)
-    with lit('buzz'), spot('standlamp'): standlamp(3.02, -.72, 1.66, 34)
-    with spot('basket'): basket(2.98, -1.55, .19, .30, paperballs=True)
-    [ball(2.70 + .17 * i, -1.86 - .05 * (i % 2), .045, .045, paint((.52, .47, .36), .85), n=7).data.shade_flat() for i in range(3)] if False else [ball(q, w, .045, .048, paint((.52, .47, .36), .85), n=7) for q, w in ((2.66, -1.9), (3.32, -1.92), (3.0, -2.2))]
-    flat_rug(-.3, -2.35, 3.0, 1.35, T.rug('librug', (22, 54, 44), (16, 22, 24), (150, 112, 54), seed=8)); pages(-1.4, -2.9, .5, 6, 7); [box(q, w, 0, .22, .16, .035, paint(c, .6), .004, a) for q, w, c, a in ((1.02, -2.05, (.16, .03, .03), 25), (1.22, -2.25, (.03, .07, .10), -40), (-2.7, -2.0, (.14, .08, .03), 60))]
-    puddle(1.35, -.55, .28, .10, 3); fills(95, 60); rubble(1.9, -.5, .18, 14, 3)
-    cobweb(-1.40, -.02, 3.76, .5, seed=1); cobweb(1.94, -.36, 3.74, .7, seed=2) ; cobweb(-1.42, -.34, 2.55, .3, seed=3); cobweb(3.94, -.34, 3.74, .6, True, seed=4); strand((.66, -.2, 1.62), (1.05, -.1, 2.2), .1); strand((-2.4, -.35, 3.3), (-1.6, -.36, 2.96), .1); weather(.6, .42)
 def ship(x, y, z, k=1.0):
     """A ship in a bottle."""
     turn(x, y, z + .06, [(0, -.12), (.055, -.12), (.055, .06), (.02, .10), (.02, .14), (0, .14)], material('bot', (.10, .17, .16), .05, spec=.9), 20, axis='x'); [box(x + s * .06, y, z, .02, .10, .03, wood((.1, .04, .02)), .003) for s in (-1, 1)]; slab([(x - .06, z + .045), (x + .05, z + .045), (x + .07, z + .06), (x - .07, z + .06)], y - .056, .004, paint((.30, .12, .05), .5), 0); [slab([(x + q, z + .062), (x + q + .03, z + .064), (x + q, z + .10)], y - .053, .003, paint((.7, .66, .54), .6), 0) for q in (-.045, -.01, .025)]
@@ -470,53 +327,18 @@ def filing(x, y, w=.56, d=.56, h=1.72, opened=False):
     m = worn('cabinet', (.045, .085, .075), .35, .35, (.10, .045, .02)); b = brass(.26); box(x, y, 0, w, d, h, m, .012); box(x, y, h, w + .04, d + .04, .03, m, .006); f = y - d / 2; L = ['A to F', 'G to M', 'N to R', 'S to Z']
     for i in range(4):
         z = h - .06 - .405 * (i + 1); q = -.30 if opened and i == 3 else (-.03 if i == 1 else 0); box(x, f - .008 + q, z, w - .06, .024, .375, m, .006); q < -.1 and (box(x, f + q / 2, z + .02, w - .1, abs(q), .30, m, 0), [box(x - .18 + .06 * k, f + q + .05 + .0, z + .20, .045, .012, .19, paint((.56, .46, .26), .85), .002, 0, 4) for k in range(7)], [box(x, f + q + .06 + .035 * k, z + .10, w - .14, .004, .27 + .012 * (k % 3), paint((.56 - .05 * (k % 2), .46, .26), .85), 0) for k in range(7)]); slab([(x - .07, z + .13), (x + .07, z + .13), (x + .055, z + .10), (x - .055, z + .10)], f - .034 + q, .03, b, .003); pane(x, f - .0215 + q, z + .20, .17, .075, paper(T.label('file' + str(i), L[i], (206, 190, 146), (40, 26, 14), w=360, h=160), .8)); hollow(rect(x, z + .19, .19, .095), rect(x, z + .20, .17, .075), f - .024 + q, .008, b, .001)
-def study(v):
-    """Study. Walnut and tobacco gold. Showpiece: the round sunrise window behind a desk like an ocean liner."""
-    world((.05, .08, .09), .5); b = brass(.27); st = v['state']; tile = T.deco('tobacco', (74, 46, 22), (190, 132, 58), 'diamonds', seed=3); wx = wood((.10, .04, .016), 'x', .28); wz = wood((.10, .04, .016), 'z', .28); gilt = worn('gilt', (.6, .37, .12), .36, .9); X = -.55
-    old = oldwall(T.wall('tobaccoold', tile, .86, seed=33, damp=((3.3, 1.4, 1.3), (-3.6, 1.2, 2.2), (.9, .5, 1.6)), peel=((-3.45, 2.9, .7, .8), (1.15, 3.4, .5, .5)), soot=((-2.15, 2.9, .5),), ghost=((1.12, 2.3, .42, .58),), cracks=5, grime=.45)); fl = floorboards((.10, .045, .02), .15, .18, 6, 'studyfloor', .7); [q for q in fl.node_tree.nodes if q.type == 'MAPPING'][0].inputs['Rotation'].default_value = (0, 0, math.pi / 2)
-    shell(old, fl, side=paper(tile, .8, rep=(1.16, 1.16), tint=(.6, .6, .58))); wainscot(wz, 1.45); rail(0, SKIRT, wx); rail(1.42, DADO, b); panels(.30, .98, np.arange(-3.5, 3.9, .78), .64, wx, m=.06); [box(q, -.045, .36, .010, .01, .86, b, 0) for q in np.arange(-3.5, 3.9, .78)]
-    [box(X + s * (1.34 + .10 * i), -.05 - .02 * (1 - i), 1.5, .09, .06, 3, wz if i % 2 == 0 else wx, .006) for s in (-1, 1) for i in range(2)]; wb = sunwindow(X, 2.52, .92, T.sky('sky5', 1300, 1300, seed=41, moon=(.70, .36)), bright=1.55); moonlight(wb, 70, (.34, .70, .84), (-.9, -4.4, 0), shaft=.5, land=[(-2.4, -3.3, 0), (.6, -4.7, 0)], bolt_=14)
-    # the desk and everything on it
-    D_ = desk(X, -1.35, opened=v['open'] == 'desk'); t = D_['top']
-    with spot('desk'): dials(D_['x'], D_['front'] + .012 - (.24 if v['open'] == 'desk' else 0), D_['z'] + .052)
-    with spot('count'): ledgers(-1.36, -1.42, t, v['n'])
-    with spot('typewriter'): typewriter(-.52, -1.42, t, 6)
-    with spot('lamp'), lit('lamp'): bankerslamp(.40, -1.36, t, 40, -12)
-    [box(-.98 + .012 * i, -1.62 + .01 * i, t + .003 * i, .21, .29, .002, paint((.60 - .05 * (i % 2), .54, .40), .85), 0, 12 - 14 * i) for i in range(4)]; turn(-.02, -1.60, t, [(0, 0), (.035, 0), (.035, .05), (.018, .055), (.018, .07), (0, .07)], paint((.01, .015, .04), .05, .9), 18); rod([(-.02, -1.60, t + .05), (.10, -1.52, t + .24)], .004, paint((.6, .55, .45)), 6); slab([(.055, t + .13), (.115, t + .25), (.13, t + .27), (.10, t + .15)], -1.53, .003, paint((.52, .47, .36)), 0)
-    with spot('sandwich'): turn(.72, -1.62, t, [(0, 0), (.07, 0), (.095, .012), (.09, .014), (0, .008)], paint((.55, .53, .45), .15), 28); mesh([(.66, -1.65, t + .012), (.78, -1.66, t + .012), (.72, -1.56, t + .012), (.66, -1.65, t + .06), (.78, -1.66, t + .06), (.72, -1.56, t + .06)], [[2, 1, 0], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], paint((.52, .38, .20), .9), bevel=.006)
-    [box(-1.74 + .0, -1.34 + .045 * i, t, .20, .008, .13 - .02 * (i % 2), wood((.10, .04, .016), 'x', .3), .002) for i in range(3)]; [box(-1.74, -1.32 + .045 * i, t + .006, .17, .004, .15, paint((.55, .49, .36), .85), 0, 4 * i - 3) for i in range(2)]; [rod([(-.98, -1.28, t + .09), (-.98 + .04 * q, -1.27, t + .24)], .004, paint(((.3, .05, .02), (.04, .1, .1), (.3, .2, .05))[q], .4), 6) for q in range(3)]; turn(-.98, -1.28, t, [(0, 0), (.035, 0), (.04, .11), (.034, .11), (0, .02)], b, 18)
-    with group((X, -.62, 0), 188): wingseat()
-    # left side: the globe, moths, books on the wall
-    with spot('globe'): worldglobe(-3.16, -.96)
-    with spot('moths'): framed(-3.22, 2.52, .82, .60, paper(T.moths(), .5), wood((.05, .02, .01), 'x', .3), .06); sheen(-3.22, -.04, 2.22, .82, .6, .07)
-    box(-2.28, -.13, 1.96, .72, .26, .03, wx, .005); shelfbooks(-2.62, -2.05, -.14, 1.99, .32, 14, .18); hourglass(-1.98, -.14, 1.99); box(-2.28, -.13, 2.46, .72, .26, .03, wx, .005); shelfbooks(-2.46, -1.94, -.14, 2.49, .30, 15, .18); bust(-2.55, -.14, 2.49, .22); box(-2.28, -.13, 2.94, .72, .26, .03, wx, .005); ship(-2.42, -.14, 2.97); pile(-2.10, -.13, 2.97, 3, 5, .2, .14)
-    # right side
-    with lit('lamp'), spot('radio'): wireless(1.42, -.32, .92, .92)
-    sidetable(1.42, -.32, .62, .36, .92, (.075, .032, .014), False); pile(1.40, -.34, .30, 3, 8, .26, .2); box(1.42, -.32, .28, .5, .3, .02, wx, .003)
-    sidetable(2.28, -.44, .78, .44, .76); 
-    with spot('dictaphone'): dictaphone(2.34, -.46, .76)
-    turn(2.02, -.50, .76, [(0, 0), (.035, 0), (.035, .10), (0, .10)], paint((.10, .045, .02), .3), 20); turn(2.02, -.50, .862, [(0, 0), (.037, 0), (.037, .03), (0, .03)], paint((.4, .32, .18), .7), 20); turn(1.99, -.36, .76, [(0, 0), (.035, 0), (.035, .13), (0, .13)], paint((.03, .06, .06), .5), 20)
-    with spot('keys'): keyboard(2.26, 1.74, v['gone'])
-    with lit('buzz'), spot('keylamp'): rod([(2.26, -.02, 2.70), (2.26, -.16, 2.78), (2.26, -.30, 2.72)], .010, b, 8, 12); turn(2.06, -.31, 2.705, [(0, 0), (.026, 0), (.026, .40), (0, .40)], b, 14, axis='x'); box(2.26, -.305, 2.676, .34, .02, .006, glow((1, .74, .40), 16), 0); a_ = light('AREA', (2.26, -.33, 2.66), (2.26, .0, 2.1), 15, (1, .70, .38), .4, 165, .05); a_.visible_camera = a_.visible_glossy = False; GLOW.append(((2.26, -.34, 2.62), (1, .70, .38), .35, .5, 'buzz')); lamp((2.26, -.52, 2.30), 7, (1, .68, .36), .1, .0, .1)
-    with spot('cabinet'): filing(3.36, -.32, opened=v['open'] == 'cabinet')
-    fan(3.36, -.32, 1.75); deadsconce(3.42, 2.60, .75); [box(3.06 + .01 * i, -.95, .0 + .06 * i, .36, .28, .058, paint(((.30, .22, .11), (.25, .18, .09))[i % 2], .85), .004, 6 * i - 5) for i in range(4)]
-    with spot('bin'): basket(1.20, -1.62, .15, .26, paperballs=True) if False else basket(-2.28, -.66, .15, .28, paperballs=True)
-    with spot('chart'): framed(1.12 + .0, 3.02, .01, .01, paper(T.path('scrap') if os.path.exists(T.path('scrap')) else T.scrap(), .9), b, .001) if False else None
-    flat_rug(-.55, -2.75, 3.3, 1.5, T.rug('studyrug', (92, 48, 18), (24, 30, 32), (186, 140, 72), seed=12)); pages(1.35, -2.6, .5, 6, 9); pages(-2.6, -2.7, .4, 3, 4)
-    with lit('lamp'): sconce(-1.70 + .0, 2.0 if False else 3.0, power=.01, k=.01) if False else light('AREA', (-3.0, -3.0, 3.6), (-2.8, -.5, 1.2), 42, (1, .64, .32), 1.0)
-    fills(85, 55); cobweb(-3.98, -.02, 3.76, .8, seed=1); cobweb(3.98, -.02, 3.76, .9, True, seed=2); cobweb(-2.62, -.24, 2.94, .24, seed=3); cobweb(3.60, -.30, 1.70, .0001, seed=4); strand((-1.9, -.2, 3.0), (-1.5, -.1, 3.3), .08); strand((-3.4, -.7, 1.5), (-3.9, -.2, 2.0), .1); rubble(3.7, -1.1, .2, 14, 5); weather(.55, .4)
 def wingseat():
     l = cloth((.05, .09, .065), 'leather'); w = wood((.05, .02, .01), 'z', .3); box(0, 0, .42, .62, .56, .12, l, .04); slab([(-.31, .5), (.31, .5), (.33, 1.12), (.24, 1.30), (-.24, 1.30), (-.33, 1.12)], .28, .10, l, .03); [ball(-.18 + .12 * i, .22, .72 + .16 * j, .013, brass(.3), n=8) for i in range(4) for j in range(3)]; turn(0, 0, .1, [(0, 0), (.04, 0), (.04, .32), (0, .32)], w, 14); [rod([(0, 0, .14), (.3 * math.cos(a), .3 * math.sin(a), .03)], .022, w, 8) for a in np.linspace(.3, 6.5, 6)[:-1]]
 def fan(x, y, z): b = brass(.26); k = paint((.02, .05, .045), .25); turn(x, y, z, [(0, 0), (.09, 0), (.09, .02), (.03, .04), (.018, .12), (0, .12)], k, 24); turn(x, y, z + .20, [(0, .05), (.04, .05), (.045, -.02), (0, -.03)], k, 20, axis='y'); [rod([(x + .15 * math.cos(a), y - .05, z + .20 + .15 * math.sin(a)) for a in np.linspace(0, 6.284, 41)], .004, b, 6)]; [rod([(x + .02 * math.cos(a), y - .06, z + .20 + .02 * math.sin(a)), (x + .15 * math.cos(a), y - .06, z + .20 + .15 * math.sin(a))], .0022, b, 5) for a in np.linspace(0, 6.284, 13)[:-1]]; [slab([(x + .02 * math.cos(a), z + .20 + .02 * math.sin(a)), (x + .125 * math.cos(a - .35), z + .20 + .125 * math.sin(a - .35)), (x + .135 * math.cos(a), z + .20 + .135 * math.sin(a)), (x + .115 * math.cos(a + .30), z + .20 + .115 * math.sin(a + .30))], y - .04, .003, b, 0) for a in np.linspace(.3, 6.58, 5)[:-1]]
 # ---------- attic ----------
-def attic_shell(tim, tim2, floor, ax=.0, az=4.35, ez=1.30, front=-9.4):
+def attic_shell(tim, tim2, floor, ax=.0, az=4.35, ez=1.30, front=-9.4, tone=(.050, .044, .046)):
     """Sloping roof, plank gable, rafters."""
     k = 4.0; mesh([[-k, 0, 0], [k, 0, 0], [k, 0, 4.6], [-k, 0, 4.6]], [[0, 1, 2, 3]], tim, uv=[(0, 0), (8, 0), (8, 4.6), (0, 4.6)]); mesh([[-k, front, 0], [k, front, 0], [k, 0, 0], [-k, 0, 0]], [[0, 1, 2, 3]], floor, uv=[(0, 0), (8, 0), (8, -front), (0, -front)])
     for s in (-1, 1):
         mesh([[s * k, front, 0], [s * k, 0, 0], [s * k, 0, ez], [s * k, front, ez]], [[0, 1, 2, 3]], tim2, uv=[(0, 0), (-front, 0), (-front, ez), (0, ez)]); mesh([[s * k, front, ez], [s * k, 0, ez], [ax, 0, az], [ax, front, az]], [[0, 1, 2, 3]], tim2, uv=[(0, 0), (-front, 0), (-front, 5), (0, 5)])
-        beam = wood((.050, .044, .046), 'x', .8, dark=.5); d = np.array([ax - s * k, 0, az - ez]); L = np.linalg.norm(d); a = math.atan2(d[2], d[0])
+        beam = wood(tone, 'x', .8, dark=.5); d = np.array([ax - s * k, 0, az - ez]); L = np.linalg.norm(d); a = math.atan2(d[2], d[0])
         for y in (-.10, -1.45, -2.9): slab([(s * k + (0) * 1, ez - .16), (s * k, ez + .02), (ax, az + .02), (ax, az - .18)], y, .13, beam, .012)
-    beam = wood((.050, .044, .046), 'x', .8, dark=.5); [box(0, y, 3.18, 5.0, .14, .17, beam, .012) for y in (-.12, -1.45)]
+    beam = wood(tone, 'x', .8, dark=.5); [box(0, y, 3.18, 5.0, .14, .17, beam, .012) for y in (-.12, -1.45)]
 def roundwin(x, z, r, skytex, y=0, bright=1.7, uvc=(.5, .4)):
     f = wood((.055, .048, .050), 'x', .7); t = np.linspace(0, 2 * math.pi, 56, endpoint=False); ring = lambda q: [(x + q * math.cos(a), z + q * math.sin(a)) for a in t]; hollow(ring(r * 1.22), ring(r), y - .07, .15, f, .012); hollow(ring(r * 1.27), ring(r * 1.20), y - .10, .20, worn('lead', (.12, .13, .14), .5, .6), .006); ub = fit(1, skytex, *uvc)
     mesh([(x + r * math.cos(a), y - .012, z + r * math.sin(a)) for a in t], [list(range(56))], clean(paper(skytex, .5, emit=bright)), uv=[(ub[0] + (.5 + .5 * math.cos(a)) * (ub[2] - ub[0]), ub[1] + (.5 + .5 * math.sin(a)) * (ub[3] - ub[1])) for a in t]); [rod([(x + r * q * math.cos(a), y - .05, z + r * q * math.sin(a)) for a in np.linspace(0, 6.284, 40)], .014, f, 8) for q in (.34, .70)]; [rod([(x + r * .34 * math.cos(a), y - .05, z + r * .34 * math.sin(a)), (x + r * math.cos(a), y - .05, z + r * math.sin(a))], .016, f, 8) for a in np.linspace(math.pi / 8, 2 * math.pi + math.pi / 8, 9)[:-1]]; return (x - r, x + r, z - r, z + r)
@@ -609,38 +431,6 @@ def stormlantern(x, y, z, k=1.0, lit_=True, power=30, circuit='lamp', meter=Fals
     if lit_:
         with lit(circuit): turn(x, y, z + .08 * k, [(.0, 0), (.030 * k, .0), (.040 * k, .04 * k), (.030 * k, .09 * k), (.0, .13 * k)], glow((1, .64, .26), 18), 16); lamp((x, y - .12 * k, z + .15 * k), power, (1, .60, .26), .05, .5, .8)
     if meter: turn(x, y - .088 * k, z + .036 * k, [(0, 0), (.026 * k, 0), (.028 * k, -.008 * k), (.022 * k, -.010 * k), (0, -.008 * k)], brass(.2), 20, axis='y'); turn(x, y - .098 * k, z + .036 * k, [(0, 0), (.020 * k, 0)], paint((.60, .56, .44), .4), 20, axis='y'); rod([(x, y - .100 * k, z + .036 * k), (x + .011 * k, y - .100 * k, z + .046 * k)], .0016 * k, paint((.3, .02, .02)), 5)
-def attic(v):
-    """Attic. Slate blue timber and moonlight. Showpiece: the round window's one great beam, and a dying theatre star."""
-    world((.05, .075, .12), .62); st = v['state']; tim = oldwall(T.planks('attwall', (74, 72, 84), 8, 4.6, .19, 5, damp=((-.9, 1.1, 2.6), (2.9, 1.2, 1.8), (-3.2, .9, 2.0))), rough=.85, spec=.25, bump=.5); tim2 = paper(T.planks('attside', (62, 60, 72), 8, 4.6, .19, 6), .88, rep=(1 / 4, 1 / 2.4), spec=.2, bump=.4); fl = floorboards((.075, .062, .060), .20, .42, 9, 'attfloor', .35); [q for q in fl.node_tree.nodes if q.type == 'MAPPING'][0].inputs['Rotation'].default_value = (0, 0, math.pi / 2); attic_shell(tim, tim2, fl)
-    wb = roundwin(-.05, 2.12, .66, T.sky('sky6', 1200, 1200, seed=52, moon=(.42, .34))); moonlight(wb, 130, (.38, .68, .92), (-.3, -3.2, 0), shaft=.95, land=[(-1.35, -2.2, 0), (.65, -3.4, 0)], bolt_=8)
-    with spot('star'): star(1.98, -.30, 2.02, .56, -8)
-    with spot('knives'): pass
-    with spot('easel'): easel(-2.78, -.72, v['gone'])
-    with spot('mirror'): tallmirror(-1.72, -.42, rot=6)
-    with spot('cage'): birdcage(-3.42, -1.35, .47); 
-    suitcase(-3.42, -1.35, 0, .72, .34, .26, (.10, .05, .03), 8); suitcase(-3.40, -1.33, .27, .60, .32, .19, (.05, .08, .09), -4)
-    with spot('masks'): mask(-1.02, -.06, 2.72, 1.0, False, (.42, .36, .24)); mask(-.98 + .26, -.06, 2.58 - .02, .92, True, (.22, .30, .30)) if False else mask(-1.24, -.07, 2.40, .92, True, (.24, .30, .30))
-    with spot('bath'): tinbath(-.52, -1.75)
-    with spot('dummy'): dressdummy(1.02, -.55)
-    with spot('dummy2'): dressdummy(.62, -.22, (.16, .13, .16), False, 1.5) if False else None
-    with spot('cot'): cotbed(2.18, -1.05, st)
-    bx, by = 1.22, -1.30; crate(bx, by, 0, .40, .34, .42, (.12, .085, .06), 6)
-    with spot('cot'): hourcandle(bx - .02, by - .03, .435, .24 if st in ('empty', 'passed', 'unclear') else .07, .022)
-    box(bx + .12, by + .06, .435, .12, .09, .03, paint((.10, .03, .03), .6), .003, 20)
-    with spot('trunk'): bigtrunk(1.62, -3.42, opened=v['open'] == 'trunk')
-    with spot('count'): hatboxes(3.42, -1.55, v['n'])
-    with spot('horse'): rockinghorse(-2.05, -2.75, -24, .92)
-    with spot('ghost'): ghostchair(-3.50, -.42) if False else ghostchair(3.50, -.40)
-    # rolled carpets, oars, a pram wheel, old frames
-    [rod([(-1.05 + .13 * i, -.24, .02), (-1.12 + .15 * i, -.10, 1.30 - .16 * i)], .065, cloth(c, 'tweed'), 16) for i, c in enumerate(((.20, .05, .05), (.06, .12, .11)))]; [hollow(rect(-2.28 + .09 * i, .02, .62 - .1 * i, .80 - .14 * i), rect(-2.28 + .09 * i, .08, .50 - .1 * i, .68 - .14 * i), -.10 - .05 * i, .03, worn('gilt2', (.42, .25, .08), .45, .85, (.10, .08, .05)), .006) for i in range(2)]; rod([(2.95, -.12, 0), (3.02, -.08, 2.5)], .018, wood((.2, .12, .06), 'z', .6), 8); slab([(2.93, 0), (3.03, 0), (3.02, .55), (2.97, .62), (2.92, .55)], -.13, .018, wood((.2, .12, .06), 'z', .6), .004)
-    pile(-1.46, -2.05, 0, 5, 12, .28, .2); pile(.42, -.38, 0, 8, 13, .26, .2); crate(.42, -.34, 0, .001, .001, .001) if False else None
-    if st == 'passed':
-        with spot('cot2'): prints([(-.1, -3.4), (.9, -2.4), (1.25, -1.85)], c=(.014, .013, .016), a=.78, z=.004); prints([(1.05, -1.75), (.5, -2.3), (-.4, -3.2)], c=(.014, .013, .016), a=.78, z=.004); [turn(1.50, -1.86, .003, [(0, .010), (.03, .008), (.045, 0)], paint((.75, .68, .52), .3), 18, .8), ball(1.545, -1.90, .006, .014, paint((.75, .68, .52), .3), (1, 1, .5), 10)]
-    puddle(-.35, -2.32, .5, .16, 4); puddle(.25, -1.7, .25, .12, 5); puddle(-1.35, -1.55, .3, .12, 6); rubble(-.7, -.4, .25, 16, 3, (.10, .10, .11))
-    with spot('lantern'): stormlantern(-2.32, -1.62, 2.62 - .30, 1.15, True, 58)
-    rod([(-2.32, -1.62, 2.75), (-2.32, -1.62, 3.4)], .004, paint((.05, .05, .05)), 5); fills(60, 85, at=(-1.5, -7.0, 3.4)); light('AREA', (0, -.8, 3.6), (0, -3, 0), 26, (.42, .60, .85), 1.6).visible_camera = False
-    for i, (x, y, z, s, f) in enumerate(((-3.98, -.1, 1.55, .8, False), (3.98, -.1, 1.55, .7, True), (-.80, -.14, 3.18, .62, True), (.78, -.14, 3.18, .55, False), (-2.12, -.40, 1.9, .3, True), (2.42, -.14, 2.74, .5, False), (1.24, -.6, 1.4, .2, False))): cobweb(x, y, z, s, f, seed=i % 5)
-    strand((-2.3, -1.6, 3.2), (-1.0, -1.45, 3.2), .18); strand((1.0, -1.45, 3.2), (2.4, -.8, 2.4), .2); strand((-.6, -.2, 3.1), (.7, -.2, 3.0), .25); strand((3.4, -1.5, 1.6), (3.5, -.4, 1.4), .06); weather(.72, .40, .3, (.23, .23, .235))
 # ---------- glasshouse ----------
 def orchid(x, y, z, k=1.0, seed=0, c=(.62, .08, .34)):
     """A pot, two leaves and one arching spray: impossible to mistake for anything else on the shelf."""
@@ -656,12 +446,12 @@ def flowerpot(x, y, z, r=.07, h=.13, c=(.40, .16, .08), tip=0, n=1):
         [turn(0, 0, .035 * i, [(0, 0), (r * .66, 0), (r * .95, h * .78), (r * 1.06, h * .78), (r * 1.06, h), (r * .93, h), (r * .8, h * .8), (0, h * .7)], m, 24) for i in range(n)]
 def fountain(x, y):
     """Lily pads all over the pool, green light from underneath, a bronze heron with nothing better to do."""
-    st = plaster((.30, .33, .28), .55, .45, 5, .25); b = bronze(); R = 1.02; H = .47; s8 = lambda r: [(r * math.cos(a), r * math.sin(a) * .82) for a in np.radians(np.arange(22.5, 382.5, 45))]; mo = paper(T.mosaic('mosaic'), .3)
+    st = plaster((.43, .41, .33), .66, .55, 5, .4); b = worn('greenbronze', (.16, .27, .21), .5, .55, (.26, .15, .06)); R = 1.02; H = .47; s8 = lambda r: [(r * math.cos(a), r * math.sin(a) * .82) for a in np.radians(np.arange(22.5, 382.5, 45))]; mo = paper(T.mosaic('mosaic'), .3)
     def ring(r0, r1, z0, z1, m): a, c = s8(r0), s8(r1); co = [(x + p[0], y + p[1], z) for q, z in ((a, z0), (a, z1), (c, z1), (c, z0)) for p in q]; mesh(co, [[8 * i + j, 8 * i + (j + 1) % 8, 8 * (i + 1) + (j + 1) % 8, 8 * (i + 1) + j] for i in range(3) for j in range(8)], m, bevel=.008)
     ring(R + .18, .2, 0, .09, st); ring(R + .08, .2, .09, .16, st); ring(R, R - .13, .16, H - .06, st); ring(R + .06, R - .16, H - .06, H, st); O = s8(R + .003)
     for j in range(8): p, q = O[j], O[(j + 1) % 8]; mesh([(x + p[0], y + p[1], .19), (x + q[0], y + q[1], .19), (x + q[0], y + q[1], H - .08), (x + p[0], y + p[1], H - .08)], [[0, 1, 2, 3]], mo, uv=[(j / 4, 0), ((j + 1) / 4, 0), ((j + 1) / 4, 1), (j / 4, 1)])
     w = clean(material('pool', (.010, .055, .035), .03, spec=1.0)); W = s8(R - .13); 
-    with lit('pool'): n, l, p = kit._nodes(w); p.inputs['Emission Color'].default_value = (.05, .62, .30, 1); p.inputs['Emission Strength'].default_value = .55; mesh([(x + a, y + c, H - .055) for a, c in W], [list(range(8))], w); [lamp((x + .62 * math.cos(a), y + .5 * math.sin(a), H + .05), 5, (.22, 1, .55), .12, .22, .55) for a in (-2.4, -.75, 1.57)]; [setattr(o, 'visible_glossy', False) for o in bpy.context.scene.objects if o.type == 'LIGHT' and o.lightgroup == 'pool']
+    with lit('pool'): n, l, p = kit._nodes(w); p.inputs['Emission Color'].default_value = (.10, .42, .34, 1); p.inputs['Emission Strength'].default_value = .16; mesh([(x + a, y + c, H - .055) for a, c in W], [list(range(8))], w); [lamp((x + .62 * math.cos(a), y + .5 * math.sin(a), H + .05), 3.2, (.42, .95, .72), .12, .10, .5) for a in (-2.4, -.75, 1.57)]; [setattr(o, 'visible_glossy', False) for o in bpy.context.scene.objects if o.type == 'LIGHT' and o.lightgroup == 'pool']
     Rn = np.random.RandomState(5); lf = leaf((.055, .20, .06)); lf2 = leaf((.10, .20, .05))
     for i in range(30):
         a = Rn.uniform(0, 6.284); q = (R - .24) * (.42 + .56 * Rn.uniform() ** .6); r = Rn.uniform(.055, .115); t0 = Rn.uniform(0, 6.28); u, v = x + q * math.cos(a), y + q * .80 * math.sin(a); mesh([(u, v, H - .048 + .001 * (i % 5))] + [(u + r * math.cos(t0 + t), v + r * math.sin(t0 + t), H - .044 + .001 * (i % 5) + .005 * math.sin(3 * t)) for t in np.linspace(.22, 6.06, 22)], [[0, j + 1, j + 2] for j in range(21)], (lf, lf2)[i % 3 == 0], sharp=180)
@@ -669,7 +459,7 @@ def fountain(x, y):
     turn(x, y, H - .06, [(0, 0), (.17, 0), (.15, .06), (.075, .12), (.06, .30), (.09, .37), (.13, .40), (0, .40)], st, 8, sharp=20); turn(x, y, H + .32, [(0, 0), (.10, 0), (.30, .06), (.44, .13), (.47, .17), (.45, .18), (.40, .13), (0, .10)], st, 40); [slab([(x + .47 * math.cos(a) + .001, H + .49)] * 0 or [(x + .46 * math.cos(a) - .02, H + .44), (x + .46 * math.cos(a) + .02, H + .44), (x + .46 * math.cos(a), H + .36)], y + .46 * math.sin(a), .02, st, .003) for a in np.linspace(math.pi + .3, 2 * math.pi - .3, 7)]
     with lit('pool'): turn(x, y, H + .455, [(0, 0), (.43, 0)], w, 36)
     z = H + .44; rod([(x - .02, y, z), (x - .02, y, z + .26)], .010, b, 8); rod([(x + .05, y - .01, z), (x + .035, y - .01, z + .13), (x + .02, y, z + .26)], .010, b, 8, 8); ball(x + .01, y, z + .33, .095, b, (1.45, .75, .85), 24); rod([(x + .10, y, z + .36), (x + .19, y, z + .47), (x + .12, y, z + .60), (x + .17, y, z + .72)], [.050, .030, .022, .024], b, 14, 24); ball(x + .19, y, z + .735, .034, b, (1.2, .8, .9), 16); rod([(x + .21, y, z + .735), (x + .36, y, z + .700)], [.014, .003], b, 8); rod([(x + .16, y, z + .755), (x + .08, y, z + .775), (x + .02, y, z + .75)], [.012, .006, .002], b, 8, 10); slab([(x - .13, z + .36), (x + .03, z + .40), (x + .02, z + .30), (x - .24, z + .24)], y - .068, .02, b, .006)
-    ws = clean(material('spout', (.30, .62, .52), .05, spec=1)); ws.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .55
+    ws = clean(material('spout', (.66, .78, .78), .05, spec=1)); ws.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .55
     for a in np.linspace(math.pi + .35, 2 * math.pi - .35, 6): rod([(x + .46 * math.cos(a), y + .46 * math.sin(a), H + .455), (x + .52 * math.cos(a), y + .52 * math.sin(a), H + .40), (x + .55 * math.cos(a), y + .55 * math.sin(a), H + .18), (x + .56 * math.cos(a), y + .56 * math.sin(a), H - .05)], [.010, .007, .005, .004], ws, 8, 16)
 def lily(x, y, z, k=1.0):
     p = material('lily', (.72, .70, .62), .5)
@@ -690,7 +480,7 @@ def ironbench(x, y, state, w=1.5, d=.52):
     [box(x, y - d / 2 + .035 + (d - .07) * i / 5, .425, w, .068, .024, m, .005) for i in range(6)]; rod([(x - w / 2, y + d / 2 + .10, 1.02), (x, y + d / 2 + .10, 1.12), (x + w / 2, y + d / 2 + .10, 1.02)], .020, m, 10, 24); rod([(x - w / 2, y + d / 2 + .02, .58), (x + w / 2, y + d / 2 + .02, .58)], .014, m, 8)
     for s in (-1, 0, 1): c = x + s * w * .32; [rod([(c, y + d / 2 + .025, .59), (c + .21 * math.sin(a), y + d / 2 + .08, .59 + .42 * math.cos(a) * (1 - .1 * abs(s)))], .009, m, 8) for a in np.radians((-54, -36, -18, 0, 18, 36, 54))]; rod([(c + .115 * math.sin(a), y + d / 2 + .05, .59 + .23 * math.cos(a)) for a in np.radians(np.linspace(-60, 60, 14))], .008, m, 8)
     kw = dict(empty=((), 1), occupied=(((.46, .15),), 1), pair=(((.30, .135), (.64, .135)), 1), unclear=((), .16), passed=((), 1))[state]; p = clean(paper(T.pollen('pollen-' + state, kw[0], kw[1], streak=state == 'unclear'), .95, alpha=True, spec=0)); z = .4505; mesh([(x - w / 2 + .02, y - d / 2 + .004, z), (x + w / 2 - .02, y - d / 2 + .004, z), (x + w / 2 - .02, y + d / 2 - .01, z), (x - w / 2 + .02, y + d / 2 - .01, z)], [[0, 1, 2, 3]], p, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]).visible_shadow = False
-    f = clean(paper(T.pollen('pollen-floor', (), .55 if state != 'unclear' else .1, seed=9), .95, alpha=True, spec=0)); mesh([(x - 1.0, y - 1.0, .006), (x + .95, y - 1.0, .006), (x + .95, y + .5, .006), (x - 1.0, y + .5, .006)], [[0, 1, 2, 3]], f, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]).visible_shadow = False
+    f = clean(paper(T.pollen('pollen-floor', (), .55 if state != 'unclear' else .1, seed=9, fade=.16), .95, alpha=True, spec=0)); mesh([(x - 1.0, y - 1.0, .006), (x + .95, y - 1.0, .006), (x + .95, y + .5, .006), (x - 1.0, y + .5, .006)], [[0, 1, 2, 3]], f, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]).visible_shadow = False
 def wateringcan(x, y, z=0, k=1.0, rot=0, c=(.10, .24, .20)):
     m = worn('can', c, .4, .4, (.13, .06, .025))
     with group((x, y, z), rot, 0, k): turn(0, 0, 0, [(0, 0), (.13, 0), (.13, .02), (.125, .24), (.13, .25), (.10, .27), (.05, .275), (0, .24)], m, 32); [turn(0, 0, q, [(.128, 0), (.134, .006), (.128, .012)], m, 32) for q in (.06, .19)]; rod([(-.11, 0, .06), (-.24, 0, .16), (-.36, 0, .36)], [.032, .020, .014], m, 14, 16); turn(-.37, 0, .375, [(0, -.0), (.016, 0), (.050, .035), (.048, .042), (0, .046)], brass(.3), 20, tilt=(0, -38)); rod([(.12, 0, .22), (.24, 0, .24), (.24, 0, .08), (.12, 0, .05)], .010, m, 8, 18); rod([(-.09, 0, .26), (0, 0, .38), (.09, 0, .26)], .010, m, 8, 14)
@@ -703,39 +493,6 @@ def vine(P, n=16, seed=0, k=1.0):
     R = np.random.RandomState(seed); Q = smoothline(P, 40); g = leaf((.035, .11, .035)); rod(Q, .006 * k, g, 6); co, fv = [], []
     for i in range(n): p = Q[R.randint(2, 39)]; a = R.uniform(0, 6.28); L = R.uniform(.05, .10) * k; d = np.array([math.cos(a), -.35, -.4 + .5 * math.sin(a)]); d /= np.linalg.norm(d); s = np.cross(d, [0, 1, .3]); s /= np.linalg.norm(s); j = len(co); co += [p, p + d * L * .45 + s * L * .36, p + d * L, p + d * L * .45 - s * L * .36]; fv.append([j, j + 1, j + 2, j + 3])
     mesh(co, fv, g, sharp=180)
-def conservatory(v):
-    """Glasshouse. Verdigris iron and drowned green light. Showpiece: the heron fountain, lit from under the lily pads."""
-    world((.05, .11, .12), .75); b = brass(.3); st = v['state']; ir = worn('verdigris', (.16, .30, .25), .5, .35, (.10, .055, .025)); br = plaster((.13, .15, .13), .8, .5, 6, .3)
-    fl = chequer((.25, .275, .225), (.035, .080, .066), .36, .14, .95, 'glassfloor', 8, True); k = 4.0; g = T.garden(); mesh([[-k, .02, .72], [k, .02, .72], [k, .02, 4.6], [-k, .02, 4.6]], [[0, 1, 2, 3]], clean(paper(g, .5, emit=1.25)), uv=[(0, 0), (1, 0), (1, 1), (0, 1)]); mesh([[-k, -9.4, 0], [k, -9.4, 0], [k, .05, 0], [-k, .05, 0]], [[0, 1, 2, 3]], fl, uv=[(0, 0), (8, 0), (8, 9.4), (0, 9.4)])
-    side = clean(paper(g, .5, emit=.55)); [mesh([[s * k, -9.4, .72], [s * k, .02, .72], [s * k, .02, 4.6], [s * k, -9.4, 4.6]], [[0, 1, 2, 3]], side, uv=[(0, 0), (1.1, 0), (1.1, 1), (0, 1)]) for s in (-1, 1)]; [box(s * (k - .06), -4.7, 0, .14, 9.4, .74, br, 0) for s in (-1, 1)]; box(0, -.07, 0, 8, .16, .70, br, .01); box(0, -.10, .70, 8, .24, .05, plaster((.36, .38, .32), .5, .4, 5), .012); mo = paper(T.mosaic('mosaic'), .3); mesh([[-k, -.155, .42], [k, -.155, .42], [k, -.155, .62], [-k, -.155, .62]], [[0, 1, 2, 3]], mo, uv=[(0, 0), (6, 0), (6, 1), (0, 1)])
-    # iron: slender bars, stout ribs, a sunrise over the middle bay
-    [box(-4 + .5 * i, -.03, .74, .030 if i % 4 else .085, .07, 3.9, ir, .006) for i in range(17)]; [box(0, -.03, 4.6 - q * 3.88 - .015, 8, .06, .028 if j not in (1,) else .06, ir, .005) for j, q in enumerate((.16, .37, .58, .79))]
-    [rod([(4.0 * math.cos(a), y, 1.55 + 3.0 * math.sin(a)) for a in np.linspace(0, math.pi, 50)], .055, ir, 8) for y in (-.12, -1.7, -3.4)]; [rod([(4.0 * math.cos(a), -.12, 1.55 + 3.0 * math.sin(a)), (4.0 * math.cos(a), -9, 1.55 + 3.0 * math.sin(a))], .026, ir, 8) for a in np.radians((18, 36, 54, 126, 144, 162))]; [rod([(s * 3.9, y, 0), (s * 3.9, y, 1.6)], .06, ir, 8) for s in (-1, 1) for y in (-.12, -1.7, -3.4)]
-    ax, az, ar = -.05, 2.05, 1.30; [rod([(ax + q * math.cos(a), -.09, az + q * math.sin(a)) for a in np.linspace(0, math.pi, 44)], w, m, 8) for q, w, m in ((ar, .045, ir), (ar * .97, .012, b), (ar * .62, .018, ir), (ar * .28, .022, b))]; [rod([(ax + ar * .28 * math.cos(a), -.09, az + ar * .28 * math.sin(a)), (ax + ar * math.cos(a), -.09, az + ar * math.sin(a))], .015, ir, 8) for a in np.linspace(0, math.pi, 12)]; box(ax, -.08, az - .04, ar * 2 + .16, .10, .07, ir, .010); [box(ax + s * ar, -.08, .74, .10, .12, az - .74, ir, .012) for s in (-1, 1)]
-    moonlight((-3.6, 3.6, .9, 3.6), 120, (.34, .72, .80), (0, -3.6, 0), shaft=0, bolt_=6); shaft([(-1.0, 0, 3.2), (-.1, 0, 3.3), (.2, -2.6, 0), (-1.3, -2.0, 0)], (.36, .74, .80), .42); shaft([(1.2, 0, 3.4), (1.9, 0, 3.4), (2.3, -2.8, 0), (1.2, -2.2, 0)], (.36, .74, .80), .30); SKIES.append([(-4, 0, .8), (4, 0, .8), (4, 0, 4), (-4, 0, 4)])
-    with spot('fountain'): fountain(-.05, -1.25)
-    # potting bench on the left, orchids on their shelf over it
-    w = wood((.17, .11, .065), 'x', .75, dark=.4); wz = wood((.15, .095, .055), 'z', .75, dark=.4); bx, by = -2.86, -.55; box(bx, by, .74, 1.72, .56, .05, w, .008); [box(bx + s * .78, by + q, 0, .07, .07, .74, wz, .006) for s in (-1, 1) for q in (-.22, .22)]; box(bx, by, .22, 1.6, .5, .035, w, .006); [box(bx + s * .82, by + .20, .78, .05, .05, .62, wz, .004) for s in (-1, 1)]; box(bx, by + .14, 1.36, 1.78, .26, .035, w, .006)
-    with spot('count'): [orchid(bx - .735 + .245 * i, by + .10, 1.396, .98, i, ((.62, .08, .34), (.60, .20, .46), (.48, .05, .26))[i % 3]) for i in range(v['n'])]
-    pane(bx + .70, by - .0, 1.275, .22, .085, paper(T.label('sing', 'Do not sing', (206, 196, 160), (40, 60, 40), 'to them', 340, 130), .8))
-    with spot('potting'): [flowerpot(bx - .62 + q, by + p, .79, r, h, n=n) for q, p, r, h, n in ((0, -.08, .075, .14, 4), (.20, .04, .085, .15, 2), (.38, -.10, .06, .11, 5), (.58, .05, .08, .15, 1))]; flowerpot(bx + .02, by - .20, .79, .055, .10, tip=70)
-    ball(bx + .42, by - .02, .80, .13, plaster((.05, .032, .02), .95, .5, 12, .5), (1.4, 1, .45), 20); rod([(bx + .34, by - .10, .86), (bx + .50, by - .16, .86)], .011, wood((.3, .12, .05), 'x'), 8); slab([(bx + .50, .845), (bx + .60, .84), (bx + .64, .858), (bx + .60, .874), (bx + .50, .872)], by - .165, .006, steel(), .001); [flowerpot(bx - .55 + .28 * i, by - .05, .255, .09, .16, n=1 + i % 3) for i in range(5)]; turn(bx + .66, by, .79, [(0, 0), (.07, 0), (.075, .16), (.07, .2), (0, .19)], cloth((.24, .19, .12), 'linen'), 20)
-    [rod([(bx - .70 + .1 * i, by + .24, 1.33), (bx - .70 + .1 * i, by + .22, 1.10)], [.006, .010], m, 8) for i, m in enumerate((wood((.3, .15, .06), 'z'), steel(), wood((.22, .05, .04), 'z')))]
-    # the bench, the lilies and the can
-    with spot('bench'): ironbench(2.62, -1.02, st)
-    if st == 'passed':
-        with spot('bench2'): prints([(1.0, -3.4), (1.7, -2.6), (2.1, -1.9)], c=(.62, .44, .05), a=.6, z=.008); prints([(2.3, -1.9), (2.1, -2.7), (1.5, -3.6)], c=(.62, .44, .05), a=.6, z=.008)
-    turn(3.62, -.60, 0, [(0, 0), (.22, 0), (.27, .30), (.29, .34), (.25, .34), (.24, .28), (0, .28)], plaster((.34, .15, .08), .8, .4, 6), 32); nightlily(3.60, -.60, .30, 1.42, 7, 3, -1.05); nightlily(3.66, -.52, .30, 1.0, 3, 6, .22)
-    with spot('door'): wateringcan(1.36, -1.42, 0, .95, 14)
-    broad(1.62, -1.02, 0, .62, 12, 5, (.03, .10, .035), .22); turn(1.62, -1.02, 0, [(0, 0), (.12, 0), (.16, .17), (0, .17)], plaster((.34, .15, .08), .8, .4, 6), 24)
-    with spot('gerald'): snail(-1.72, -1.05)
-    with spot('gnome'): gnome(-3.62, -1.75)
-    with spot('fern'): palm(-3.78, -2.55, 0, 1.5, 13, 5, pot=plaster((.30, .13, .07), .8, .4, 6), c=(.03, .11, .045))
-    palm(3.85, -2.7, 0, 1.35, 12, 8, pot=b, c=(.03, .12, .05)); broad(-1.55, -.42, 0, 1.35, 11, 9, (.028, .10, .04), .28); broad(1.55, -.40, 0, 1.15, 9, 10, (.028, .10, .04), .28); palm(.0, -.30, .0, 1.9, 13, 11, c=(.02, .08, .035)) if False else None; broad(-3.9, -.2, .4, 1.5, 9, 12, (.02, .08, .03), .26)
-    with spot('lanternl'): decolantern(-2.45, -1.55, 2.32, 44, 1.05, circuit='lamp')
-    with spot('lanternr'): decolantern(2.72, -1.55, 2.42, 40, 1.05, circuit='buzz')
-    vine([(-3.4, -.2, 3.5), (-2.9, -.25, 3.0), (-2.6, -.2, 2.5), (-2.7, -.2, 2.0)], 34, 1); vine([(-4.0, -.3, 2.6), (-3.6, -.2, 3.2), (-2.4, -.15, 3.6), (-1.5, -.15, 3.7)], 50, 2, 1.1); vine([(4.0, -.3, 2.4), (3.5, -.2, 3.1), (2.6, -.15, 3.5), (1.4, -.15, 3.75)], 50, 3, 1.1); vine([(1.42, -.18, 3.7), (1.48, -.2, 3.0), (1.36, -.2, 2.5), (1.44, -.2, 2.1)], 30, 4); vine([(-1.45, -.2, .7), (-1.38, -.2, 1.4), (-1.5, -.2, 2.0), (-1.40, -.2, 2.6)], 36, 5)
-    puddle(.95, -2.4, .7, .28, 2); puddle(-1.6, -2.6, .55, .22, 7); puddle(3.0, -2.6, .45, .2, 4); leaves(-.9, -2.5, 1.2, 26, 3); leaves(2.0, -2.8, 1.1, 22, 5); rubble(1.55, -.75, .3, 16, 3, (.10, .16, .13)); fills(75, 100); cobweb(-3.82, -.2, 1.33, .28, seed=2) ; cobweb(-2.0, -.42, 1.35, .3, True, seed=3); strand((-3.0, -.4, 1.9), (-2.4, -1.5, 2.6), .06); weather(.24, .62, .6, (.10, .13, .07))
 def snail(x, y, z=0): m = plaster((.30, .20, .09), .4, .4, 9); ball(x, y, z + .032, .030, m, (1.1, .7, 1), 16); rod([(x - .05, y, z + .012), (x + .02, y, z + .014), (x + .055, y, z + .022), (x + .062, y, z + .045)], [.006, .014, .012, .009], paint((.34, .28, .18), .25), 10, 14); [rod([(x + .062, y + s * .006, z + .05), (x + .072, y + s * .012, z + .072)], .002, paint((.34, .28, .18), .25), 5) for s in (-1, 1)]; slab([(x - .16, .0), (x - .06, .0), (x - .06, .07), (x - .16, .07)], y + .02, .006, wood((.4, .28, .15), 'x'), .001); pane(x - .11, y + .015, .015, .09, .045, paper(T.label('gerald', 'Gerald', (206, 190, 150), (40, 30, 20), w=260, h=120), .8))
 def gnome(x, y):
     """He has been fishing in the drain since 1911."""
@@ -793,61 +550,17 @@ def workbench(x, y, w=1.62, d=.60, h=.88):
     m = wood((.20, .13, .075), 'x', .65, dark=.4); z = wood((.17, .11, .06), 'z', .7, dark=.4); box(x, y, h - .07, w, d, .07, m, .008); [box(x + s * (w / 2 - .07), y + q, 0, .10, .10, h - .07, z, .008) for s in (-1, 1) for q in (-.22, .22)]; box(x, y, .20, w - .1, d - .08, .035, m, .006); box(x, y - d / 2 + .03, h - .20, w - .22, .03, .13, m, .005); v_ = iron((.05, .08, .085), .4); box(x - w / 2 + .20, y - d / 2 - .03, h - .02, .16, .12, .13, v_, .012); box(x - w / 2 + .20, y - d / 2 - .13, h - .02, .16, .05, .13, v_, .012); rod([(x - w / 2 + .20, y - d / 2 - .24, h - .05), (x - w / 2 + .20, y - d / 2 - .0, h - .05)], .014, steel(), 10); rod([(x - w / 2 + .12, y - d / 2 - .23, h - .07), (x - w / 2 + .28, y - d / 2 - .23, h - .03)], .007, steel(), 8)
 def duck(x, y, z, k=1.0): m = wood((.42, .27, .13), 'x', .7); ball(x, y, z + .055 * k, .062 * k, m, (1.6, .85, .85), 20); ball(x + .085 * k, y, z + .135 * k, .038 * k, m, (1.1, .9, 1), 16); rod([(x + .06 * k, y, z + .06 * k), (x + .08 * k, y, z + .13 * k)], .028 * k, m, 12); box(x + .13 * k, y, z + .120 * k, .05 * k, .028 * k, .014 * k, m, .003); [rod([(x - .16 * k + .05 * i, y - .10 * k, z + .004), (x - .14 * k + .05 * i, y - .085 * k, z + .016), (x - .12 * k + .05 * i, y - .10 * k, z + .006)], .004, wood((.55, .38, .2), 'x'), 5, 8) for i in range(4)]
 def fusepanel(x, z, opened=False):
-    g = worn('panel', (.13, .19, .185), .4, .45, (.11, .06, .03)); b = brass(.28); k = paint((.012, .012, .012), .3); s8 = [(x - .30, z), (x + .30, z), (x + .30, z + .70), (x + .22, z + .78), (x + .14, z + .78), (x + .10, z + .84), (x - .10, z + .84), (x - .14, z + .78), (x - .22, z + .78), (x - .30, z + .70)]; slab(s8, -.07, .13, g, .010); hollow([(x + (a - x) * .95, z + .42 + (c - z - .42) * .95) for a, c in s8], [(x + (a - x) * .90, z + .42 + (c - z - .42) * .92) for a, c in s8], -.14, .012, b, .002)
-    for i, (n, a) in enumerate((('VOLTS', 2.2), ('AMPS', .9))): u = x - .12 + .24 * i; turn(u, -.14, z + .60, [(0, 0), (.080, 0), (.085, -.012), (.072, -.016), (0, -.010)], b, 30, axis='y'); turn(u, -.152, z + .60, [(0, 0), (.070, 0)], paint((.60, .55, .40), .4), 30, axis='y'); [rod([(u + .055 * math.cos(t), -.154, z + .60 + .055 * math.sin(t)), (u + .066 * math.cos(t), -.154, z + .60 + .066 * math.sin(t))], .0022, k, 4) for t in np.linspace(.4, 2.74, 9)]; rod([(u, -.155, z + .59), (u + .056 * math.cos(a), -.155, z + .59 + .056 * math.sin(a))], .0028, paint((.4, .02, .02)), 5)
-    [(box(x - .16 + .16 * i, -.145, z + .27, .07, .03, .16, k, .006), rod([(x - .16 + .16 * i, -.16, z + .35), (x - .16 + .16 * i, -.23, z + (.41 if i != 1 else .30))], .010, b, 8), ball(x - .16 + .16 * i, -.24, z + (.42 if i != 1 else .29), .018, paint((.30, .02, .02), .2), n=10)) for i in range(3)]; pane(x, -.142, z + .12, .34, .09, paper(T.label('danger', 'Mind your fingers', (170, 130, 46), (30, 14, 8), w=560, h=150), .5)); [rod([(x + q, -.06, z + .84), (x + q, -.05, z + 2.4)], .011, k, 8) for q in (-.05, .0, .05)]; rod([(x - .2, -.06, z), (x - .22, -.05, z - .4), (x - .5, -.05, z - .55), (x - 1.2, -.04, z - .55)], .010, k, 8, 24)
-    with lit('buzz'): ball(x, -.155, z + .74, .022, glow((1, .12, .05), 10), n=12)
+    """The same fuse box the puzzle shows close up, hung on the wall."""
+    import sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'puzzles')); import fusebox as FB; k = .0665
+    with group((x, -.03, z + .345), scale=k):
+        r = np.random.RandomState(3); FB.box_(False, False); [FB.rotary(a, c, 'ILLT'[r.randint(4)], 90 * r.randint(4)) for a in FB.CX_ for c in FB.CZ_]; [FB.cartridge(s * 3.625, FB.CZ_[r]) for s, r in ((-1, 1), (1, 2))]; FB.lever(-3.22, -3.86, 0); opened or FB.hatch()
+    c = paint((.012, .012, .012), .3); [rod([(x + q, -.05, z + 1.1), (x + q, -.05, z + 2.4)], .0073, c, 8) for q in (-.0233, .0, .0233)]; rod([(x - .2, -.06, z + .02), (x - .22, -.05, z - .4), (x - .5, -.05, z - .55), (x - 1.2, -.04, z - .55)], .010, c, 8, 24)
 def barebulb(x, y, z, power=40, circuit='buzz', drop=1.6):
     k = paint((.015, .015, .015), .5); rod([(x, y, z + .10), (x + .01, y, z + drop)], .006, k, 6); turn(x, y, z + .045, [(0, 0), (.020, 0), (.022, .05), (.012, .07), (0, .07)], brass(.4), 14); turn(x, y, z + .075, [(.03, .05), (.15, -.0), (.155, -.004), (.15, -.006), (.02, .045)], worn('tinshade', (.05, .10, .09), .35, .4), 28)
     with lit(circuit): ball(x, y, z + .010, .040, glow((1, .72, .38), 30), (1, 1, 1.2), 16); lamp((x, y - .06, z - .03), power, (1, .64, .32), .05, .55, .85)
 def anchor(x, y, z, k=1.0, rot=12):
     i = worn('anchor', (.10, .11, .115), .55, .6, (.14, .06, .025))
     with group((x, y, z), 0, 0, k) as e: e.rotation_euler = (math.radians(-6), math.radians(rot), 0); rod([(0, 0, .05), (0, 0, .88)], [.036, .026], i, 12); rod([(-.26, 0, .74), (.26, 0, .74)], .020, i, 10); [ball(s * .27, 0, .74, .034, i, n=12) for s in (-1, 1)]; rod([(.055 * math.cos(a), 0, .94 + .055 * math.sin(a)) for a in np.linspace(0, 6.284, 22)], .014, i, 8); rod([(-.36, 0, .28), (-.24, 0, .09), (0, 0, .02), (.24, 0, .09), (.36, 0, .28)], [.016, .034, .040, .034, .016], i, 12, 26); [slab([(s * .36, .36), (s * .44, .22), (s * .27, .20)], 0, .04, i, .006) for s in (-1, 1)]
-def boathouse(v):
-    """Boathouse. Weathered blue boards and black water. Showpiece: the mahogany speedboat, with the lighthouse sweeping the room behind it."""
-    world((.05, .08, .11), .55); b = brass(.3); st = v['state']; ow, o0, o1 = 2.05, .02, 2.86; pl = T.planks('boatwall', (58, 78, 88), 8, 4.6, .21, 15, damp=((-2.6, .8, 2.2), (2.5, 1.0, 1.6), (3.8, .7, 3.0)), paintc=(52, 88, 98)); wl = oldwall(pl, rough=.7, spec=.3, bump=.6); tb = wood((.13, .11, .095), 'x', .7, dark=.4); tz = wood((.13, .11, .095), 'z', .7, dark=.4)
-    # the wall, with the sea door cut out of it
-    O = [(-ow, -.8), (-ow, 2.36), (-1.55, 2.36), (-1.55, 2.72), (-1.0, 2.72), (-1.0, 3.0), (1.0, 3.0), (1.0, 2.72), (1.55, 2.72), (1.55, 2.36), (ow, 2.36), (ow, -.8)]; X = lambda p: (p[0], 0, p[1]); co, fv, uv = [], [], []
-    for a, c, e, f in ((-4, -ow, -.8, 4.6), (ow, 4, -.8, 4.6), (-ow, -1.55, 2.36, 4.6), (1.55, ow, 2.36, 4.6), (-1.55, -1.0, 2.72, 4.6), (1.0, 1.55, 2.72, 4.6), (-1.0, 1.0, 3.0, 4.6)): j = len(co); co += [(a, 0, e), (c, 0, e), (c, 0, f), (a, 0, f)]; uv += [((x_ + 4), max(0, z_)) for x_, z_ in ((a, e), (c, e), (c, f), (a, f))]; fv.append([j, j + 1, j + 2, j + 3])
-    mesh(co, fv, wl, uv=uv); [mesh([[s * 4, -9.4, -.8], [s * 4, 0, -.8], [s * 4, 0, 4.6], [s * 4, -9.4, 4.6]], [[0, 1, 2, 3]], paper(pl, .75, rep=(1 / 8, 1 / 4.6), tint=(.6, .62, .64), spec=.2), uv=[(0, 0), (9.4, 0), (9.4, 4.6), (0, 4.6)]) for s in (-1, 1)]
-    for p, q in zip(O[:-1], O[1:]): h = abs(p[1] - q[1]) > .01; box((p[0] + q[0]) / 2, -.03, min(p[1], q[1]) - (0 if h else .06), .13 if h else abs(p[0] - q[0]) + .13, .24, abs(p[1] - q[1]) + .06 if h else .13, tz if h else tb, .010)
-    sunburst(0, 3.05, .46, b, -.10, 13, 8, 172, .24); [box(s * 2.55, -.05, 2.60 - .0, .012, .012, 1.4, b, 0) for s in (-1, 1)]
-    sv = T.seaview(); m = clean(paper(sv, .5, emit=.88)); W, H = 5.6, 4.375; zc = 1.10; mesh([[-W / 2, 1.2, zc - H * .52 + .0], [W / 2, 1.2, zc - H * .52], [W / 2, 1.2, zc + H * .48], [-W / 2, 1.2, zc + H * .48]], [[0, 1, 2, 3]], m, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]); SKIES.append([(-ow, 0, -.1), (ow, 0, -.1), (ow, 0, 2.36), (1, 0, 3.0), (-1, 0, 3.0), (-ow, 0, 2.36)])
-    water = clean(material('sea', (.006, .022, .028), .045, spec=1.0)); n, l, p = kit._nodes(water); tc = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 3.2, 1); a = n.new('ShaderNodeTexNoise'); a.inputs['Scale'].default_value = 1.9; a.inputs['Detail'].default_value = 4; l.new(tc.outputs['Object'], mp.inputs[0]); l.new(mp.outputs[0], a.inputs['Vector']); u = n.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .55; u.inputs['Distance'].default_value = .10; l.new(a.outputs['Fac'], u.inputs['Height']); l.new(u.outputs[0], p.inputs['Normal']); mesh([[-2.6, -2.2, -.20], [2.6, -2.2, -.20], [2.6, 1.2, -.20], [-2.6, 1.2, -.20]], [[0, 1, 2, 3]], water)
-    fl = rot90(floorboards((.105, .098, .092), .24, .16, 13, 'boatfloor', .95)); E = -1.96; [mesh([[a, c, 0], [e, c, 0], [e, d, 0], [a, d, 0]], [[0, 1, 2, 3]], fl, uv=[(a + 4, c + 9.4), (e + 4, c + 9.4), (e + 4, d + 9.4), (a + 4, d + 9.4)]) for a, e, c, d in ((-4, 4, -9.4, E), (-4, -2.22, E, 0), (2.22, 4, E, 0))]
-    box(0, E, -.16, 4.44, .10, .165, tb, .010); [box(s * 2.22, E / 2, -.16, .10, -E, .165, wood((.13, .11, .095), 'y', .7, dark=.4), .010) for s in (-1, 1)]; [mesh([[s * 2.24, E, -.8], [s * 2.24, 0, -.8], [s * 2.24, 0, 0], [s * 2.24, E, 0]], [[0, 1, 2, 3]], paint((.02, .03, .03), .6)) for s in (-1, 1)]; [turn(q, E - .10, 0, [(0, 0), (.075, 0), (.06, .04), (.05, .15), (.085, .19), (.085, .22), (0, .24)], iron((.06, .065, .07), .4), 18) for q in (-1.55, 1.02)]
-    X_, hf, tp = runabout(.12, -1.02, -.30); 
-    with spot('engine'): enginebox(X_(.415), -1.02, -.30 + .47, .72, .74, .34)
-    rod([(-1.55, E - .10, .16), (-1.5, -1.75, .06), (-1.42, -1.45, .20)], .014, cloth((.36, .26, .13), 'tweed'), 8, 14); rod([(1.02, E - .10, .16), (1.1, -1.75, .02), (1.42, -1.35, .28)], .014, cloth((.36, .26, .13), 'tweed'), 8, 14); [(ball(q, -1.62, -.02, .085, cloth((.40, .36, .26), 'linen'), (1, 1, 1.5), 16), rod([(q, -1.62, .1), (q, -1.58, .22)], .008, cloth((.36, .26, .13), 'tweed'), 6)) for q in (-.9, .62)]
-    # left: tackle
-    tacklerack(-3.18, v['gone'])
-    with spot('floats'): [(ball(-2.42 + .10 * i, -.12, 2.40 - .16 * i, .085, clean(material('float', c, .06, spec=.9)), n=20), rod([(-2.42 + .10 * i, -.12, 2.48 - .16 * i), (-2.38, -.05, 2.95)], .004, cloth((.34, .27, .15), 'tweed'), 5)) for i, c in enumerate(((.03, .16, .11), (.16, .07, .02), (.03, .10, .14)))]
-    with spot('anchor'): anchor(-3.60, -.95, 0, 1.0, 14)
-    with spot('rope'): coil(-2.35, -2.75, .25, 6)
-    coil(-3.42, -1.75, .20, 4, (.22, .24, .22)); crate(-3.30, -2.45, 0, .62, .46, .36, (.15, .11, .075), -8); bucket(-3.36, -2.45, .375, .11, .19, water=False)
-    # the crate, its lantern, the tide post
-    cx, cy = 1.38, -2.32; crate(cx, cy, 0, .50, .42, .46, (.16, .10, .055), 4)
-    with spot('crate'):
-        if st != 'empty': stormlantern(cx - .10, cy - .02, .475, .95, False, meter=True)
-        if st == 'pair': stormlantern(cx + .13, cy + .07, .475, .95, False, meter=True)
-        gx, gy = 1.78, -1.93; box(gx, gy, 0, .15, .12, 1.52, tz, .010); pane(gx, gy - .063, .06, .12, 1.38, paper(T.gauge(), .6)); box(gx, gy, 1.52, .19, .16, .04, tb, .008)
-        if st == 'empty': [rod([(gx + .078 * s + .01 * i, gy - .064, .26 - .01 * i), (gx + .078 * s + .015, gy - .07, .16 - .02 * i), (gx + .078 * s + .005 * i, gy - .066, .05)], .007, leaf((.03, .075, .03)), 6, 10) for s in (-1, 1) for i in range(3)]; rod([(gx - .08, gy - .066, .285), (gx + .08, gy - .066, .285)], .006, paint((.5, .52, .44), .8), 6)
-    box(cx - .12, cy - .12, .001, .001, .001, .001, tb, 0); bottle(cx + .19, cy - .13, .475, .19, .028, (.03, .09, .05))
-    if st == 'empty': puddle(.4, -2.75, 1.5, .42, 9); puddle(-1.2, -2.5, .9, .3, 8); [rod([(q, w_, .008), (q + .12, w_ - .05, .012), (q + .22, w_ + .03, .008)], .010, leaf((.03, .075, .03)), 6, 12) for q, w_ in ((-.5, -2.6), (.8, -2.85), (1.3, -2.55), (-1.4, -2.9))]
-    if st == 'passed': prints([(.2, -4.2), (.75, -3.4), (1.15, -2.85)], c=(.02, .03, .035), a=.6, z=.006)
-    # right: the bench, the fuse panel, the pots
-    with spot('bench'): workbench(3.10, -.40)
-    wx, wz_ = 3.10, .885; duck(3.18, -.52, wz_, 1.1); [turn(3.46 + .13 * i, -.36, wz_, [(0, 0), (.05, 0), (.05, .12), (.054, .125), (.054, .14), (0, .14)], worn('vtin' + str(i), c, .4, .5), 22) for i, c in enumerate(((.32, .17, .05), (.06, .16, .17), (.26, .05, .04)))]; box(3.44, -.60, wz_, .15, .08, .04, paint((.36, .20, .10), .95), .003, 12); rod([(3.55, -.36, wz_ + .14), (3.60, -.34, wz_ + .30)], .007, wood((.3, .06, .04), 'z'), 8); box(2.96, -.62, wz_, .26, .05, .012, steel(), .002, 20); [crate(2.86, -.44, .235, .40, .34, .26, (.14, .09, .055)), turn(3.36, -.46, .235, [(0, 0), (.10, 0), (.10, .22), (.105, .23), (0, .24)], worn('oil', (.18, .035, .025), .4, .5), 24)]
-    with spot('fuse'): fusepanel(3.16, 1.50, v['open'] == 'fuse')
-    with spot('bulb'): barebulb(2.62, -.95, 2.36, 52)
-    with spot('ring'): lifering(-2.62, 1.42) if False else lifering(3.72, 2.02) if False else None
-    with spot('count'): lobsterpots(2.11, -3.42, v['n'])
-    with spot('lantern'): decolantern(-2.62, -1.70, 2.34, 46, 1.0)
-    [box(0, y, 3.55, 8, .16, .20, tb, .012) for y in (-.6, -2.2)]; [rod([(s * 1.2, -1.4, 3.6), (s * 1.2, -1.4, 3.42)], .01, iron(), 6) for s in (-1, 1)]; [slab([(-1.7 + .0, 3.44 + .10 * i), (1.75, 3.42 + .10 * i), (1.75, 3.45 + .10 * i), (-1.7, 3.47 + .10 * i)], -1.3 - .2 * i, .07, wood((.24, .15, .08), 'x', .6), .01) for i in range(2)]
-    with spot('gull'): stuffedgull(1.78, -1.93, 1.56)
-    moonlight((-ow, ow, .1, 2.6), 90, (.36, .68, .86), (-.4, -4.2, 0), y=-.05, shaft=.42, land=[(-2.4, -3.0, 0), (1.0, -4.2, 0)], bolt_=12)
-    with lit('beam'): o = light('SPOT', (1.75, 3.0, 2.05), (-.9, -4.6, .6), 5200, (1, .90, .66), .12, 58, blend=.6); shaft([(1.55, 0, 1.92), (1.62, 0, 1.72), (-1.2, -4.6, .1), (-3.4, -4.4, 1.3)], (1, .90, .64), .46); GLOW.append(((1.62, 0, 1.80), (1, .93, .72), 1.3, .85, 'beam'))
-    puddle(-.7, -3.6, .8, .26, 3); puddle(1.4, -3.9, .5, .2, 5); puddle(-2.6, -3.4, .4, .16, 6); fills(60, 85); cobweb(-3.98, -.02, 3.7, .9, seed=1); cobweb(3.98, -.02, 3.7, .8, True, seed=2); cobweb(-2.14, -.10, 2.34, .4, True, seed=3); cobweb(2.72, -.18, .80, .22, seed=4); strand((-2.6, -1.7, 2.9), (-3.4, -.2, 3.2), .1); weather(.35, .45, .55, (.16, .18, .17))
 def stuffedgull(x, y, z):
     """A live one, in fact. It has been watching all evening."""
     w = paint((.62, .62, .58), .6); g = paint((.26, .29, .31), .6); ball(x, y, z + .135, .072, w, (1.55, .85, .95), 22); ball(x - .02, y, z + .160, .068, g, (1.65, .92, .72), 20); rod([(x + .06, y, z + .16), (x + .095, y, z + .23)], [.048, .036], w, 14); ball(x + .105, y, z + .245, .040, w, (1.1, .95, 1), 16); rod([(x + .135, y, z + .242), (x + .195, y, z + .230)], [.013, .005], paint((.62, .36, .05), .4), 8); ball(x + .118, y - .036, z + .252, .007, paint((.01, .01, .01), .05), n=8); rod([(x - .10, y, z + .15), (x - .21, y, z + .125)], [.030, .008], paint((.03, .032, .035), .6), 8); [rod([(x + .01 + s * .02, y - .01, z + .08), (x + .01 + s * .02, y - .01, z)], .005, paint((.55, .28, .06), .5), 6) for s in (-1, 1)]

@@ -70,7 +70,7 @@
   const SPOTS = {
     hall: {
       phone:    { kind: 'state', label: 'Telephone', box: [196, 455, 66, 76] },
-      clock:    { kind: 'hide', label: 'Grandfather clock', box: [340, 140, 158, 531] },
+      clock:    { kind: 'hide', label: 'Grandfather clock', box: [350, 140, 148, 531] },
       umbrella: { kind: 'slot', label: 'Umbrella stand', box: [994, 451, 86, 218], near: 'behind the umbrella stand', dud: 'Three umbrellas and a croquet mallet. All bone dry, all innocent.' },
       coats:    { kind: 'tool', tool: 'hatpin', label: 'Coat stand', box: [1058, 256, 176, 420] },
       rug:      { kind: 'level', label: 'Hall rug', box: [300, 700, 840, 165] },
@@ -80,8 +80,8 @@
       case:     { kind: 'mark', label: 'Display case', box: [688, 323, 268, 358] },
       horn:     { kind: 'hide', label: 'Gramophone', box: [141, 294, 195, 384] },
       curtain:  { kind: 'slot', label: 'Curtains', box: [311, 0, 142, 650], near: 'behind the curtain', dud: 'You sweep the curtain aside. A moth looks back at you, offended.' },
-      painting: { kind: 'slot', label: 'Portrait', box: [1220, 105, 191, 231], near: 'behind the portrait', dud: 'The first Lady Gullwick. The eyes really do follow you, but that’s just good painting.' },
-      piano:    { kind: 'puzzle', puzzle: 'piano', label: 'Piano', box: [1121, 303, 375, 436], dud: 'The piano is in perfect tune and hiding nothing at all.' },
+      painting: { kind: 'slot', label: 'Portrait', box: [1220, 88, 191, 231], near: 'behind the portrait', dud: 'The first Lady Gullwick. The eyes really do follow you, but that’s just good painting.' },
+      piano:    { kind: 'puzzle', puzzle: 'piano', label: 'Piano', box: [1129, 276, 369, 427], dud: 'The piano is in perfect tune and hiding nothing at all.' },
     },
     kitchen: {
       table:    { kind: 'state', label: 'Kitchen slate', box: [574, 536, 163, 81] },
@@ -141,23 +141,23 @@
       door:     { label: 'Front door', box: [643, 238, 201, 411], text: 'Bolted, chained and bolted again. The storm has tried the handle twice and gone away in a sulk.' },
       post:     { label: 'The post', box: [649, 628, 150, 58], text: 'Two bills, a seed catalogue and a postcard from a man who is having a lovely time in Whitby.' },
       tablelamp: { label: 'Table lamp', box: [266, 446, 72, 84], lamp: 'buzz', on: 'It buzzes, thinks about it, and comes back on.', out: 'Click. The telephone table has gone very dark and rather sinister.' },
-      tubes:    { label: 'Speaking tubes', box: [215, 35, 106, 361], text: 'You blow down the one marked “Kitchen”. After a moment the kitchen blows back.' },
+      tubes:    { label: 'Speaking tubes', box: [292, 24, 76, 345], text: 'You blow down the one marked “Kitchen”. After a moment the kitchen blows back.' },
       fern:     { label: 'Potted fern', box: [211, 511, 139, 189], text: 'It has lived in this hall for thirty years on cold tea and spite.' },
       boots:    { label: 'Wellingtons', box: [498, 585, 64, 78], text: 'There’s a newt in the left one. He was here first, so you apologise.' },
-      barometer: { label: 'Barometer', box: [975, 315, 66, 65], text: 'The needle points to “Stormy”. Underneath, in pencil, somebody has added “obviously”.' },
-      statue:   { label: 'Bronze lamp', box: [1211, 304, 65, 186], text: 'She has been holding that lamp up since 1911 and would like a sit down.' },
-      admiral:  { label: 'The Admiral', box: [1183, 14, 206, 246], text: 'Admiral Gullwick. He crossed every ocean there is, and got lost twice on the way to the bathroom.' },
+      barometer: { label: 'Barometer', box: [1184, 190, 70, 70], text: 'The needle points to “Stormy”. Underneath, in pencil, somebody has added “obviously”.' },
+      statue:   { label: 'Bronze lamp', box: [1224, 301, 66, 188], text: 'She has been holding that lamp up since 1911 and would like a sit down.' },
+      admiral:  { label: 'The Admiral', box: [114, 44, 184, 216], text: 'Admiral Gullwick. He crossed every ocean there is, and got lost twice on the way to the bathroom.' },
       bags:     { label: 'Luggage', box: [1406, 545, 193, 217], text: 'Somebody’s aunt left it here in 1922. Nobody has dared to open it, in case she’s still cross.' },
       bucket:   { label: 'Bucket', box: [1313, 685, 86, 75], text: 'Drip. You wait. Drip. You leave before it becomes a hobby.' },
     },
     gallery: {
       curtain2: { label: 'The other curtain', box: [582, 0, 141, 650], text: 'Velvet, dust and a cricket ball. It has been there since a very exciting summer.' },
       sun:      { label: 'Sunburst lamp', box: [709, 96, 221, 175], lamp: 'lamp', on: 'The sun comes up. It’s the only one you’ll see tonight.', out: 'Sunset. The whole room holds its breath.' },
-      sea:      { label: 'Picture of the sea', box: [992, 112, 178, 165], text: '“Calm Evening off Gullwick Point”. It must be a very old painting.' },
-      metronome: { label: 'Metronome', box: [1172, 437, 58, 59], text: 'Tick. Tock. Tick. You put it back before you start marching.' },
-      cello:    { label: 'Cello', box: [985, 395, 108, 271], text: 'You pluck the low string. Somewhere in the house a dog sits up and has a think.' },
+      sea:      { label: 'Picture of the sea', box: [1011, 119, 165, 153], text: '“Calm Evening off Gullwick Point”. It must be a very old painting.' },
+      metronome: { label: 'Metronome', box: [1171, 410, 58, 58], text: 'Tick. Tock. Tick. You put it back before you start marching.' },
+      cello:    { label: 'Cello', box: [985, 372, 108, 270], text: 'You pluck the low string. Somewhere in the house a dog sits up and has a think.' },
       harp:     { label: 'Harp', box: [0, 331, 137, 415], text: 'Eleven strings are missing. The spiders have replaced nine of them, and done it rather well.' },
-      bucket:   { label: 'Bucket', box: [885, 631, 68, 58], text: 'Rainwater, in B flat.' },
+      bucket:   { label: 'Bucket', box: [929, 633, 63, 58], text: 'Rainwater, in B flat.' },
     },
     kitchen: {
       range:    { label: 'Kitchen range', box: [354, 475, 399, 194], text: 'It has been alight since the old King’s birthday. Nobody can remember which king.' },
@@ -167,7 +167,7 @@
       bells:    { label: 'Servants’ bells', box: [755, 110, 232, 123], lamp: 'buzz', on: 'The little red bulb is back, buzzing like a wasp in a jam jar.', out: 'You tap the red bulb and it goes out. The silence is delicious.' },
       pans:     { label: 'Pots and pans', box: [775, 249, 206, 102], text: 'You try not to touch them. You touch them. Everybody in the house now knows you’re in the kitchen.' },
       bucket:   { label: 'Mop and bucket', box: [1273, 384, 98, 331], text: 'Grey water and a very tired mop. You know exactly how it feels.' },
-      mouse:    { label: 'Mouse hole', box: [904, 600, 58, 58], text: 'Two bright eyes and a crumb of cheese. The mouse would like to speak to a solicitor.' },
+      mouse:    { label: 'Mouse hole', box: [877, 600, 58, 58], text: 'Two bright eyes and a crumb of cheese. The mouse would like to speak to a solicitor.' },
     },
     library: {
       owl:      { label: 'Stuffed owl', box: [1222, 278, 58, 67], text: 'It looks wise, but it’s full of sawdust. You’ve met people like that.' },
@@ -195,8 +195,8 @@
     conservatory: {
       heron:    { label: 'Bronze heron', box: [744, 352, 118, 136], text: 'He has been watching that pool for forty years. The fish have never once let on.' },
       gerald:   { label: 'Gerald', box: [432, 644, 58, 58], text: 'Gerald has moved eleven inches since Tuesday. He has an alibi for every one of them.' },
-      gnome:    { label: 'Garden gnome', box: [4, 596, 104, 129], text: 'He’s been fishing down the drain all evening. You ask if they’re biting. He says nothing, which is professional.' },
-      fern:     { label: 'Tree fern', box: [0, 533, 182, 275], text: 'It tickles. You are now wearing some of it.' },
+      gnome:    { label: 'Garden gnome', box: [262, 594, 72, 128], text: 'He’s been fishing down the drain all evening. You ask if they’re biting. He says nothing, which is professional.' },
+      fern:     { label: 'Tree fern', box: [0, 501, 151, 275], text: 'It tickles. You are now wearing some of it.' },
       lanternl: { label: 'Hanging lantern', box: [257, 0, 79, 233], lamp: 'lamp', on: 'Warm light, and forty surprised moths.', out: 'The leaves close in a little. They were waiting for that.' },
       lanternr: { label: 'Faulty lantern', box: [1319, 0, 79, 213], lamp: 'buzz', on: 'You flick it with one finger. It comes on out of fright.', out: 'It was going to go out anyway. You’ve only saved it the trouble.' },
     },
@@ -212,7 +212,7 @@
   /* Where the guest in each room stands: x (feet centre), y (feet), height in px. */
   const STAND = {
     hall: [905, 862, 576], gallery: [530, 854, 588], kitchen: [880, 854, 576], library: [880, 854, 571],
-    study: [1062, 854, 565], attic: [100, 866, 571], conservatory: [452, 854, 576], boathouse: [520, 856, 576],
+    study: [1062, 854, 565], attic: [118, 866, 571], conservatory: [452, 854, 576], boathouse: [520, 856, 576],
   };
 
   const TOOLS = {

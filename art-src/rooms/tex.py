@@ -14,10 +14,13 @@ def ramp(v, stops):
     """Colour by value, in clear steps with soft edges: skies and seas painted like the rest of the picture."""
     x = np.array([s[0] for s in stops]); c = np.array([s[1] for s in stops], float); return np.stack([np.interp(v, x, c[:, i]) for i in range(3)], -1)
 def steps(v, n, soft=.25): q = v * n; f = np.floor(q); t = np.clip((q - f - .5 + soft) / (2 * soft), 0, 1); return (f + t * t * (3 - 2 * t)) / n
-def sky(name='sky', w=1200, h=1400, seed=3, sea=.0, moon=(.62, .3), house=False, light=False):
+def brushed(n, seed=0, k=46):
+    """Drag the clouds about with a brush, so that a painted backcloth looks painted."""
+    h, w = n.shape; a, b = noise(h, w, 170, seed + 31, 4), noise(h, w, 170, seed + 32, 4); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); q = cv2.remap(n.astype(np.float32), xx + (a - .5) * k * 5, yy + (b - .5) * k * 2.4, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); f = noise(h, w, 9, seed + 33, 3, 7); return q + (f - .5) * .055
+def sky(name='sky', w=1200, h=1400, seed=3, sea=.0, moon=(.62, .3), house=False, light=False, msize=.062):
     n = noise(h, w, 260, seed, 6, 2.2); y = np.linspace(0, 1, h)[:, None]; yy, xx = np.mgrid[0:h, 0:w]; m = np.hypot(xx - moon[0] * w, yy - moon[1] * h) / w
-    v = np.clip(.18 + (n - .35) * 1.35 + .28 * np.exp(-(m / .28) ** 2) + .1 * y, 0, 1); im = ramp(steps(v, 6), [(0, (6, 14, 26)), (.35, (16, 40, 58)), (.6, (40, 84, 104)), (.85, (118, 168, 172)), (1, (206, 226, 210))])
-    k = np.clip((.062 - m) * w / 3, 0, 1)[..., None]; im = im * (1 - k) + np.array([240, 238, 206]) * k * (1.06 - .42 * steps(np.clip((noise(h, w, 46, seed + 9, 4) - .45) * 3, 0, 1), 3))[..., None]
+    n = brushed(n, seed); v = np.clip(.18 + (n - .35) * 1.35 + .28 * np.exp(-(m / .28) ** 2) + .1 * y, 0, 1); im = ramp(v * .78 + steps(v, 9) * .22, [(0, (6, 14, 26)), (.35, (16, 40, 58)), (.6, (40, 84, 104)), (.85, (118, 168, 172)), (1, (206, 226, 210))])
+    k = np.clip((msize - m) * w / 3, 0, 1)[..., None]; im = im * (1 - k) + np.array([240, 238, 206]) * k * (1.06 - .42 * steps(np.clip((noise(h, w, 46, seed + 9, 4) - .45) * 3, 0, 1), 3))[..., None]
     if sea:
         s = int(h * (1 - sea)); n2 = noise(h - s, w, 40, seed + 1, 5, 6); t = np.linspace(0, 1, h - s)[:, None]; g = np.exp(-((np.linspace(0, 1, w)[None] - moon[0]) / (.05 + .2 * t)) ** 2); v = np.clip(n2 * .55 + g * .45 * (n2 > .45) - .1 + .1 * t, 0, 1); im[s:] = ramp(steps(v, 6), [(0, (5, 18, 28)), (.5, (18, 52, 66)), (.8, (70, 122, 130)), (1, (190, 214, 198))])
         if light:
@@ -225,9 +228,9 @@ def planks(name, c, w, h, pw, seed=0, ppm=256, damp=(), vertical=True, gap=5, na
         else: a[x:x + q] = b.transpose(1, 0, 2)
         x += k
     return wall_over(name, Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), damp, (), seed, .45, w, h, ppm, (.42, .52, .46))
-def garden(name='garden', w=2048, h=1150, seed=61, cols=16, rows=(.16, .37, .58, .79), low=.80):
+def garden(name='garden', w=2048, h=1150, seed=61, cols=16, rows=(.16, .37, .58, .79), low=.80, panes=True, moon=(.73, .20), msize=.062):
     """The storm seen through dirty panes: clouds, a black hedge of wind-blown trees, moss in the corners, two panes gone."""
-    a = np.array(Image.open(sky(name + '-s', w, h, seed, 0, (.73, .20)))).astype(np.float32) * .92; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); n = noise(h, w, 90, seed + 2, 6); r = np.random.RandomState(seed)
+    a = np.array(Image.open(sky(name + '-s', w, h, seed, 0, moon, msize=msize))).astype(np.float32) * .92; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); n = noise(h, w, 90, seed + 2, 6); r = np.random.RandomState(seed)
     for k, (b, c, q) in enumerate(((.60, (10, 30, 36), 170), (.68, (6, 20, 24), 110), (.76, (3, 11, 13), 70))): line = h * b + (noise(4, w, q, seed + 5 + k, 6)[0] - .5) * h * .42; m = np.clip((yy - line[None] + (n - .5) * 46) / 3, 0, 1)[..., None]; a = a * (1 - m) + np.array(c) * m
     I = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(I)
     for x0 in (.09, .30, .93): 
@@ -236,6 +239,7 @@ def garden(name='garden', w=2048, h=1150, seed=61, cols=16, rows=(.16, .37, .58,
             X, Y = x + math.cos(t) * L, y - math.sin(t) * L; d.line([(x, y), (X, Y)], (4, 13, 16), max(1, int(k)))
             if L > 22: [br(X, Y, L * r.uniform(.62, .8), t + s * r.uniform(.2, .55) - .10, k * .66) for s in (-1, 1)]
         br(x, y, L * .32, 1.45, 15)
+    if not panes: return keep(name, I)
     a = np.array(I).astype(np.float32); cw = w / cols; ys = [0] + [int(q * h) for q in rows] + [h]
     for i in range(cols):
         for j in range(len(ys) - 1):
@@ -243,10 +247,11 @@ def garden(name='garden', w=2048, h=1150, seed=61, cols=16, rows=(.16, .37, .58,
             if (i, j) in ((13, 2), (4, 2)): I = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(I); d.polygon([(x0 + 10, y0 + 6), (x1 - 8, y0 + 20), (x1 - 16, y0 + (y1 - y0) * .5), (x0 + cw * .6, y0 + (y1 - y0) * .42), (x0 + cw * .42, y1 - 16), (x0 + 8, y0 + (y1 - y0) * .6)], (3, 10, 14)); d.line([(x0 + 10, y0 + 6), (x1 - 8, y0 + 20), (x1 - 16, y0 + (y1 - y0) * .5), (x0 + cw * .6, y0 + (y1 - y0) * .42), (x0 + cw * .42, y1 - 16), (x0 + 8, y0 + (y1 - y0) * .6), (x0 + 10, y0 + 6)], (84, 118, 118), 2); a = np.array(I).astype(np.float32)
             elif r.uniform() < .09: I = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); crack(I, x0 + r.uniform(8, cw - 8), y0 + 4, 190, r.uniform(1.1, 2), r.randint(9999), 1, (92, 126, 126)); a = np.array(I).astype(np.float32)
     return keep(name, Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)))
-def pollen(name, clean_=(), full=1.0, w=1024, h=512, seed=3, streak=False):
+def pollen(name, clean_=(), full=1.0, w=1024, h=512, seed=3, streak=False, fade=0):
     """Yellow dust, with clean places where somebody has been sitting."""
     r = np.random.RandomState(seed); yy, xx = np.mgrid[0:h, 0:w]; n = noise(h, w, 50, seed, 6); m = np.clip(.52 + (n - .45) * 1.5, 0, 1) * full; sp = cv2.GaussianBlur((r.uniform(size=(h, w)) > .972).astype(np.float32), (0, 0), 1.6) * 5; m = np.clip(m * .82 + sp * .4 * (full > .3) + sp * .25 * full, 0, 1)
     for c, q in clean_: d = np.hypot((xx / w - c) / q, (yy / h - .46) / .60); d = np.minimum(d, np.hypot((np.abs(xx / w - c) - q * .48) / (q * .46), (yy / h - .15) / .50)); k = np.clip((d - .92 + (n - .5) * .22) * 9, 0, 1); m *= .03 + .97 * k; m = np.clip(m + .35 * np.exp(-((d - 1.12) / .07) ** 2) * n, 0, 1)
+    if fade: e = np.minimum(np.minimum(xx, w - xx) / w, np.minimum(yy, h - yy) / h); m *= np.clip((e - .02 - (n - .3) * .16) / fade, 0, 1)     # thins out towards the edges, so there's no straight line
     if streak: m *= np.clip((noise(h, w, 40, seed + 4, 4, 9) - .42) * 3, 0, 1)
     o = np.zeros((h, w, 4), np.uint8); o[..., :3] = np.clip(np.array((226, 172, 28)) * (.72 + .5 * n)[..., None], 0, 255); o[..., 3] = (m * 235).astype(np.uint8); Image.fromarray(o).save(path(name)); return path(name)
 def mosaic(name, seed=0, w=1024, h=256):

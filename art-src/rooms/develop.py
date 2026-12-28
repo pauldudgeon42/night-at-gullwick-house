@@ -22,7 +22,7 @@ class Shot:
         out = np.zeros((s.H, s.W, 3), np.float32)
         for poly, c, a, g in s.info['shafts']:
             if g not in groups: continue
-            m, P = s.poly(poly, 9 * s.px); top = P[:, 1].min(); bot = P[:, 1].max(); m *= np.clip(1.05 - (s.yy - top) / max(1, bot - top), .0, 1) ** .8; q = (s.gx + s.gy * .35); out += (m * (.82 + .18 * np.sin(q * .045) * np.sin(q * .021 + 1)))[..., None] * np.array(c) * a * .22
+            m, P = s.poly(poly, 9 * s.px); top = P[:, 1].min(); bot = P[:, 1].max(); m *= np.clip(1.05 - (s.yy - top) / max(1, bot - top), .0, 1) ** .8; q = (s.gx + s.gy * .35); out += (m * (.82 + .18 * np.sin(q * .045) * np.sin(q * .021 + 1)))[..., None] * np.array(c) * a * .15
         if 'base' in groups:
             for poly, c, a, g in s.info['sheen']: out += s.poly(poly, .8 * s.px)[0][..., None] * np.array(c) * a * .35
         for (x, y), q, c, k, r, g in s.info['glow']:
@@ -37,11 +37,11 @@ class Shot:
             rgb = rgb + (s.emit * m[..., None]) * np.array((1.2, 1.25, 1.4))
         if not hasattr(s, 'brush'):
             r = np.random.RandomState(3); n = cv2.GaussianBlur(r.normal(size=(s.H, s.W)).astype(np.float32), (0, 0), sigmaX=2.6 * s.u, sigmaY=.7 * s.u) * 2.2; n2 = cv2.GaussianBlur(r.normal(size=(s.H, s.W)).astype(np.float32), (0, 0), 5 * s.u) * 8; s.brush = (1 + .030 * n + .030 * n2)[..., None]
-            s.soft = np.clip(np.maximum(smooth(.66, 1.0, (s.gy - 60) / 840) * .9, smooth(190, 0, s.gy) * .75), 0, 1)[..., None]
+            s.soft = np.clip(np.maximum(smooth(.66, 1.0, (s.gy - 60) / 840) * .50, smooth(120, 0, s.gy) * .45), 0, 1)[..., None]
         if not hasattr(s, 'dip'): lz = np.log(np.maximum(s.zz, .1)); s.dip = np.clip(sum(np.clip((cv2.GaussianBlur(lz, (0, 0), r * s.u) - lz), -.03, .03) * w for r, w in ((3, 7), (9, 5))), -.32, .20)[..., None]
         fill = s.dif * np.array((.0105, .0165, .0205), np.float32) * (1 if 'base' in groups else 0); x = rgb + fill; x = x * (1 + s.dip) * s.brush
-        air = np.clip((s.zz - 6.5) / 5, 0, 1)[..., None] * np.array(s.haze, np.float32) * .35; x = x + air + s.overlay(groups) * .7
-        br = np.minimum(np.maximum(x - .9, 0), 3); x = x + .09 * cv2.GaussianBlur(br, (0, 0), 12 * s.px) + .10 * cv2.GaussianBlur(br, (0, 0), 44 * s.px)
+        air = np.clip((s.zz - 6.5) / 5, 0, 1)[..., None] * np.array(s.haze, np.float32) * .16; x = x + air + s.overlay(groups) * .7
+        br = np.minimum(np.maximum(x - .9, 0), 3); x = x + (.08 * cv2.GaussianBlur(br, (0, 0), 12 * s.px) + .075 * cv2.GaussianBlur(br, (0, 0), 44 * s.px)) * np.array((1.10, .90, .74), np.float32)
         for r, w0 in ((1.3, 0.), (2.6, .5)): w = np.clip((s.soft - w0) * 2, 0, 1); x = x * (1 - w) + cv2.GaussianBlur(x, (0, 0), r * s.px) * w
         L = lum(x)[..., None]; x = np.maximum(L + (x - L) * 1.06, 0); t = np.clip(L / .5, 0, 1); x = x * (np.array((.90, 1.0, 1.10)) * (1 - t) + np.array((1.03, 1.0, .95)) * t)
         img = srgb(film(np.power(np.maximum(x * expose, 0) / .18, .93) * .18)).astype(np.float32); img = img + np.array((.004, .012, .019)) * (1 - img) ** 6 * (1 if 'base' in groups else 0)

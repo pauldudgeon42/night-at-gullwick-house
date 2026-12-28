@@ -4,7 +4,10 @@ The eight rooms and the title scene are 3D sets, photographed in Blender like mi
 
 | File | What it holds |
 | --- | --- |
-| `rooms.py`, `things.py` | The rooms, and everything that stands in them |
+| `rooms.py` | The list of rooms, and the title scene |
+| `hall.py`, `music.py`, `kitchen.py`, `library.py`, `study.py`, `attic.py`, `conservatory.py`, `boathouse.py` | One room each: its walls, its light and how it is dressed |
+| `things.py` | Things that stand in the rooms, including everything a clue depends on |
+| `dress.py` | Set dressing the rooms share: worn edges, old books, armchairs, panelling, stained glass, flames |
 | `kit.py`, `furn.py`, `mats.py`, `tex.py` | Shapes, furniture, materials, wallpapers and signs |
 | `age.py` | Dust, grime, cobwebs, puddles, peeling paper and fallen plaster |
 | `stage.py`, `roomshot.py`, `crop.py` | Camera and test pictures |
@@ -19,3 +22,11 @@ They also need the finished faces of the lady and the admiral from `../people-an
 4. `python finals.py manifest` rewrites `js/rooms.js`.
 
 Every set of lamps is rendered apart from the others, so the game can dim, flicker or switch off one set and its shadows go with it. `js/lights.js` does that part.
+
+## Dressing a room
+
+- Give each room one place the eye goes first, something close to the camera, something in the middle and something beyond.
+- Keep a room's own materials to itself: cream and black lacquer in the library, oak and stained glass in the hall, plum silk in the music room, green tile and limewash in the kitchen, tobacco paper and brass in the study, bare boards and stage scenery in the attic, limestone and green bronze in the conservatory, silvered planks in the boathouse.
+- Never add anything that looks like what the room's drawer puzzle counts: chandelier candles, pickle jars, painted gulls, ledgers, hat boxes, orchids or lobster pots.
+- Never put a guest's belongings about the place, or anything else that could be taken for a clue.
+- When something you can click moves, copy its new position from the room's `.json` file into `D.SPOTS` or `D.POKES` in `js/data.js`. Check that nothing in front of it hides it.

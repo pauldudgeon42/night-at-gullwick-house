@@ -26,8 +26,8 @@ def run(room, who, smp=64, k=1.):
     x0 = min(x - BOX[0] * h for x, y, h in spots); x1 = max(x + (BOX[2] - BOX[0]) * h for x, y, h in spots); y0 = min(y - BOX[1] * h for x, y, h in spots); y1 = max(y + (BOX[3] - BOX[1]) * h for x, y, h in spots); a, b, c_, d = max(0, x0), max(0, y0), min(1600, x1), min(900, y1); a, b, c_, d = [round(v * 1.2) / 1.2 for v in (a, b, c_, d)]
     s.render.use_border = s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = a / 1600, c_ / 1600, 1 - d / 900, 1 - b / 900; o = OUT + f'{room}-' + '-'.join(q.split('@')[0] for q in who); f = lambda P: [view(p) for p in P]; W, Hh = int(1920 * k), int(1080 * k)
     R.photograph(o + '.exr', W, Hh, smp); info = dict(boxes={}, groups=GROUPS, shafts=[(f(q), c, al, g) for q, c, al, g in SHAFTS], sheen=[(f(q), c, al, 'base') for q, c, al in SHEEN], glow=[(view(p), F / (p[1] - CY), c, g, r, q) for p, c, g, r, q in GLOW], skies=[f(q) for q in SKIES], crop=(a, b, c_ - a, d - b)); json.dump(info, open(o + '.json', 'w')); json.dump([(x0, y0, x1, y1), (a, b), spots], open(o + '-w.json', 'w'))
-    # a second, quick picture of the guest alone gives a clean outline, loose fibres and all
-    for q in setobj: q.visible_camera = False
+    # a second, quick picture gives a clean outline of the guest, loose fibres and all, with a hole wherever the furniture stands in front
+    for q in setobj: q.is_holdout = True
     stage.render(o + '-a.exr', W, Hh, 24, True, 1, denoise=False); print('INROOM', room, who, round(time.time() - t, 1), flush=True); develop(room, o, k, (x0, y0, x1, y1), (a, b), spots); print('READY', o, round(time.time() - t, 1), flush=True)
 def empty(room, got, S):
     """The same window of the finished room, exactly as the game stacks it."""
