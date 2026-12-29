@@ -69,6 +69,7 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `node tests/regress-test.js` | One check for each fault the final QA found (`docs/qa-report.md`), so none of them comes back. Name a part to run just that one, for example `node tests/regress-test.js accuse`. |
 | `node tests/map-test.js` | The house map and the shelf along the top: right rooms, floors and walking times, no gadget news without the gadget, and nothing covering anything else on nine screen sizes |
 | `node tests/picture-test.js` | Every clue has its own picture and none are missing |
+| `node tests/sound-test.js` | Every room's rain is separate drops and not a hiss, softest in the library and loudest in the boathouse. Thunder follows its lightning, stays within what speakers can play, and everything stops when sound is off or the window is hidden. |
 | `node tests/lights-test.js` | Every room picture exists. Lamps flicker, always come back, never flash more than three times a second, and stay still when the Mac asks for reduced motion. |
 | `node tests/spell-test.js` | Spelling of every line, against a British dictionary (needs `hunspell` with `en_GB`) |
 | `npm run smoke` | The desktop app starts |

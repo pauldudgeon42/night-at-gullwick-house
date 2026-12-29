@@ -102,10 +102,20 @@ None of these stops anybody finishing or solving a night.
 - A second blind round on the fixed version. The fixes are checked by the tests above, not by fresh players.
 - Loading time on a slow connection, beyond the check that a slow picture never shows a blank room.
 
+## Rain, thunder and lightning
+
+- **Rain:** it was one four-second loop of filtered noise, the same in every room. It is now built from separate drops landing on what each room has: glass, window panes, slates, tin, stone or water. The rooms inside the house are the softest and the boathouse is the loudest.
+- **Lightning:** the flash was about a tenth of a second long and easy to miss. It now flickers twice and fades over about a second, with a bolt in the window when it is close. It still never flashes more than three times a second.
+- **Thunder:** it now follows its lightning, sooner and louder when close. The old thunder went past full volume and could crackle; it no longer does.
+- **With "reduce motion" on,** there is thunder but no flash.
+- **Leaks** make a small sound as the drop lands.
+- **Sound stops** while the window is hidden.
+
 ## Last full run
 
 On 29 December 2026, in Chromium on Linux.
 
-- **Every suite,** 88 parts, passed on one copy of the game. After that, quotation marks inside speech, one line of dialogue, the spelling test's word list and the height of the conversation panel changed. The conversation, dialogue and spelling tests were run again on the result and passed.
-- **Desktop app:** the self-check passed on Linux before the last height change. The Mac app hasn't been rebuilt.
+- **Every suite,** 88 parts, passed on the finished code, as did the sound, lamps and spelling tests.
+- **Desktop app:** the self-check passed on Linux. The Mac app hasn't been rebuilt.
+- **Sound** was checked by measuring recordings of the game, not by a person listening to it on a Mac.
 - **Not checked by a person yet:** the new conversations haven't been back to blind testers, and nobody has measured how much harder the game is without "Show spots".
