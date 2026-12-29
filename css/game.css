@@ -458,3 +458,4 @@ body.talking #scene .layer { transform: scale(1.09); filter: brightness(.62) sat
 @media (max-width: 560px) { .desk .mini b { -webkit-line-clamp: 2; font-size: 15px; line-height: 1.1; } .desk .has .wait, .has .wait { flex: 1 1 calc(50% - 46px); line-height: 1.15; } .has .held + .btn, .desk.has .held .btn { flex: 1 1 100%; } }
 .mutter { z-index: 6; background: rgba(12, 17, 20, .93); box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
 .goto { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 3px 12px 3px 5px; color: #1d3f35; background: #e6efdc; border: 1.5px solid #1f6246; border-radius: 4px; text-align: left; line-height: 1.1; } .goto .cp { width: 36px; } .goto i { display: block; font-size: 14px; color: #48604f; } .goto small { margin-left: 4px; font-size: 14px; } .goto:hover { background: #f4faea; }
+@media (min-height: 560px) and (min-width: 900px) { #talk .tk-said { max-height: 290px; } }

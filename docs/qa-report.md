@@ -104,4 +104,8 @@ None of these stops anybody finishing or solving a night.
 
 ## Last full run
 
-RUNRESULT
+On 29 December 2026, in Chromium on Linux.
+
+- **Every suite,** 88 parts, passed on one copy of the game. After that, quotation marks inside speech, one line of dialogue, the spelling test's word list and the height of the conversation panel changed. The conversation, dialogue and spelling tests were run again on the result and passed.
+- **Desktop app:** the self-check passed on Linux before the last height change. The Mac app hasn't been rebuilt.
+- **Not checked by a person yet:** the new conversations haven't been back to blind testers, and nobody has measured how much harder the game is without "Show spots".

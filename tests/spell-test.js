@@ -10,16 +10,16 @@ function strings(src) {
   code(''); return out;
 }
 const lines = [];
-for (const f of ['data', 'case', 'game', 'puzzles', 'examine', 'cast', 'talk', 'house']) for (const s of strings(fs.readFileSync(`${ROOT}/js/${f}.js`, 'utf8'))) {
+for (const f of ['data', 'case', 'game', 'puzzles', 'examine', 'cast', 'talk', 'house', 'guide', 'dialogue', 'lines']) for (const s of strings(fs.readFileSync(`${ROOT}/js/${f}.js`, 'utf8'))) {
   const t = s.replace(/aria-describedby="\w+"/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/(aria-label|title|placeholder|alt)="([^"]*)"/g, '>$2<').replace(/<\/?(?:b|i|em|span|u)\b[^<>]*>/g, '').replace(/<[^<>]*>/g, ' | ').replace(/&\w+;/g, ' ').replace(/[<>]/g, ' ').replace(/&nbsp;/g, ' ');
   if (/translate[XY]?\(|cubic-bezier\(|^button, |rgba\(|^img\/|px Gochi|^\.\w/.test(t)) continue;                              // drawing instructions
   if (/^[\w.$:|#\-\[\]="' \u0000]*$/.test(t) && !/[A-Za-z]{2,} [a-z]{2,}/.test(t)) continue;         // names of things in the code, not words on the screen
   lines.push([f, t]);
 }
 lines.push(['index', fs.readFileSync(ROOT + '/index.html', 'utf8').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]*>/g, ' ')]);
-const OK = new Set(`Arkwright Biscuit hatpin Brine Crane Dash Fairweather Fennick Gullwick Gullwicks Odette Pottle Quill Rory Sable Tess Thrupp Elmo Elmo’s`.split(' '));
+const OK = new Set(`Arkwright Biscuit hatpin Brine Crane Dash Fairweather Fennick Gullwick Gullwicks Odette Pottle Quill Rory Sable Tess Thrupp Elmo Elmo’s hatpins shan tck poopa Skinter`.split(' '));
 const SHORT = /^(?:is|was|has|had|does|did|do|could|would|should|have|are|were|must|need|ca|wo)n't$|^(?:[a-z]+)'(?:s|ve|ll|re|d|m)$/i;
-const words = [...new Set(lines.flatMap(([, t]) => t.replace(/#[a-z]+ \[|\{o\w+\}|https?:\S+|\.\/\S+|(?:rgba|url)\([^)]*\)/g, ' ').replace(/[\u0000{}|]/g, ' ').replace(/’/g, "'").match(/[A-Za-zÀ-ÿ]+(?:'[a-z]+)?/g) || []))];
+const words = [...new Set(lines.flatMap(([, t]) => t.replace(/#[a-z]+ \[|\{[ox]\w*\}|https?:\S+|\.\/\S+|(?:rgba|url)\([^)]*\)/g, ' ').replace(/[\u0000{}|]/g, ' ').replace(/’/g, "'").match(/[A-Za-zÀ-ÿ]+(?:'[a-z]+)?/g) || []))];
 const bad = execFileSync('hunspell', ['-d', 'en_GB', '-l'], { input: words.map(w => SHORT.test(w) ? w.replace(/(?:n't|'\w+)$/, m => m === "n't" ? '' : '') : w).filter(w => !/^(ca|wo)$/i.test(w)).join('\n') }).toString().split('\n').filter(w => w && !OK.has(w) && !['Esc', 'svg'].includes(w));
 const where = w => { const [f, t] = lines.find(([, t]) => t.replace(/’/g, "'").includes(w)); const i = t.replace(/’/g, "'").indexOf(w); return `${f}: …${t.slice(Math.max(0, i - 40), i + 40).replace(/\u0000/g, '_')}…`; };
 const odd = lines.flatMap(([f, t]) => [[/\b([a-z]+) \1\b/i, 'said twice'], [/[a-z] {2,}[a-z]/i, 'two spaces'], [/ [,.;:!?](?!\.)/, 'space before a stop'], [/[a-z]'[a-z]/, 'straight apostrophe'], [/\b(color|favorite|gray|center|realize|theater|neighbor|honor)\b/i, 'American spelling'], [/—/, 'long dash']].flatMap(([r, n]) => { const m = r.exec(t); return m ? [`${n}: ${f}: …${t.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\u0000/g, '_')}…`] : []; }));
