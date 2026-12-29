@@ -104,18 +104,17 @@ None of these stops anybody finishing or solving a night.
 
 ## Rain, thunder and lightning
 
-- **Rain:** it was one four-second loop of filtered noise, the same in every room. It is now built from separate drops landing on what each room has: glass, window panes, slates, tin, stone or water. The rooms inside the house are the softest and the boathouse is the loudest.
+- **Rain:** the closed rooms keep the original rain at about half its loudness or less, quietest in the library. The glasshouse and the boathouse use a real public-domain recording of rain on a window, brightened for the glass and given a tinny colour for the boathouse roof. A first attempt, built from separate drops that rang, sounded like wood blocks and was thrown away.
 - **Lightning:** the flash was about a tenth of a second long and easy to miss. It now flickers twice and fades over about a second, with a bolt in the window when it is close. It still never flashes more than three times a second.
 - **Thunder:** it now follows its lightning, sooner and louder when close. The old thunder went past full volume and could crackle; it no longer does.
 - **With "reduce motion" on,** there is thunder but no flash.
-- **Leaks** make a small sound as the drop lands.
 - **Sound stops** while the window is hidden.
 
 ## Last full run
 
 On 29 December 2026, in Chromium on Linux.
 
-- **Every suite,** 88 parts, passed on the finished code, as did the sound, lamps and spelling tests.
+- **Every suite,** 88 parts, passed just before the rain was changed a second time. After that the sound, lamps and spelling tests were run again, with the parts covering starting, joining clues, the notebook pages, walking about and guests moving. All passed.
 - **Desktop app:** the self-check passed on Linux. The Mac app hasn't been rebuilt.
 - **Sound** was checked by measuring recordings of the game, not by a person listening to it on a Mac.
 - **Not checked by a person yet:** the new conversations haven't been back to blind testers, and nobody has measured how much harder the game is without "Show spots".

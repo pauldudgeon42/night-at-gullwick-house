@@ -1,6 +1,6 @@
-/* All the sound is made on the spot with Web Audio: each room's own rain, thunder, a music box and small effects. */
+/* The sound, nearly all of it made on the spot with Web Audio: rain (with one real recording, in rain.js), thunder, a music box and small effects. */
 (function () {
-  let ctx, master, musicBus, rainBus, storm, echo, where = 'title', falling = null, timer = null, next = 0, step = 0;
+  let ctx, master, musicBus, rainBus, storm, where = 'title', falling = null, timer = null, next = 0, step = 0;
   const on = { sound: true, music: true };
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
   function noise(sec) { const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; } return b; }
@@ -13,70 +13,36 @@
       const d = ctx.createDelay(1), f = ctx.createGain(); d.delayTime.value = .38; f.gain.value = .32; musicBus.connect(d); d.connect(f); f.connect(d); f.connect(master);
       rainBus = ctx.createGain(); rainBus.gain.value = on.sound ? 1 : 0; rainBus.connect(master);
       storm = ctx.createGain(); storm.gain.value = .5; const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -12; cap.knee.value = 6; cap.ratio.value = 14; cap.attack.value = .003; cap.release.value = .3; storm.connect(cap); cap.connect(master);      // thunder is big, but never bigger than the speakers
-      echo = ctx.createConvolver(); echo.buffer = emptyRoom(); echo.connect(rainBus); rainIn(where, .01);
+      rainIn(where, .01);
       next = ctx.currentTime + .4; timer = setInterval(tick, 120);
     } catch (err) { ctx = null; }
   }
 
-  /* The rain. It is never one steady hiss: it's thousands of separate drops, each landing on whatever that room has over it or at its window,
-     with the far-off rain on the garden very low behind them. Each room has two loops of different lengths, so the pattern doesn't come round.
-     A surface is [ring in Hz, how loud, how long it rings in seconds]..., plus the knock of the drop itself (tap) and how dull the knock is (soft: 0 to 1). */
-  const ON = {
-    glass: { tap: .55, len: .0022, soft: .15, ring: [[2350, .34, .011], [3720, .26, .007], [5350, .12, .004]] },
-    pane: { tap: .6, len: .003, soft: .45, ring: [[1450, .30, .010], [2500, .14, .006]] },
-    tin: { tap: .35, len: .003, soft: .3, ring: [[560, .30, .050], [1130, .34, .060], [1910, .24, .042], [2870, .13, .026]] },
-    slate: { tap: .8, len: .006, soft: .72, ring: [[310, .42, .016], [640, .22, .009]] },
-    stone: { tap: .9, len: .004, soft: .6, ring: [[900, .10, .005]] },
-    grass: { tap: .9, len: .006, soft: .8, ring: [] },
-    garden: { tap: 1, len: .012, soft: .9, ring: [] },
-    water: { tap: .15, len: .002, soft: .5, ring: [[820, .5, .020]], rise: 1.5 },
-  };
-  /* on: what the drops land on, how many a second, how loud. lid: how much the walls muffle it, in Hz. gust: how far the wind swells it. */
+  /* The rain. Inside the house it's one soft wash, turned down behind the walls. Under glass and under tin it's a recording of real rain on a window.
+     colour is a list of [filter, Hz, dB, Q]. */
   const RAIN = {
-    title: { on: [['garden', 420, .10], ['grass', 90, .16], ['stone', 26, .20]], lid: 5200, echo: 0, gust: .30, vol: .50 },                         // out on the path
-    hall: { on: [['garden', 260, .07], ['stone', 14, .13], ['pane', 16, .20]], lid: 2100, echo: .55, gust: .30, vol: .70 },                          // the front door and the fanlight, in a big stone hall
-    gallery: { on: [['garden', 240, .06], ['pane', 24, .24]], lid: 1900, echo: .22, gust: .35, vol: .70 },                                            // one tall window, behind heavy curtains
-    kitchen: { on: [['garden', 220, .06], ['pane', 13, .22], ['water', 5, .20]], lid: 2300, echo: .16, gust: .25, vol: .70 },                         // a small window in a thick wall, and a gutter outside it
-    library: { on: [['garden', 220, .06], ['pane', 9, .20]], lid: 1300, echo: .06, gust: .35, vol: .70 },                                             // the quietest room: books all round
-    study: { on: [['garden', 200, .05], ['pane', 34, .26]], lid: 2600, echo: .10, gust: .50, vol: .70 },                                              // the big round window, high up in the wind
-    attic: { on: [['garden', 160, .05], ['slate', 70, .27], ['pane', 10, .14]], lid: 3000, echo: .14, gust: .40, vol: .55 },                          // right under the slates
-    conservatory: { on: [['garden', 160, .04], ['glass', 80, .30], ['pane', 40, .22]], lid: 8500, echo: .20, gust: .40, vol: .55 },                   // glass on every side
-    boathouse: { on: [['garden', 160, .05], ['tin', 40, .22], ['water', 22, .14]], lid: 6500, echo: .14, gust: .35, vol: .55 },                       // a tin roof, with the sea at the door
+    title: { vol: .15 }, hall: { vol: .08 }, gallery: { vol: .07 }, kitchen: { vol: .07 }, library: { vol: .05 }, study: { vol: .07 }, attic: { vol: .10 },
+    conservatory: { real: true, vol: .27, colour: [['highshelf', 3200, 6]] },                                                                             // nearer and brighter: glass on every side
+    boathouse: { real: true, vol: .27, colour: [['peaking', 470, 7, 5], ['peaking', 1180, 11, 6], ['peaking', 2140, 11, 7], ['peaking', 3350, 9, 7]] },      // a tin roof hums a little under steady rain
   };
-  const RATE = 24000, loops = {};
-  /* A dozen or so slightly different drops for one surface. Building these once and scattering them is what keeps this quick. */
-  function drops(k) {
-    const m = ON[k];
-    return Array.from({ length: 18 }, () => {
-      const pitch = .82 + Math.random() * .42, long = Math.max(m.len * 6, ...m.ring.map(r => r[2] * 3.6)), d = new Float32Array(Math.ceil(long * RATE)); let low = 0;
-      for (let i = 0; i < d.length; i++) { const t = i / RATE; low += (Math.random() * 2 - 1 - low) * (1 - m.soft); d[i] = m.tap * low / Math.sqrt(1 - m.soft * .9) * Math.exp(-t / m.len) * Math.min(1, t / .0004); }
-      for (const [f, v, len] of m.ring) { const p = Math.random() * 6.28, a = v * (.5 + Math.random()); for (let i = 0; i < d.length; i++) { const t = i / RATE; d[i] += (1 - i / d.length) * a * Math.sin(p + 6.2832 * f * pitch * t * (1 + (m.rise || 0) * t * 12)) * Math.exp(-t / len) * Math.min(1, t / .0008); } }
-      return d;
+  let wash = null, glass = null;
+  /* The recording, with its end faded into its start so the join can't be heard, and the two ears half a loop apart. Always the same loudness as the wash. */
+  function onGlass() {
+    return glass = glass || new Promise((ok, no) => ctx.decodeAudioData(Uint8Array.from(atob(window.RAIN_ON_GLASS), c => c.charCodeAt(0)).buffer, ok, no)).then(a => {
+      const d = a.getChannelData(0).subarray(Math.round(a.sampleRate * .15), -Math.round(a.sampleRate * .15)), x = a.sampleRate, n = d.length - x, one = new Float32Array(n), b = ctx.createBuffer(2, n, a.sampleRate); let sum = 0;
+      for (let i = 0; i < n; i++) { one[i] = i < x ? d[i] * Math.sqrt(i / x) + d[n + i] * Math.sqrt(1 - i / x) : d[i]; sum += one[i] * one[i]; }
+      const k = .07 / Math.sqrt(sum / n); for (const c of [0, 1]) { const o = b.getChannelData(c); for (let i = 0; i < n; i++) o[i] = k * one[(i + c * (n >> 1)) % n]; } return b;
     });
   }
-  function rainLoop(id, sec) {
-    const b = ctx.createBuffer(2, RATE * sec, RATE), L = b.getChannelData(0), R = b.getChannelData(1), n = L.length;
-    for (const [k, many, vol] of RAIN[id].on) {
-      const set = drops(k);
-      for (let j = many * sec / 2; j > 0; j--) {      // half the drops in each of the two loops
-        const d = set[Math.floor(Math.random() * set.length)], pan = Math.random(), v = vol * (.12 + 1.3 * Math.pow(Math.random(), 3.2)), l = v * Math.cos(pan * 1.57), r = v * Math.sin(pan * 1.57); let at = Math.floor(Math.random() * n);
-        for (let i = 0; i < d.length; i++) { L[at] += d[i] * l; R[at] += d[i] * r; if (++at === n) at = 0; }      // a drop at the very end carries on at the start, so the join can't be heard
-      }
-    }
-    return b;
-  }
-  function emptyRoom() { const b = ctx.createBuffer(2, ctx.sampleRate * .9, ctx.sampleRate); for (const c of [0, 1]) { const d = b.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += (Math.random() * 2 - 1 - low) * .35; d[i] = low * Math.exp(-i / ctx.sampleRate / .19); } } return b; }
-  /* Fades one room's rain out and the next one's in. */
+  /* Fades one room's rain out and the next one's in. Rooms that share the same wash only change how loud it is. */
   function rainIn(id, fade = 1.1) {
-    if (falling && falling.id === id) return; const t = ctx.currentTime, W = RAIN[id], old = falling; if (!W) return;
-    if (old) { old.out.gain.setTargetAtTime(0, t, fade / 3); old.src.forEach(s => s.stop(t + fade * 2)); }
-    const out = ctx.createGain(), lid = ctx.createBiquadFilter(), wind = ctx.createGain(), wet = ctx.createGain(), src = [];
-    out.gain.setValueAtTime(0, t); out.gain.setTargetAtTime(W.vol, t, fade / 3); lid.type = 'lowpass'; lid.frequency.value = W.lid; lid.Q.value = .4; wet.gain.value = W.echo; wind.gain.value = 1 - W.gust * .5;
-    [[.071, .30], [.113, .20]].forEach(([f, v]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = W.gust * v; o.connect(g); g.connect(wind.gain); o.start(t); src.push(o); });      // slow gusts that never line up
-    lid.connect(wind); wind.connect(out); out.connect(rainBus); out.connect(wet); wet.connect(echo); const me = falling = { id, out, src }, made = loops[id] = loops[id] || [];
-    [13, 9.7].forEach((sec, i) => setTimeout(() => {      // made one at a time, so opening a door never sticks
-      if (falling !== me) return; const b = made[i] = made[i] || rainLoop(id, sec), s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(lid); s.start(ctx.currentTime, Math.random() * b.duration); src.push(s);
-    }, i * 90));
+    const W = RAIN[id], t = ctx.currentTime, old = falling; if (!W || old && old.id === id) return;
+    if (old && !old.real && !W.real) { old.id = id; old.out.gain.setTargetAtTime(W.vol, t, fade / 3); return; }
+    if (old) { old.out.gain.setTargetAtTime(0, t, fade / 3); if (old.src) old.src.stop(t + fade * 2); }
+    const out = ctx.createGain(), me = falling = { id, out, real: !!W.real, src: null }; out.gain.setValueAtTime(0, t); out.gain.setTargetAtTime(W.vol, t, fade / 3); out.connect(rainBus);
+    const play = (buffer, colour) => { if (falling !== me) return; const s = me.src = ctx.createBufferSource(); s.buffer = buffer; s.loop = true; let last = s; for (const [type, hz, dB, q] of colour) { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.gain.value = dB; if (q) f.Q.value = q; last.connect(f); last = f; } last.connect(out); s.start(); };
+    const plain = () => play(wash = wash || noise(12), [['highpass', 500, 0]]);
+    if (W.real) onGlass().then(b => play(b, W.colour)).catch(plain); else plain();
   }
   function tone(f, t, len, vol, type = 'sine', bus = master) { if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .05); }
   const box = (n, t, v) => { tone(hz(n), t, 1.6, v, 'sine', musicBus); tone(hz(n + 12), t, .7, v * .35, 'sine', musicBus); tone(hz(n + 24), t, .25, v * .12, 'triangle', musicBus); };
@@ -121,8 +87,6 @@
       if (near > .5) { burst(.38, 620 * open, 1.5 * near, 'lowpass', 1, storm); burst(2.6, 110 * open, 5 * near, 'lowpass', 1, storm); setTimeout(() => burst(1.6, 80 * open, 4 * near, 'lowpass', 1, storm), 500); }
       for (let i = 0, at = near > .5 ? .9 : 0; i < 4; i++) { roll(at, 1.5 + Math.random() * 1.2, (62 + 40 * Math.random()) * open, (.6 + 3.2 * near) * (1 - i * .19)); at += .45 + Math.random() * .7; }
     },
-    /* A leak, heard as the drop you can see lands. Quiet, and never twice the same. */
-    drip: () => { if (!ctx || !on.sound) return; const t = ctx.currentTime, v = .010 + Math.random() * .014, f = (where === 'attic' ? 520 : 760) * (.92 + Math.random() * .16), o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.7, t + .05); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .09); o.connect(g); g.connect(rainBus); g.connect(echo); o.start(t); o.stop(t + .1); if (where === 'attic') tone(212, t, .6, v * .7, 'sine', rainBus); if (where === 'hall') tone(1240, t, .22, v * .35, 'sine', rainBus); },
     note: n => { if (!ctx || !on.sound) return; const t = ctx.currentTime, k = Math.pow(2, (60 - n) / 24); tone(hz(n), t, 1.5 * k, .22, 'triangle'); tone(hz(n + 12), t, .7 * k, .07); tone(hz(n + 19), t, .35 * k, .025); burst(.02, 900, 1.1, 'bandpass', 3); },
     lean: () => { burst(.30, 520, .8, 'lowpass'); burst(.22, 1700, .22, 'bandpass', 1); },
     pencil: () => [0, 90, 150, 260, 330, 470, 540, 640, 760].forEach((d, i) => setTimeout(() => burst(.05 + (i % 3) * .025, 3100 + (i % 4) * 420, .5, 'bandpass', 2.5), d)),

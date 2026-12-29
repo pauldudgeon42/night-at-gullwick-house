@@ -1,5 +1,5 @@
-/* Listens to the rain in every room through the real sound code: separate drops and not a hiss, soft in the house and stronger under glass and tin,
-   no click where a loop joins, one room at a time, silent when sound is off or the window is hidden. Also that thunder follows its lightning.
+/* Listens to the rain in every room through the real sound code: a steady wash with nothing knocking in it, turned down in the closed rooms,
+   stronger under glass and tin, one room at a time, silent when sound is off or the window is hidden. Also that thunder follows its lightning.
    Needs Playwright. Run: node tests/sound-test.js */
 const { chromium } = require('playwright'), path = require('path'), assert = require('assert'), PAGE = 'file://' + path.resolve(__dirname, '..') + '/index.html';
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -14,8 +14,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     }, r); await pg.close();
   }
   const say = r => `${r} ${R[r].loud.toFixed(1)} dB, spikiness ${R[r].spiky.toFixed(0)}`;
-  for (const r in R) { assert(R[r].spiky > 6, `${say(r)}: that is a hiss, not rain`); assert(R[r].peak < .35, `${r} is too loud`); assert(R[r].loud < -30 && R[r].loud > -62, say(r)); }
-  const house = ['hall', 'gallery', 'kitchen', 'library', 'study']; for (const h of house) { for (const o of ['attic', 'conservatory', 'boathouse']) assert(R[h].loud < R[o].loud - 1.5, `${say(h)} should be softer than ${say(o)}`); if (h !== 'library') assert(R.library.loud < R[h].loud, `${say('library')} should be the quietest, but ${say(h)}`); }
+  for (const r in R) { assert(R[r].spiky < 7, `${say(r)}: something is knocking`); assert(R[r].peak < .35, `${r} is too loud`); assert(R[r].loud < -30 && R[r].loud > -62, say(r)); }
+  const house = ['hall', 'gallery', 'kitchen', 'library', 'study']; for (const h of house) { for (const o of ['attic', 'conservatory', 'boathouse']) assert(R[h].loud < R[o].loud - 1.5, `${say(h)} should be softer than ${say(o)}`); assert(R[h].loud < R.title.loud - 4, `${say(h)} should be well below ${say('title')}`); if (h !== 'library') assert(R.library.loud < R[h].loud, `${say('library')} should be the quietest, but ${say(h)}`); }
   assert(R.boathouse.loud >= Math.max(...house.map(h => R[h].loud)) + 4, 'the boathouse is the loud one'); for (const r in R) if (r !== 'conservatory') assert(R.conservatory.bright > R[r].bright, `glass should be brighter than ${r}`);
   /* the real thing: walking about, the switch, the hidden window, and thunder after lightning */
   const pg = await open(); await pg.addInitScript(() => { const A = window.AudioContext; window.AudioContext = function () { return window.tape = new A(); }; window.heard = []; }); await pg.goto(PAGE); await pg.waitForSelector('#stage.ready');
