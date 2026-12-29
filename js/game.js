@@ -105,7 +105,7 @@
   let lateT;
   function spend(k) {
     if (S.used === undefined) return; const before = Math.floor(S.used / 30); S.used += cost(k);
-    if (C.twists.includes('restless') && Math.floor(S.used / 30) !== before) { const was = $('guest').innerHTML; toast('You hear doors. The guests are on the move.'); guest(); if (!talk && $('guest').innerHTML !== was) arrive(); }
+    if (C.twists.includes('restless') && Math.floor(S.used / 30) !== before) { toast('You hear doors. The guests are on the move.'); guest(); }
     hud(); if (timed() && !S.late && S.used >= budget()) { S.late = true; save(); clearTimeout(lateT); lateT = setTimeout(() => { if (!talk && !sheet && !$('say').hidden) lateT = setTimeout(lateSheet, 4500); else lateSheet(); }, talk ? 7000 : 1500); }
   }
   function learn(id) { if (has(id)) return false; S.known.push(id); S.when[id] = { t: S.used, r: S.room }; const k = clue(id); if (k.type === 'tool' && k.value === 'there') mark('how', k.tool, 'x', { by: 'clue', id }); if (k.type === 'mag') for (const f of [id, ...(k.wedge ? ['hint:fate'] : [])]) if (!S.facts.includes(f)) { S.facts.push(f); S.noted[f] = { n: S.night, t: S.used }; } if (k.sign) learn(k.sign); if (k.type === 'watch' && !S.met.includes(k.who)) S.met.push(k.who); if (k.type === 'worry' && !S.told.includes(k.who)) S.told.push(k.who); hud(true); return true; }
@@ -139,7 +139,7 @@
   function put(box, html) { const e = document.activeElement, q = box.contains(e) && e.dataset.a && `[data-a="${e.dataset.a}"]${e.dataset.v ? `[data-v="${e.dataset.v}"]` : ''}`; box.innerHTML = html; const to = q && box.querySelector(q); if (to) to.focus({ preventScroll: true }); }
   function guest() {
     const who = homes()[S.room], [x, y, h] = D.STAND[S.room], w = h * .38;
-    put($('guest'), who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.inroom(who, S.room)}<span class="tag">${nm(who)}</span></button>` : ''); nudge();
+    put($('guest'), who ? `<button data-a="talk" data-v="${who}" style="left:${(x - w / 2) / 16}%;top:${(y - h) / 9}%;width:${w / 16}%;height:${h / 9}%" aria-label="Talk to ${nm(who)}">${Art.inroom(who, S.room)}<span class="tag">${nm(who)}</span></button>` : ''); nudge(); tally();
   }
   const place = ([x, y, w, h]) => `left:${x / 16}%;top:${y / 9}%;width:${w / 16}%;height:${h / 9}%`;
   /* Things that are only there to be poked at: looking is free, and a lamp can be switched on and off. */
@@ -158,7 +158,7 @@
     const g = homes()[S.room] && D.STAND[S.room], gw = g && g[2] * .38, hid = ([x, y, w, h]) => g && Math.abs(x + w / 2 - g[0]) < gw / 2 && y + h / 2 > g[1] - g[2] && y + h / 2 < g[1];
     const all = [...Object.entries(D.POKES[S.room]).filter(([, s]) => !hid(s.box)).map(([id, s]) => [id, s, 'poke']), ...Object.entries(D.SPOTS[S.room]).map(([id, s]) => [id, s, looked(S.room, id, s) ? 'seen' : ''])].sort((a, b) => b[1].box[2] * b[1].box[3] - a[1].box[2] * a[1].box[3]);
     $('spots').className = prefs.spots ? 'show' : '';
-    put($('spots'), all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}${c === 'seen' ? ', looked at' : ''}"${s.kind === 'count' ? ' data-low' : ''}><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join('')); nudge();
+    put($('spots'), all.map(([id, s, c]) => `<button class="${c}" data-a="${c === 'poke' ? 'poke' : 'look'}" data-v="${id}" style="${place(s.box)}" aria-label="${s.label}${c === 'seen' ? ', looked at' : ''}"${s.kind === 'count' ? ' data-low' : ''}><span class="tag">${s.label}</span>${c === 'poke' ? '' : '<i></i>'}</button>`).join('')); nudge(); tally();
   }
   function hud(pop) {
     const t = START + S.used, ha = (t % 720) / 2, ma = (t % 60) * 6, end = budget();
@@ -191,7 +191,7 @@
   function examine(id, { fresh, box, after } = {}) {
     const k = clue(id), V = examined(k); if (!V) return false; hush(); quiet();
     const st = $('stage').getBoundingClientRect(), d = describe(k), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
-    openSheet('close', `<div class="cu-box" aria-label="${d.title}"><div id="ex"></div><nav class="cu-tags">${tag('close', after ? 'Back to the notebook' : 'Step back')}</nav></div>`);
+    openSheet('close', `<div class="cu-box" aria-label="${d.title}"><div id="ex"></div><nav class="cu-tags">${tag('close', after ? 'Back to the notebook' : fresh ? 'Got it' : 'Step back')}</nav></div>`);
     Examine.open($('ex'), Closeup.begin({ keep() {}, done() {} }), { views: V, d, fresh, noted: noted(k), after, where: source(id), here: !after && foundIn(id) === S.room, stage: st, spot: box && { x: st.left + (box[0] + box[2] / 2) * st.width / 1600, y: st.top + (box[1] + box[3] / 2) * st.height / 900 } }); return true;
   }
   const noted = k => { const a = Guide.about(k); return `Added to your notebook${a ? `: a clue to <b>${a}</b>` : ''}`; };
@@ -239,7 +239,19 @@
   let view = null;
   const greeting = who => { const V = D.SUSPECTS[who], met = S.hi[who] && S.hi[who] < S.night, key = C.last ? 'last' : S.night > 2 && met ? 'later' : 'hello', M = D.MORE[who]; return { line: `“${!C.last && met && S.night === 2 ? M.second : key === 'later' && S.night === 4 ? M.fourth : V[key]}”`, mood: Cast.mood(who, key) }; };
   /* Where you are and who's here, for a screen reader. It's emptied first, so coming back to the same room is said again, and it waits until the map has closed. */
-  let liveT; function arrive() { const el = $('live'), said = () => { if (!S || S.phase !== 'play' || !document.body.classList.contains('playing')) return ''; const r = S.room, who = homes()[r], n = $('spots').querySelectorAll('[data-a=look]:not([data-low]):not(.seen)').length; return `You’re ${D.ROOMS[r].in}. ${who ? `${nm(who)} is here.` : 'Nobody else is here.'} ${n ? `${many(n, 'thing')} left to look at.` : 'Nothing left to look at.'}`; }; clearTimeout(liveT); el.textContent = ''; liveT = setTimeout(() => { el.textContent = said(); }, 250); }
+  /* Told to a screen reader, and always true: the whole room on walking in, then only what changes while you're there. Nothing is said behind a page or a
+     conversation. Whatever changed in the meantime is said when it closes. */
+  let liveT, aloud = {}; const things = n => n ? `${many(n, 'thing')} left to look at` : 'Nothing left to look at';
+  const around = () => S && S.phase === 'play' && document.body.classList.contains('playing') ? { r: S.room, who: homes()[S.room], n: $('spots').querySelectorAll('[data-a=look]:not([data-low]):not(.seen)').length } : null;
+  function arrive() { $('live').textContent = ''; aloud = {}; tally(); }
+  function tally() {
+    clearTimeout(liveT); liveT = setTimeout(() => {
+      const el = $('live'), a = around(), b = aloud, put = t => { el.textContent = t; }; if (!a) { aloud = {}; return put(''); }
+      if (a.r === b.r && a.who === b.who && a.n === b.n) return; if (sheet || talk) return put('');
+      aloud = a; if (a.r !== b.r) return put(`You’re ${D.ROOMS[a.r].in}. ${a.who ? `${nm(a.who)} is here.` : 'Nobody else is here.'} ${things(a.n)}.`);
+      put([a.who !== b.who && b.who && `${nm(b.who)} has gone.`, a.who !== b.who && a.who && `${nm(a.who)} is here now.`, a.n !== b.n && `${things(a.n)} ${D.ROOMS[a.r].in}.`].filter(Boolean).join(' '));
+    }, 250);
+  }
   function openTalk(who, o) {
     const V = D.SUSPECTS[who], [x, y, h] = D.STAND[S.room]; closeSheet(); $('say').hidden = true; delete $('say').dataset.by; talk = who; S.hi = S.hi || {}; S.hi[who] = S.hi[who] || S.night; view = o || greeting(who);
     const q = id => { const got = has(`${id}:${who}`), m = mins(ASK[id][1]); return `<button class="${got ? 'got' : 'new'}${id === 'confront' && !got ? ' hot' : ''}" data-a="ask" data-v="${id}"><span>${ASK[id][0]}</span>${got ? '<small>asked<i>, hear again</i></small>' : m && m.replace('<small>', '<small class="cost">')}</button>`; };
@@ -281,8 +293,8 @@
   /* What a screen reader calls the page that's open. */
   const NAMES = { title: 'Night at Gullwick House', map: 'House map', wrong: 'Not this time', win: 'Case solved', gadgets: 'A small reward', choice: 'The last decision', broken: 'This page won’t open' };
   const called = (name, b) => { const cu = b.querySelector('.cu-box'), h = b.querySelector('h1, h2'), text = h ? h.textContent.replace(/\s+/g, ' ').trim() : ''; return name === 'book' ? `Notebook, ${TABS[nb.tab][0]}` : cu ? cu.getAttribute('aria-label') : name === 'intro' ? `Night ${S.night}: ${text}` : name === 'win' ? `${NAMES.win}: ${text}` : NAMES[name] || text; };
-  function openSheet(name, html, cls = '', first) { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name, was = document.activeElement, near = still && was && was.dataset.a && `[data-a="${was.dataset.a}"]${was.dataset.v ? `[data-v="${was.dataset.v}"]` : ''}`; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.setAttribute('aria-label', called(name, b)); b.scrollTop = 0; b.tabIndex = -1; const same = near && b.querySelector(near); (same && !same.disabled ? same : first && matchMedia('(hover: hover)').matches && b.querySelector(first) || b).focus({ preventScroll: true }); behind(true); nudge(); }
-  function closeSheet() { const stow = Examine.leave(); Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; behind(false); const to = back && (back.isConnected ? back : back.dataset.a && document.querySelector(`#play [data-a="${back.dataset.a}"][data-v="${back.dataset.v}"], #hud [data-a="${back.dataset.a}"]`)); if (to) to.focus({ preventScroll: true }); back = null; if (stow) stow(); nudge(); }
+  function openSheet(name, html, cls = '', first) { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name, was = document.activeElement, near = still && was && was.dataset.a && `[data-a="${was.dataset.a}"]${was.dataset.v ? `[data-v="${was.dataset.v}"]` : ''}`; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.setAttribute('aria-label', called(name, b)); b.scrollTop = 0; b.tabIndex = -1; const same = near && b.querySelector(near); (same && !same.disabled ? same : first && matchMedia('(hover: hover)').matches && b.querySelector(first) || b).focus({ preventScroll: true }); behind(true); nudge(); tally(); }
+  function closeSheet() { const stow = Examine.leave(); Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; behind(false); const to = back && (back.isConnected ? back : back.dataset.a && document.querySelector(`#play [data-a="${back.dataset.a}"][data-v="${back.dataset.v}"], #hud [data-a="${back.dataset.a}"]`)); if (to) to.focus({ preventScroll: true }); back = null; if (stow) stow(); nudge(); tally(); }
   const shut = '<button class="x" data-a="close" aria-label="Close">×</button>';
 
   function title() {
@@ -577,11 +589,17 @@
   /* ---------- puzzles ---------- */
   function puzzle(kind) {
     const h = Puzzles.TITLES[kind], k = clue(C.puzzles[kind]), lines = (k.type === 'grudge' ? D.GRUDGE[k.value] : ['size', 'tone'].includes(k.type) || k.type === 'metal' && !C.last ? orders(k) : k.type === 'metal' ? D.METAL[k.value] : { lines: ['', ''] }).lines;
-    const picks = gear('picks') && !S.spent.picks, o = { keep: v => { if (v) S.prog[kind] = v; else delete S.prog[kind]; save(); }, done: paid => solved(kind, paid && paid()) };
+    const picks = gear('picks') && !S.spent.picks, o = { keep: v => { if (v) S.prog[kind] = v; else delete S.prog[kind]; save(); }, done: paid => solved(kind, paid && paid()), won: me => unlocked(kind, me) };
     const id = Object.keys(D.SPOTS[S.room]).find(i => D.SPOTS[S.room][i].puzzle === kind), q = id && D.SPOTS[S.room][id].box, st = $('stage').getBoundingClientRect(), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
     openSheet('close', `<div class="cu-box" aria-label="${h}"><div id="puz"></div><nav class="cu-tags">${tag('close', 'Step back')}${kind === 'wires' ? '' : tag('again', 'Start again')}${picks ? tag('pick', 'Use the lock picks') : ''}${tag('force', `Force it ${mins('force')}`, kind)}</nav></div>`);
     const me = Closeup.begin(o); if (q) { const px = (q[0] + q[2] / 2) / 16, py = (q[1] + q[3] / 2) / 9; me.from = { px, py, x: st.left + st.width * px / 100, y: st.top + st.height * py / 100 }; }
     Puzzles.open[kind]($('puz'), C, has, me, lines, S.prog[kind]);
+  }
+  /* It's done. Say what has happened, and leave one thing to press: whatever was inside. */
+  const OPENED = { code: ['The drawer slides open. There’s something inside.', 'Look inside'], letter: ['Every piece fits. Now it can be read.', 'Read it'], cipher: ['It makes sense now. Time to read the whole thing.', 'Read it'], piano: ['A panel drops open. There’s something behind it.', 'Look inside'], wires: ['The bulb lights and the hatch drops open. There’s something in there.', 'Look inside'] };
+  function unlocked(kind, me) {
+    const [text, label] = OPENED[kind], nav = document.querySelector('.cu-tags'), tag = (a, l) => `<button class="cu-tag${a === 'inside' ? ' take' : ''}" data-a="${a}">${l}</button>`;
+    nav.classList.add('won'); nav.innerHTML = (me.paid ? tag('close', 'Step back') : '') + tag('inside', label); nav.querySelector('.take').focus({ preventScroll: true }); if (me.mutter) me.mutter(me.paid && kind === 'wires' ? 'The hatch gives way. There’s something in there.' : text, true);
   }
   function solved(kind, forced) { if (S.solved[kind]) return; S.solved[kind] = 1; delete S.prog[kind]; S.done[`${Case.roomOf(kind)}.${kind}`] = 1; if (!forced) spend('look'); closeSheet(); Sound.play('unlock'); const id = C.puzzles[kind]; learn(id); save(); spots(); scene(S.room); showClue(clue(id), true, Object.values(D.SPOTS[S.room]).find(s => s.puzzle === kind)?.box); }
 
@@ -612,7 +630,7 @@
 
   function log(ok) { book.log.unshift({ seed: S.seed, night: S.night, treasure: C.treasure, who: C.culprit, how: C.tool, where: C.hide, why: C.why, ok, mode: S.mode, day: new Date().toLocaleDateString() }); book.log.length = Math.min(book.log.length, 40); if (ok) { book.solved++; book.caught[C.culprit] = (book.caught[C.culprit] || 0) + 1; } store.set(BOOK, book); }
   /* How it was done, step by step, with the clues that proved each step. */
-  const steps = () => `<ol class="steps">${Case.timeline(C).map(e => { const p = e.proof.filter(has); return `<li><b>${e.at}</b><div><p>${e.text}</p>${e.proof.length ? `<div class="proof ${p.length ? '' : 'none'}">${p.length ? p.map(id => `<span title="${describe(clue(id)).title}">${icon(clue(id))}</span>`).join('') : 'You never found proof of this.'}</div>` : ''}</div></li>`; }).join('')}</ol>`;
+  const steps = () => `<ol class="steps">${Case.timeline(C).map(e => { const p = e.proof.filter(has), got = e.found && S.searched[C.hide]; return `<li><b>${e.at}</b><div><p>${e.text}</p>${e.proof.length ? `<div class="proof ${got || p.length ? '' : 'none'}">${got || p.length ? `${got ? `<span class="got" title="You found ${T()} yourself">${Art.icon(C.treasure)}</span>` : ''}${p.map(id => `<span title="${describe(clue(id)).title}">${icon(clue(id))}</span>`).join('')}` : 'You never found proof of this.'}</div>` : ''}</div></li>`; }).join('')}</ol>`;
   function motive(lost) {
     const V = D.SUSPECTS[C.culprit], worry = C.traits[C.culprit].worry;
     if (C.last) return `<p>${about(D.GRAND[C.why].story, C.culprit)}</p>`;
@@ -696,8 +714,8 @@
     suspect: v => { nb.who = v; nb.tab === 'suspects' && !nb.note ? (Sound.play('paper'), notebook({ to: '.pg.r', narrow: 1 })) : turnTo('suspects', { who: v }); }, why: v => { nb.note = { cell: v }; Sound.play('paper'); notebook(); }, set: setMark, sort: v => { nb.sort = v; notebook(); }, tray: v => { nb.tray = v; notebook(); },
     think: () => S.late || think(), mark: cycle,
     accuse: () => { if (S.phase !== 'play') return; leave(); if (talk) part(); hush(); Sound.play('paper'); accuse(); }, choose: v => { const [c, i] = v.split('.'); pick[c] = i; Sound.play('click'); accuse(); }, point, lastlook: () => { hush(); notebook(); },
-    pick: () => Closeup.give(() => { S.spent.picks = 1; }), force: () => Closeup.give(() => { spend('force'); return true; }), again: () => Closeup.again(),
-    close: () => { if (Examine.live && Examine.live.after) return closeSheet(); if (Examine.live && S.late) { closeSheet(); return lateSheet(); } if (sheet === 'history' && fromBook) return notebook(); if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); pickUp(); } else title(); },
+    pick: () => Closeup.give(() => { S.spent.picks = 1; }), force: () => Closeup.give(() => { spend('force'); return true; }), again: () => Closeup.again(), inside: () => Closeup.inside(),
+    close: () => { if (Closeup.hurry()) return; if (Examine.live && Examine.live.after) return closeSheet(); if (Examine.live && S.late) { closeSheet(); return lateSheet(); } if (sheet === 'history' && fromBook) return notebook(); if (S && S.late && S.phase === 'play') return accuse(); if (document.body.classList.contains('playing')) { if (S.phase === 'intro') return intro(); closeSheet(); pickUp(); } else title(); },
     begin, take, seal, hunch: v => { nb.hunch = v; Sound.play('paper'); notebook(); }, after: () => { delete S.unread; save(); S.phase === 'choice' ? choice() : gadgets(); }, reload: () => location.reload(), fate: decide, deal, next: () => { if (S.phase !== 'dealt') return; delete S.deal; startNight(S.night + 1); }, endtitle: () => { store.del(SAVE); S = null; title(); },
     new: v => { Sound.start(); v ? newRun(v) : startSheet(); }, resume, title: () => { save(); title(); }, how, casebook, seed: () => seedSheet(), prefs: prefSheet, menu: () => { if (talk) part(true); hush(); prefSheet(); },
     tessnotes: v => { prefs.notes = !prefs.notes; if (prefs.notes) prefs.learnt = {}; store.set(PREFS, prefs); Sound.play('paper'); if (sheet === 'start') startSheet(); else if (v === 'away') { nudge(); toast('Put away. They’re in the menu if you want them back.'); } else prefSheet(); },

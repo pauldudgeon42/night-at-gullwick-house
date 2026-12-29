@@ -41,7 +41,7 @@
     me.reset = () => { n.forEach((v, i) => { n[i] = v - mod(v, 10); label(i); }); me.keep([0, 0, 0]); roll(); };
     me.ending = give => {
       cu.classList.add('done'); Sound.play('latch');
-      me.run(260, t => slip(64 * Closeup.ease(t)), () => { Sound.play('drawer'); me.run(900, t => { const k = 1 - Math.pow(1 - t, 3); slide.style.transform = `translateY(${OUT * k}px)`; under.style.opacity = k; under.style.transform = `translateY(${OUT * k}px)`; }, () => { Sound.play('unlock'); me.later(me.calm ? 500 : 900, give); }); });
+      me.run(260, t => slip(64 * Closeup.ease(t)), () => { Sound.play('drawer'); me.run(900, t => { const k = 1 - Math.pow(1 - t, 3); slide.style.transform = `translateY(${OUT * k}px)`; under.style.opacity = k; under.style.transform = `translateY(${OUT * k}px)`; }, () => { Sound.play('unlock'); me.later(2200, give); }); });
     };
   }
 
@@ -86,7 +86,7 @@
     me.reset = () => { order = [...first]; pick = null; me.keep(null); Sound.play('paper'); draw(); };
     me.ending = give => {
       cu.classList.add('done'); if (!right()) { order = [...Array(9).keys()]; pick = null; draw(); }
-      me.later(me.calm ? 50 : 420, () => { cu.classList.add('whole'); Sound.play('paper'); bits.forEach((b, v) => put(v, (v % 3 - 1) * w, (Math.floor(v / 3) - 1) * h, 0)); me.later(me.calm ? 500 : 1500, give); });
+      me.later(me.calm ? 50 : 420, () => { cu.classList.add('whole'); Sound.play('paper'); bits.forEach((b, v) => put(v, (v % 3 - 1) * w, (Math.floor(v / 3) - 1) * h, 0)); me.later(2400, give); });
     };
     const pic = new Image(), go = () => { if (me.over) return; cut(page(pic.naturalWidth ? pic : null)); draw(); }; pic.onload = pic.onerror = go; pic.src = 'img/puzzles/letter-paper.webp'; if (document.fonts) document.fonts.load('58px Gochi').then(go, () => {}); draw(); if (right()) me.later(500, () => me.win());
   }
@@ -119,7 +119,7 @@
     me.listen(window, 'pointermove', e => { if (!drag || me.won) return; const a = angle(e); let d = a - drag.a; if (d > 13) d -= 26; if (d < -13) d += 26; drag.a = a; const was = Math.round(at); at += d; spin(); if (Math.round(at) !== was) { drag.moved = true; Sound.play('ratchet'); rot[cur] = mod(-Math.round(at), 26); draw(); } });
     const drop = () => { if (!drag) return; const { moved } = drag; drag = null; to = Math.round(at); rot[cur] = mod(-to, 26); keep(); draw(); roll(); if (moved) check(); }; me.listen(window, 'pointerup', drop); me.listen(window, 'pointercancel', drop);
     me.reset = () => { rot[0] = rot[1] = 0; cur = 0; me.keep(null); draw(); aim(); };
-    me.ending = give => { cu.classList.add('done', 'read'); rot[0] = C.cipher[0]; rot[1] = C.cipher[1]; draw(); aim(); Sound.play('latch'); me.later(me.calm ? 700 : 1700, give); };
+    me.ending = give => { cu.classList.add('done', 'read'); rot[0] = C.cipher[0]; rot[1] = C.cipher[1]; draw(); aim(); Sound.play('latch'); me.later(2600, give); };
     spin(); draw(); if (ok(0) && ok(1)) me.later(500, () => me.win());
   }
 
@@ -151,7 +151,7 @@
     const lift = () => { if (hand) { up(hand); hand = null; } }; me.listen(window, 'pointerup', lift); me.listen(window, 'pointercancel', lift);
     me.listen(document, 'keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = /^[1-8]$/.test(e.key) ? +e.key - 1 : 'cdefgab'.indexOf(e.key.toLowerCase()); if (k < 0) return; press(cu.querySelector(`[data-k="${k === 0 && e.key === 'C' && e.shiftKey ? 7 : k}"]`)); });
     me.reset = () => { played = []; pos = 0; me.keep(null); draw(); Sound.play('latch'); };
-    me.ending = give => { cu.classList.add('done'); const p = cu.querySelector('.fall img'); me.later(me.calm ? 0 : 520, () => { Sound.play('hatch'); me.run(700, t => { p.style.transform = `translateY(${88 * Closeup.ease(t)}px)`; }, () => { Sound.play('unlock'); me.later(me.calm ? 600 : 1300, give); }); }); };
+    me.ending = give => { cu.classList.add('done'); const p = cu.querySelector('.fall img'); me.later(me.calm ? 0 : 520, () => { Sound.play('hatch'); me.run(700, t => { p.style.transform = `translateY(${88 * Closeup.ease(t)}px)`; }, () => { Sound.play('unlock'); me.later(2200, give); }); }); };
     count(); draw(); if (!sheet) me.later(900, () => me.mutter('The music desk is empty. The missing page might say what to play.')); else if (pos === 6) me.later(500, () => me.win());
   }
 
@@ -205,7 +205,7 @@
     const throwIt = f => { lever.firstElementChild.style.backgroundPosition = `${-150 * Math.round(6 * f)}px 0`; };
     me.reset = () => { if (me.busy) return; me.busy = true; Sound.play('lever'); me.run(230, throwIt, () => { cu.classList.add('dead'); first.forEach((r, i) => { let d = r - mod(to[i], 4); if (d > 2) d -= 4; if (d < -2) d += 4; cell[i].r = r; to[i] += d; if (d) tiles[i].classList.add('turning'); }); me.keep(null); spin(); draw(true); me.run(420, () => {}, () => { Sound.play('lever'); me.run(200, t => throwIt(1 - t), () => { cu.classList.remove('dead'); me.busy = false; if (!me.calm) draw(); }); }); }); };
     me.ending = give => {
-      const lamps = cu.querySelectorAll('.lamp, .halo'), glow = v => lamps.forEach(l => { l.style.opacity = v; }), hatch = cu.querySelector('.hatch'); const open = () => { Sound.play('hatch'); me.run(620, t => { hatch.style.transform = `translateY(${127 * Closeup.ease(t)}px)`; }, () => { Sound.play('unlock'); me.later(me.calm ? 600 : 1300, give); }); };
+      const lamps = cu.querySelectorAll('.lamp, .halo'), glow = v => lamps.forEach(l => { l.style.opacity = v; }), hatch = cu.querySelector('.hatch'); const open = () => { Sound.play('hatch'); me.run(620, t => { hatch.style.transform = `translateY(${127 * Closeup.ease(t)}px)`; }, () => { Sound.play('unlock'); me.later(2200, give); }); };
       cu.classList.add('done'); if (!ports(END).includes(1) || !flow().has(END)) return open();      // forced: the hatch gives way, but nothing lights
       Sound.play('hum');
       const beat = [0, .5, .1, .75, .25, .95, .6, 1]; me.run(850, t => glow(me.calm ? 1 : beat[Math.min(7, Math.floor(t * 8))]), () => { glow(1); cu.classList.add('alight'); me.later(me.calm ? 0 : 350, open); });

@@ -18,12 +18,14 @@
         const t0 = performance.now(); let id; const go = t => { me.frames.delete(id); if (!on()) return; const k = clamp((t - t0) / ms); step(k); if (k < 1) { id = requestAnimationFrame(go); me.frames.add(id); } else if (then) then(); }; id = requestAnimationFrame(go); me.frames.add(id);
       },
       listen(el, ev, f, opt) { const g = e => on() && f(e); el.addEventListener(ev, g, opt); me.undo.push(() => el.removeEventListener(ev, g, opt)); },
-      /* The puzzle is solved: play its ending once, then hand over what was inside once. A press hurries it along. */
+      /* The puzzle is solved: play its ending once, then hand over what was inside once. A press anywhere hurries it along, except on a tag, which does
+         what it says. hurry() before the ending has properly started is remembered. */
       win(paid) {
-        if (!on() || me.won) return; me.won = true; let given = false;
-        const give = () => { if (given || !on()) return; given = true; o.done(paid); };
-        if (!me.ending) return give();
-        me.later(700, () => { me.listen(document, 'pointerdown', give); me.listen(document, 'keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); give(); } }); }); me.ending(give);
+        if (!on() || me.won) return; me.won = true; me.paid = !!paid; let given = false, ready = false, asked = false;
+        const give = () => { if (given || !on()) return; given = true; o.done(paid); }, tag = e => e.target.closest && e.target.closest('.cu-tag');
+        me.hurry = () => { if (ready) give(); else asked = true; }; if (!me.ending) return give();
+        me.later(700, () => { ready = true; if (asked) return give(); me.listen(document, 'pointerdown', e => tag(e) || give()); me.listen(document, 'keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !tag(e)) { e.preventDefault(); give(); } }); });
+        if (o.won) o.won(me); me.ending(give);
       },
     });
   }
@@ -49,8 +51,10 @@
     /* Walk over and lean in: the room swells towards the thing while the close-up comes out of it. */
     const spot = me.from; if (spot) { const b = cu.getBoundingClientRect(); cu.style.transformOrigin = `${spot.x - b.left}px ${spot.y - b.top}px`; const st = document.getElementById('stage'); st.style.setProperty('--lx', spot.px + '%'); st.style.setProperty('--ly', spot.py + '%'); st.classList.add('lean'); }
     Promise.race([Promise.all([...cu.querySelectorAll('.plate')].map(i => load(i.getAttribute('src')))), new Promise(k => setTimeout(k, 1500))]).then(() => me.on() && cu.classList.add('in'));
-    me.mutter = t => { const p = cu.querySelector('.mutter'); p.textContent = ''; p.classList.remove('in'); void p.offsetWidth; p.textContent = t; p.classList.add('in'); };
+    me.mutter = (t, stay) => { const p = cu.querySelector('.mutter'); p.textContent = ''; p.classList.remove('in'); p.classList.toggle('stay', !!stay); void p.offsetWidth; p.textContent = t; p.classList.add('in'); };
     return cu;
   }
-  window.Closeup = { begin, end, give, again, stage, load, calm, clamp, ease, get live() { return live; } };
+  /* Solved, and on its way open. Something they paid to force can still be walked away from, and then it costs nothing. */
+  const hurry = () => !!(live && live.won && !live.paid && live.hurry) && (live.hurry(), true), inside = () => live && live.won && live.hurry && live.hurry();
+  window.Closeup = { begin, end, give, again, hurry, inside, stage, load, calm, clamp, ease, get live() { return live; } };
 })();

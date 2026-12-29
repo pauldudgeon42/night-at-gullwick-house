@@ -55,6 +55,9 @@ Seven AI testers played the version before these fixes (commit `0c6b990`). A beg
 | 38 | Screen readers heard only "dialog", and nothing on walking into a room | Listen while moving about | A name for the page; the room and who's in it | Neither | Every page has a name, and each arrival is announced with the guest and how much is left to look at. Checked in the page itself, not with a real screen reader | `regress names` |
 | 39 | The notebook was cramped on a phone held sideways, and some questions started below the edge | 568×320 to 932×430 | Room to read; every question in sight | The page had 57 to 64% of the height | Tabs and tray stand at the sides, so the page has at least 90%. A long answer scrolls and the questions stay put | `regress sideways`, 5 screens |
 | 40 | The photograph with writing on the back trapped you | Turn it over, then press "Back to the notebook" | The notebook | Nothing (Esc still worked) | Two styles shared a name, so an invisible sheet lay over the button. Renamed | `examine-test papers` |
+| 41 | The recap told people who found the treasure that they never found proof of it (two blind testers) | Search the right hiding place, then solve the night | The search counts | "You never found proof of this" | The recap only looked at clues. A successful search now counts, with a picture of the treasure | `regress recap` |
+| 42 | After solving the fuse box, testers didn't know how to get the clue | Solve any puzzle | It's clear what was won | About three silent seconds with nothing to press, and Esc left without the clue | All five puzzles say what has happened and offer one button. Every key or press leads to the clue, and a new clue closes with "Got it" | `regress hatch`, `puzzle once` |
+| 43 | A screen reader's count of things left, and the guest's name, went out of date | Look at something, or talk while the guests move | What's there now | What was there on walking in | Changes are announced as they happen, and nothing old is left behind a page or a conversation | `regress count` |
 
 ## Known and not fixed
 
@@ -82,10 +85,9 @@ None of these stops anybody finishing or solving a night.
 
 ## Last full run
 
-After fixes 36 to 40, on 28 and 29 December 2026, in Chromium on Linux, on the version this report was committed with.
+After fixes 41 to 43, on 29 December 2026, in Chromium on Linux, on the version this report was committed with.
 
-- **Case test:** 500 weeks, passed. It now also checks that every timer rules somebody out, that no reason comes up two nights running, and that none of the thief's marks fits every guest.
-- **Every other suite,** 80 parts: 79 passed. `regress people` ran out of time. That was the test's fault: it searched for suitable weeks while a press was waiting. It now finds them first, and has passed every time since.
-- An earlier run found two real faults, both put right before this one: the first version of fix 37 left some thief's marks that fitted everybody, and the photograph in fix 40. It also showed that three tests needed correcting for the new announcements, animations and cases.
-- **Weeks in progress:** 2,000 nights made with the old rules, all the same as in the version before.
+- **Every suite,** 84 parts, passed first time, including 500 generated weeks.
+- One older test was changed on purpose: it expected Esc to walk away from a puzzle that had just been solved, and Esc now brings the clue.
 - **Desktop app:** the self-check passed on Linux. The Mac app itself is built by GitHub and hasn't been opened on a Mac here.
+- **Not checked by a person yet:** fixes 41 to 43 haven't been back to the testers, and the announcements haven't been heard through a real screen reader.
