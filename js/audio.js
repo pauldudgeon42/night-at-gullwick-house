@@ -1,6 +1,6 @@
-/* The sound, nearly all of it made on the spot with Web Audio: rain (with a few real recordings, in rain.js), thunder, a music box and small effects. */
+/* The sound, nearly all of it made on the spot with Web Audio: rain (with a few real recordings, in rain.js), thunder and small effects. The music is played from recordings made by art-src/music/music.py. */
 (function () {
-  let ctx, master, musicBus, rainBus, storm, where = 'title', falling = null, timer = null, next = 0, step = 0;
+  let ctx, master, musicBus, rainBus, storm, where = 'title', falling = null, band = null, busy = false;
   const on = { sound: true, music: true };
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
   function noise(sec) { const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; } return b; }
@@ -9,12 +9,11 @@
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createGain(); master.gain.value = .8; master.connect(ctx.destination);
-      musicBus = ctx.createGain(); musicBus.gain.value = on.music ? .5 : 0; musicBus.connect(master);
-      const d = ctx.createDelay(1), f = ctx.createGain(); d.delayTime.value = .38; f.gain.value = .32; musicBus.connect(d); d.connect(f); f.connect(d); f.connect(master);
+      musicBus = ctx.createGain(); musicBus.gain.value = on.music ? 1 : 0; musicBus.connect(master);
       rainBus = ctx.createGain(); rainBus.gain.value = on.sound ? 1 : 0; rainBus.connect(master);
       storm = ctx.createGain(); storm.gain.value = .5; const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -12; cap.knee.value = 6; cap.ratio.value = 14; cap.attack.value = .003; cap.release.value = .3; storm.connect(cap); cap.connect(master);      // thunder is big, but never bigger than the speakers
       rainIn(where, .01);
-      next = ctx.currentTime + .4; timer = setInterval(tick, 120);
+      strikeUp(); setInterval(tick, 700);
     } catch (err) { ctx = null; }
   }
 
@@ -61,17 +60,22 @@
     if (W.sea) breakers().then(b => play(b, [['lowpass', 1500, 0], ['peaking', 260, 4, .7]], W.sea)).catch(() => {});      // no sea is better than no rain
   }
   function tone(f, t, len, vol, type = 'sine', bus = master) { if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .05); }
-  const box = (n, t, v) => { tone(hz(n), t, 1.6, v, 'sine', musicBus); tone(hz(n + 12), t, .7, v * .35, 'sine', musicBus); tone(hz(n + 24), t, .25, v * .12, 'triangle', musicBus); };
-  /* A slow waltz in A minor that never quite repeats. */
-  const BARS = [[45, 57, 60, 64], [41, 57, 60, 65], [38, 57, 62, 65], [40, 56, 59, 64], [45, 60, 64, 69], [43, 55, 59, 62], [41, 57, 60, 65], [40, 56, 62, 64]];
+  /* The music: one grand piece for the title, and for the house a waltz in five sections, taken in a different order each time, with a rest now and then
+     when there's only the rain. The recordings are fetched when they're first wanted, and only the section playing and the next one are ever unpacked. */
+  const TUNES = { title: { vol: .5, first: ['title'], rest: [5, 5] }, house: { vol: .6, first: ['house-a', 'house-b', 'house-e', 'house-d', 'house-c'], rest: [6, 11] } }, fetched = {};
+  const fetchTune = k => fetched[k] = fetched[k] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/music-${k}.js`; s.onload = () => ok(window.MUSIC[k]); s.onerror = () => { delete fetched[k]; no(new Error('no music')); }; document.head.append(s); });
+  function strikeUp() {
+    const k = where === 'title' ? 'title' : 'house'; if (!ctx || !on.music || band && band.k === k) return; const t = ctx.currentTime, old = band;
+    if (old) { old.out.gain.cancelScheduledValues(t); old.out.gain.setTargetAtTime(0, t, .8); old.src.forEach(s => { try { s.stop(t + 5); } catch (err) { /* already finished */ } }); }
+    const out = ctx.createGain(); out.gain.value = TUNES[k].vol; out.connect(musicBus); band = { k, out, src: [], at: t + (old ? 2.2 : .3), queue: TUNES[k].first.slice(), last: null }; tick();
+  }
+  const after = (T, last) => { const all = T.first.filter(n => n !== last || T.first.length === 1), home = last === 'house-b' ? ['house-a', 'house-e'] : all; return home[Math.floor(Math.random() * home.length)]; };      // section b ends on a question, so the tune itself has to answer it
   function tick() {
-    if (!ctx || !on.music) { if (ctx) next = Math.max(next, ctx.currentTime + .2); return; }
-    while (next < ctx.currentTime + .5) {
-      const bar = BARS[Math.floor(step / 3) % BARS.length], beat = step % 3;
-      if (beat === 0) tone(hz(bar[0]), next, 2.2, .16, 'triangle', musicBus); else { box(bar[1], next, .045); box(bar[2], next, .045); }
-      if (Math.random() < (beat === 0 ? .75 : .4)) { const n = bar[1 + Math.floor(Math.random() * 3)] + 12; box(n, next, .13); if (Math.random() < .25) box(n + (Math.random() < .5 ? 3 : -2), next + .29, .08); }
-      next += .58; step++;
-    }
+    const me = band; if (!ctx || !me || !on.music || busy || me.at > ctx.currentTime + 6) return; busy = true; const T = TUNES[me.k], name = me.queue.shift() || after(T, me.last);
+    fetchTune(me.k).then(all => { const p = all.find(x => x.name === name); return decode(p.mp3).then(b => {
+      if (band !== me) return; const s = ctx.createBufferSource(), t = Math.max(me.at, ctx.currentTime + .05); s.buffer = b; s.connect(me.out); s.start(t); me.src = [...me.src.slice(-1), s]; me.last = name;
+      me.at = t + p.long + (me.k === 'title' || name !== 'house-b' && !me.queue.length && Math.random() < .35 ? T.rest[0] + Math.random() * (T.rest[1] - T.rest[0]) : 0);
+    }); }).catch(() => { me.at = ctx.currentTime + 30; }).then(() => { busy = false; if (band !== me) tick(); });      // no music is no reason to stop the game: try again later
   }
   function burst(len, freq, vol, type = 'bandpass', q = 1, bus = master) { if (!ctx || !on.sound) return; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime; s.buffer = noise(len + .1); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f); f.connect(g); g.connect(bus); s.start(); }
   function roll(at, len, freq, vol) { if (!ctx || !on.sound) return; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + at; s.buffer = noise(len + .1); f.type = 'lowpass'; f.frequency.value = freq; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * .3); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f); f.connect(g); g.connect(storm); s.start(t); }      // a swell with no start to it
@@ -111,7 +115,7 @@
   };
   /* Nothing plays while the window is hidden. */
   document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
-  window.Sound = { start, on, set(k, v) { on[k] = v; if (!ctx) return; if (k === 'music') musicBus.gain.setTargetAtTime(v ? .5 : 0, ctx.currentTime, .2); else rainBus.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .2); },
+  window.Sound = { start, on, set(k, v) { on[k] = v; if (!ctx) return; if (k === 'music') { musicBus.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .2); strikeUp(); } else rainBus.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .2); },
     /* Which room's rain to hear. Before the first click there is no sound yet, so it's only remembered. */
-    room(id) { where = id; try { if (ctx) rainIn(id); } catch (err) { /* as below */ } }, get raining() { return falling && falling.id; }, play: (k, a) => { try { if (ctx) fx[k](a); } catch (err) { /* sound is never worth stopping the game for */ } } };
+    room(id) { where = id; try { if (ctx) { rainIn(id); strikeUp(); } } catch (err) { /* as below */ } }, get raining() { return falling && falling.id; }, get tune() { return band && { kind: band.k, now: band.last, busy }; }, play: (k, a) => { try { if (ctx) fx[k](a); } catch (err) { /* sound is never worth stopping the game for */ } } };
 })();

@@ -733,7 +733,8 @@
   }
 
   /* ---------- lamps and weather ---------- */
-  let last = 0; Lights.thunder = k => setTimeout(() => Sound.play('thunder', k), k > .5 ? 1400 - 1000 * k : 3600 - 2600 * k);      // count the seconds: the further off, the longer you wait
+  let last = 0; if (/Electron/.test(navigator.userAgent)) Sound.start();      // the Mac app may play at once; a browser waits for the first click
+  Lights.thunder = k => setTimeout(() => Sound.play('thunder', k), k > .5 ? 1400 - 1000 * k : 3600 - 2600 * k);      // count the seconds: the further off, the longer you wait
   function frame(t) { requestAnimationFrame(frame); if (t - last < 30 || document.hidden) return; last = t; Lights.tick(t); }
 
   /* ---------- clicks and keys ---------- */

@@ -110,11 +110,18 @@ None of these stops anybody finishing or solving a night.
 - **With "reduce motion" on,** there is thunder but no flash.
 - **Sound stops** while the window is hidden.
 
+## Music
+
+- **Title:** a new piece of about 75 seconds: bells and a music box, then strings, then organ, choir, horns and timpani, and back to the music box.
+- **House:** a waltz in A minor in five sections of about 30 seconds each, all sharing the title's tune, taken in a different order each time.
+- **Checked by measuring:** no tune note clashes with its chord on a strong beat, the tune sits above its accompaniment in the house, nothing overloads, four minutes play without stalling, and little is lost on a single speaker. An early version had a wrongly set echo that nearly cancelled itself out on one speaker; that was fixed.
+- **Loading:** about 3.5 MB, fetched in the background when first wanted.
+
 ## Last full run
 
 On 29 December 2026, in Chromium on Linux.
 
-- **Every suite,** 88 parts, passed just before the rain was changed a second time. After that the sound, lamps and spelling tests were run again, with the parts covering starting, joining clues, the notebook pages, walking about and guests moving. All passed.
+- **Every suite,** 88 parts, passed on the finished code, with the new sound and music in place, as did the sound, lamps and spelling tests.
 - **Desktop app:** the self-check passed on Linux. The Mac app hasn't been rebuilt.
 - **Sound** was checked by measuring recordings of the game, not by a person listening to it on a Mac.
 - **Not checked by a person yet:** the new conversations haven't been back to blind testers, and nobody has measured how much harder the game is without "Show spots".
