@@ -15,7 +15,7 @@
   const newSeed = () => { const c = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += c[Math.floor(Math.random() * c.length)]; return s; };
 
   const NIGHTS = 5;
-  const COST = { move: 5, look: 3, ask: 4, watch: 2, search: 20, force: 20, wrong: 30, think: 5 };
+  const COST = { move: 5, look: 3, ask: 4, watch: 2, search: 20, force: 20, wrong: 30, think: 5, chat: 1, put: 2 };
   const START = 21 * 60 + 30;               // 9.30 pm
   const allSlots = () => Object.entries(D.SPOTS).flatMap(([room, s]) => Object.entries(s).filter(([, v]) => v.kind === 'slot').map(([id, v]) => ({ room, id, near: v.near })));
   const roomOf = puzzle => Object.keys(D.SPOTS).find(r => Object.values(D.SPOTS[r]).some(s => s.puzzle === puzzle));

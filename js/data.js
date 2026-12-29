@@ -277,12 +277,12 @@
     future: { title: 'A ringed date', text: 'A page from this year’s calendar, dropped {near}. One day this week has a ring round it, and “YOUR BIG CHANCE” beside it. A magpie’s feather is pinned through the middle. The thief’s weak spot was something they were hoping for.', short: 'The thief was hoping for something', list: 'The thief’s weak spot was something they were hoping for', mind: 'hoping for something big' },
   };
   const WHYS = {
-    debt:      { name: 'Debts called in', tone: 'threat',  topic: 'money',  a: 'because the Magpie threatened to call in {their} debts', did: 'The Magpie threatened to have every penny called in at once.' },
-    blackmail: { name: 'An old secret',   tone: 'threat',  topic: 'past',   a: 'because the Magpie threatened to tell an old secret', did: 'The Magpie threatened to tell the newspapers.' },
-    sabotage:  { name: 'A chance at risk', tone: 'threat', topic: 'future', a: 'because the Magpie threatened to spoil {their} big chance', did: 'The Magpie threatened to see that it never happened.' },
-    bribe:     { name: 'Debts paid off',  tone: 'promise', topic: 'money',  a: 'because the Magpie promised to pay off {their} debts', did: 'The Magpie promised to pay the lot.' },
-    justice:   { name: 'A name cleared',  tone: 'promise', topic: 'past',   a: 'because the Magpie promised to clear {their} name', did: 'The Magpie promised to put a stop to the talk for good.' },
-    dream:     { name: 'A dream come true', tone: 'promise', topic: 'future', a: 'because the Magpie promised {them} {their} big chance', did: 'The Magpie promised to make sure of it.' },
+    debt:      { name: 'A threat over debts', tone: 'threat',  topic: 'money',  a: 'because the Magpie threatened to call in {their} debts', did: 'The Magpie threatened to have every penny called in at once.' },
+    blackmail: { name: 'A threat to tell a secret', tone: 'threat',  topic: 'past',   a: 'because the Magpie threatened to tell an old secret', did: 'The Magpie threatened to tell the newspapers.' },
+    sabotage:  { name: 'A threat to a big chance', tone: 'threat', topic: 'future', a: 'because the Magpie threatened to spoil {their} big chance', did: 'The Magpie threatened to see that it never happened.' },
+    bribe:     { name: 'A promise to pay debts',  tone: 'promise', topic: 'money',  a: 'because the Magpie promised to pay off {their} debts', did: 'The Magpie promised to pay the lot.' },
+    justice:   { name: 'A promise to clear a name',  tone: 'promise', topic: 'past',   a: 'because the Magpie promised to clear {their} name', did: 'The Magpie promised to put a stop to the talk for good.' },
+    dream:     { name: 'A promise of a big chance', tone: 'promise', topic: 'future', a: 'because the Magpie promised {them} {their} big chance', did: 'The Magpie promised to make sure of it.' },
   };
   /* The clockwork timer gives away one thing about the Magpie each night. */
   const TIMER = {

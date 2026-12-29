@@ -3,15 +3,16 @@
    got there, its notes stop for good, and each one points less than the one before: the first says where to press, the last only says what to think about.
    This file only decides what to say. js/game.js draws it. */
 (function (root) {
-  const D = root.D || require('./data.js'), Case = root.Case || require('./case.js');
-  const SKILLS = ['look', 'compare', 'story', 'fuse', 'why', 'accuse'];
+  const D = root.D || require('./data.js'), Case = root.Case || require('./case.js'), Dialogue = root.Dialogue || require('./dialogue.js');
+  const SKILLS = ['look', 'compare', 'story', 'put', 'fuse', 'why', 'accuse'];
 
   /* What the player has shown they can do. Only their own connections count, not the ones Tess spots when she thinks it over. */
   function shown(C, S) {
     const out = {}, known = S.known.map(i => C.clue[i]).filter(Boolean), is = (p, x, y) => { const t = [C.clue[p.a].type, C.clue[p.b].type]; return t.includes(x) && y.some(v => t.includes(v) && (v !== x || t[0] === t[1])); };
     if (known.some(k => k.type === 'trait' && k.room)) out.look = 1;
     for (const p of Object.values(S.pins)) { if (p.tess) continue; const r = Case.relate(C, p.a, p.b); if (!r) continue; if (r.cross.length || r.lie || r.strike) out.compare = 1; if (is(p, 'alibi', ['state', 'alibi', 'secret'])) out.story = 1; if (is(p, 'topic', ['worry'])) out.why = 1; }
-    if (S.solvedCount) out.look = out.compare = out.story = out.accuse = 1;      // caught a thief: they know what they're doing
+    if (Object.values(S.talks || {}).some(l => l.some(e => e.id.startsWith('put:'))) || S.known.some(i => i.startsWith('confront:'))) out.put = 1;
+    if (S.solvedCount) out.look = out.compare = out.story = out.put = out.accuse = 1;      // caught a thief: they know what they're doing
     if (S.solvedCount > 1) out.why = 1;
     if (S.done['boathouse.fuse'] || (S.solved || {}).wires || S.solvedCount > 1) out.fuse = 1;
     return out;
@@ -64,6 +65,12 @@
       if (here && !out(here) && !has(`alibi:${here}`)) return { id: 'ask', say: `Where was ${nm(here)} at nine o’clock?`, at: ['#guest button', '[data-a=ask][data-v=alibi]'] };
       const to = Object.keys(at).find(r => !locked.includes(r) && !out(at[r]) && !has(`alibi:${at[r]}`));
       if (to) return { id: 'askall', say: 'Where was everybody else at nine o’clock? Somebody’s story won’t hold up.', at: ['.h-map', cell(to)] };
+    }
+
+    /* A connection is only half of it. The other half is what they say when it's put to them. */
+    if (!learnt.put) {
+      const who = C.cast.filter(s => Dialogue.menu(C, S, s).put.length).sort((p, q) => (q === here) - (p === here))[0], room = who && Object.keys(at).find(r => at[r] === who);
+      if (who && !locked.includes(room)) return who === here ? { id: 'put', say: `I’ve joined two things up about ${nm(who)}. Time to see what ${D.SUSPECTS[who].they} says.`, at: ['#guest button', '.asks .hot'] } : { id: 'put', say: `I’ve joined two things up about ${nm(who)}. Now to go and put it to ${him(who)}.`, at: ['.h-map', cell(room)] };
     }
 
     /* The Magpie's clue in the fuse box can't be had on any other night, and nothing else points to it. */

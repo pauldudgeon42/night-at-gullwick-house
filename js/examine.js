@@ -71,7 +71,7 @@
   let live = null;
   /* open(box, me, o). o.views from views(); o.d the clue's own title and text; o.where a line saying where and when; o.fresh if it's new; o.stage the room's place on the screen; o.spot where Tess pointed. */
   function open(box, me, o) {
-    const V = o.views; let v, W, H, tall, area, base, w, h, frame, over = false, z = 1, cx = .5, cy = .5, at = null;
+    const V = o.views; let left = false, v, W, H, tall, area, base, w, h, frame, over = false, z = 1, cx = .5, cy = .5, at = null;
     box.innerHTML = `<div class="ex ${o.fresh ? 'fresh' : ''}"><div class="ex-tray"></div><div class="ex-pic"></div><div class="ex-lamp"></div><div class="shade"></div>
       <aside class="ex-slip"><div class="in"><p class="src">${o.where}</p><h3>${o.d.title}</h3><p class="ex-text">${o.d.text}</p><p class="ex-noted" ${o.fresh ? '' : 'data-old'}>${o.fresh ? o.noted || 'Added to your notebook' : 'Already in your notebook'}</p></div></aside>
       ${V.length > 1 ? `<div class="ex-leaves">${V.map((q, i) => `<button data-leaf="${i}"><img src="${src(q)}" alt=""><span>${q.label}</span></button>`).join('')}</div>` : ''}
@@ -86,15 +86,20 @@
     };
     const put = t => { pic.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.s})`; pic.style.setProperty('--k', 1 / t.s); };
     /* a note keeps clear of the edges and of Tess's page, goes to the other side of its ring if there's no room, and hides if what it points to is out of sight */
-    const tuck = () => pic.querySelectorAll('.ex-note').forEach(n => {
-      const q = notes()[+n.dataset.note], X = at.x + q[0] * w * at.s, Y = at.y + q[1] * h * at.s, r = q[2] * w * at.s, t = n.firstElementChild, e = t.offsetWidth / 2 + 8, th = t.offsetHeight + 16, R = tall ? W : area.x + area.w + 14, up = n.classList.contains('above'), room = [Y - r - th > 0, Y + r + th < area.B], turn = up ? !room[0] && room[1] : !room[1] && room[0];
-      n.classList.toggle('off', X < 0 || X > R || Y < 0 || Y > area.B); n.style.setProperty('--dx', clamp(X, e, Math.max(e, R - e)) - X + 'px'); n.style.setProperty('--dy', turn ? (up ? 1 : -1) * (2 * r + t.offsetHeight + 18) + 'px' : '0px');
-    });
+    const tuck = () => { const taken = []; pic.querySelectorAll('.ex-note').forEach(n => {
+      const q = notes()[+n.dataset.note], X = at.x + q[0] * w * at.s, Y = at.y + q[1] * h * at.s, r = q[2] * w * at.s, t = n.firstElementChild, e = t.offsetWidth / 2 + 8, th = t.offsetHeight + 16, R = tall || left ? W : area.x + area.w + 14, Lx = left ? area.x : 0, up = n.classList.contains('above'), room = [Y - r - th > 0, Y + r + th < area.B], turn = up ? !room[0] && room[1] : !room[1] && room[0];
+      /* two notes never lie on top of each other: the later one moves down, or up, until it's clear */
+      const cxn = clamp(X, Lx + e, Math.max(Lx + e, R - e)), hw = t.offsetWidth / 2 + 4, hh = t.offsetHeight, above = turn ? !up : up; let top = above ? Y - r - hh - 9 : Y + r + 9, off = 0; const hit = () => taken.find(b => Math.abs(b.x - cxn) < b.w + hw && top + off < b.y + b.h + 5 && top + off + hh + 5 > b.y);
+      for (let i = 0, b; i < 4 && (b = hit()); i++) off = (above ? b.y - hh - 6 : b.y + b.h + 6) - top; if (top + off < 0 || top + off + hh > area.B) { off = 0; for (let i = 0, b; i < 4 && (b = hit()); i++) off = (above ? b.y + b.h + 6 : b.y - hh - 6) - top; }
+      const gone = X < 0 || X > R || Y < 0 || Y > area.B; if (!gone) taken.push({ x: cxn, w: hw, y: top + off, h: hh });
+      n.classList.toggle('off', X < 0 || X > R || Y < 0 || Y > area.B); n.style.setProperty('--dx', clamp(X, Lx + e, Math.max(Lx + e, R - e)) - X + 'px'); n.style.setProperty('--dy', turn ? (up ? 1 : -1) * (2 * r + t.offsetHeight + 18) + off + 'px' : off + 'px');
+    }); };
     const draw = () => { at = spotAt(); put(at); tuck(); ex.classList.toggle('near', z > 1.05); lens.setAttribute('aria-label', z > 1.05 ? 'Stand back' : 'Look closer'); };
     const glide = (nz, nx, ny, ms = 420) => { const f = [Math.log(z), cx, cy], g = [Math.log(nz), nx, ny]; me.run(ms, t => { const e = ease(t), m = f.map((a, i) => a + (g[i] - a) * e); z = Math.exp(m[0]); cx = m[1]; cy = m[2]; draw(); }); };
     const fit = () => {
       W = ex.clientWidth; H = ex.clientHeight; tall = W < H * 1.05 || W < 640; ex.classList.toggle('tall', tall); [w, h] = size(v);
-      const sw = tall ? 0 : slip.offsetWidth + 34, sh = tall ? slip.offsetHeight + 74 : 0; area = { x: tall ? 0 : 20, y: tall ? 0 : 0, w: W - sw - (tall ? 0 : 20), h: H - sh, L: 0, T: 0, R: W, B: tall ? H - sh + 24 : H };
+      left = !tall && v.kind === 'room' && notes().length > 0 && Math.max(...notes().map(n => n[0] + n[2])) > .74 && Math.min(...notes().map(n => n[0] - n[2])) > .45; ex.classList.toggle('left', left);      // what matters is on the right of the picture, so her page goes on the left
+      const sw = tall ? 0 : slip.offsetWidth + 34, sh = tall ? slip.offsetHeight + 74 : 0; area = { x: tall ? 0 : left ? sw : 20, y: tall ? 0 : 0, w: W - sw - (tall ? 0 : 20), h: H - sh, L: 0, T: 0, R: W, B: tall ? H - sh + 24 : H };
       base = v.kind === 'room' ? Math.max((area.R - area.L) / w, (area.B - area.T) / h, tall ? 0 : area.w / w) : Math.min((area.w - (tall ? 24 : 70)) / w, (area.h - (tall ? 40 : 90)) / h, 1.1);
       pic.style.width = w + 'px'; pic.style.height = h + 'px';
     };
@@ -136,7 +141,7 @@
       if (k === '+' || k === '=') glide(clamp(z * 1.5, 1, 4), cx, cy, 200); else if (k === '-' || k === '_') glide(clamp(z / 1.5, 1, 4), z / 1.5 <= 1 ? .5 : cx, z / 1.5 <= 1 ? .5 : cy, 200); else if (k === '0') glide(1, .5, .5);
       else if (z > 1.05 && /^Arrow/.test(k)) { e.preventDefault(); k === 'ArrowLeft' ? go(-1, 0) : k === 'ArrowRight' ? go(1, 0) : k === 'ArrowUp' ? go(0, -1) : go(0, 1); } else if (v.turns && (k === 'ArrowLeft' || k === 'ArrowRight')) { e.preventDefault(); face(frame + (k === 'ArrowLeft' ? -1 : 1)); }
     });
-    me.listen(window, 'resize', () => { fit(); draw(); });
+    me.listen(window, 'resize', () => { fit(); draw(); }); if (document.fonts) document.fonts.ready.then(() => { if (ex.isConnected) { fit(); draw(); Fade.watch(ex.querySelector('.ex-slip .in')); } });      // the notes are measured, so wait for her handwriting
 
     /* ----- walking up to it. A corner of the room grows out of the room itself; anything small is lifted out of the place it was found. ----- */
     show(0); const first = V[0]; ex.classList.add('wait');

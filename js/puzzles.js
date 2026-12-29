@@ -152,7 +152,7 @@
     me.listen(document, 'keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = /^[1-8]$/.test(e.key) ? +e.key - 1 : 'cdefgab'.indexOf(e.key.toLowerCase()); if (k < 0) return; press(cu.querySelector(`[data-k="${k === 0 && e.key === 'C' && e.shiftKey ? 7 : k}"]`)); });
     me.reset = () => { played = []; pos = 0; me.keep(null); draw(); Sound.play('latch'); };
     me.ending = give => { cu.classList.add('done'); const p = cu.querySelector('.fall img'); me.later(me.calm ? 0 : 520, () => { Sound.play('hatch'); me.run(700, t => { p.style.transform = `translateY(${88 * Closeup.ease(t)}px)`; }, () => { Sound.play('unlock'); me.later(2200, give); }); }); };
-    count(); draw(); if (!sheet) me.later(900, () => me.mutter('The music desk is empty. The missing page might say what to play.')); else if (pos === 6) me.later(500, () => me.win());
+    count(); draw(); if (!sheet) me.later(900, () => me.mutter('The music desk is empty. The page that belongs there must be somewhere in the house.')); else if (pos === 6) me.later(500, () => me.win());
   }
 
   /* The fuse box in the boathouse. Twenty porcelain rotaries carry the power from the fuse on the left to the fuse on the right, and so to the bulb. */

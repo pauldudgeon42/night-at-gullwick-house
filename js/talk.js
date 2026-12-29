@@ -35,9 +35,9 @@
     const shell = `<header><h2>${o.name}</h2><p>${o.role}</p></header><div class="tk-said" aria-live="polite"></div>`;
     const answer = () => {
       go = null; $('cameo').classList.remove('press'); panel.className = `in ${o.major ? 'major' : ''}`;
-      panel.innerHTML = `${shell}<div class="asks" role="group" aria-label="What to ask">${o.asks}</div><footer>${o.foot}</footer>`;
-      panel.querySelector('.tk-said').innerHTML = `${o.q ? `<p class="tk-q">${o.q}</p>` : ''}${o.beat ? `<p class="tk-beat">${o.beat}</p>` : ''}<p class="line">${o.line}</p>${o.note ? `<p class="tk-note">${o.note}</p>` : ''}`;
-      const f = (was && panel.querySelector(`[data-a="ask"][data-v="${was}"]`)) || panel; f.focus({ preventScroll: true }); panel.scrollTop = 0; play(o.mood, plain(o.line)); if (!fresh || o.press) lean(); if (o.after) o.after();
+      panel.innerHTML = `${shell}<div class="asks ${o.cls || ''}" role="group" aria-label="${o.asked || 'What to ask'}">${o.asks}</div><footer>${o.foot}</footer>`;
+      panel.querySelector('.tk-said').innerHTML = `${o.q ? `<p class="tk-q">${o.q}</p>` : ''}${o.beat ? `<p class="tk-beat">${o.beat}</p>` : ''}<p class="line">${o.line}</p>${o.more || ''}${o.note ? `<p class="tk-note">${o.note}</p>` : ''}`;
+      const f = (was && [...panel.querySelectorAll('.asks button')].find(b => b.dataset.v === was)) || panel; f.focus({ preventScroll: true }); panel.scrollTop = 0; play(o.mood, plain(o.line)); if (!fresh || o.press) lean(); if (o.after) o.after(); panel.querySelectorAll('.tk-said, .asks').forEach(Fade.watch);
     };
     if (!o.press) return answer();
     /* A confrontation: the room falls away, what they told you is put in front of them, and nobody says anything for a moment. */
@@ -46,5 +46,7 @@
     panel.querySelector('.tk-go').focus({ preventScroll: true }); panel.scrollTop = 0; go = answer; lean(-1.4); play(o.press.mood, ' '.repeat(50)); o.beat = o.press.beat; if (o.press.sound) o.press.sound(); if (!calm()) wait(() => go && go(), Math.min(3600 + Math.max(0, plain(o.press.told + (o.press.but || '')).length - 120) * 22, 7000));   // longer quotes, longer pause
   }
   function close() { if (!who) return; still(); clearTimeout(blinkT); clearTimeout(swapT); who = null; now = ''; go = null; document.body.classList.remove('talking'); $('talk').hidden = true; $('talk').innerHTML = $('cameo').innerHTML = ''; $('cameo').hidden = true; $('cameo').classList.remove('press'); }
+  /* Anything that scrolls fades out at the bottom while there's more of it to read. */
+  window.Fade = { watch(el) { if (!el) return; const set = () => el.classList.toggle('more', el.scrollHeight - el.clientHeight - el.scrollTop > 6); el.addEventListener('scroll', set, { passive: true }); set(); } };
   window.Talk = { open, close, goon: () => go && go(), get who() { return who; }, get mood() { return now; }, get waiting() { return !!go; } };
 })();
