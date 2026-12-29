@@ -18,7 +18,7 @@
   /* Fills in the names. A word at the start of a sentence gets its capital. */
   function fill(line, o = {}) {
     const x = o.x, m = x && (he(x) ? ['he', 'him', 'his', 'He'] : ['she', 'her', 'her', 'She']), set = { x: x && nm(x), xhe: x && m[0], xhim: x && m[1], xhis: x && m[2], xCap: x && m[3], room: o.room && D.ROOMS[o.room].the, fact: o.fact, looks: o.looks };
-    return words(line).replace(/\{(\w+)\}/g, (all, k, i, s) => { const v = set[k]; if (v === undefined) return all; const from = s.slice(0, i); return !from || /[.!?…:] $/.test(from) && !/, $/.test(from) ? cap(v) : v; });
+    return words(line).replace(/\{(\w+)\}/g, (all, k, i, s) => { const v = set[k]; if (v === undefined) return all; const from = s.slice(0, i); return !from || /[.!?…] $/.test(from) && !/, $/.test(from) ? cap(v) : v; });
   }
 
   /* Which wording. The list is turned round by a different amount every week, and nothing is used twice until it all has been. `spare`: lines that can come round again if they must. */
@@ -72,7 +72,7 @@
   function chat(C, S, who) {
     const W = L[who], out = [], add = (id, label, use, o = {}) => use && out.push({ id: `talk:${id}`, label, use, o, q: `“${label}”` });
     if (has(S, `worry:${who}`)) { const w = C.traits[who].worry, use = nth(S, who, `more/${w}`, W.more[w], 0) || nth(S, who, `more/${w}`, W.more[w], 1); if (!said(S, who).some(e => e.id === 'talk:more')) add('more', MORE[w], use); if (use === null || said(S, who).some(e => e.id === 'talk:more')) add('would', 'Would you break the law for it?', choose(C, S, who, 'would', W.would)); }
-    if (has(S, `alibi:${who}`)) add('dark', 'What was it like in the dark?', choose(C, S, who, 'dark', W.dark));
+    if (has(S, `alibi:${who}`)) add('dark', ['What was it like in the dark?', 'And in the dark, this time?', 'What was the dark like tonight?', 'How did you find the dark tonight?', 'And the dark, this last time?'][S.night - 1], choose(C, S, who, 'dark', W.dark));
     for (const c of [`A${S.night}`, order(S)[S.night - 1]]) add(c, CHAT[c], one(S, who, `chat/${c}`, W.chat[c]));
     const gone = S.night > 1 ? C.week.thieves[S.night - 2] : null; if (gone && gone !== who) add(`gone:${gone}`, `What about ${nm(gone)}?`, choose(C, S, who, 'gone', W.gone), { x: gone });
     for (const x of C.cast) if (x !== who) add(`about:${x}`, `What do you make of ${nm(x)}?`, nth(S, who, `people/${x}`, W.people[x], S.night > 2 ? 1 : 0), { x });
@@ -107,7 +107,7 @@
   /* What they give you once you've proved something in their favour: how somebody else looks, or a room you haven't finished with. `rooms`: the ones with something left to find. */
   function thanks(C, S, who, rooms) {
     if (said(S, who).some(e => e.thanks)) return null; const W = L[who], R = Case.rng(`${S.seed}/${S.night}/thanks/${who}`), pool = C.cast.filter(s => s !== who && !has(S, `watch:${s}`) && (S.marks || {})[`who.${s}`] !== 'x');
-    if (pool.length) { const x = R.pick(pool), k = C.clue[`watch:${x}`]; return { ...choose(C, S, who, 'tip', W.tip, true), o: { x, looks: `${cap(k.hand)}-handed, ${D.TRAITS.shoes.say[k.shoes]}, and a smell of ${k.scent}` }, learn: k.id }; }
+    if (pool.length) { const x = R.pick(pool), k = C.clue[`watch:${x}`]; return { ...choose(C, S, who, 'tip', W.tip, true), o: { x, looks: `${k.hand}-handed, ${D.TRAITS.shoes.say[k.shoes]}, and a smell of ${k.scent}` }, learn: k.id }; }
     if (rooms.length) return { ...choose(C, S, who, 'where', W.where, true), o: { room: R.pick(rooms) } };
     return one(S, who, 'none', W.none);
   }

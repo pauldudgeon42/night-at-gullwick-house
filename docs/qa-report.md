@@ -6,6 +6,25 @@ Seven AI testers played the version before these fixes (commit `0c6b990`). A beg
 
 **Tests.** `regress X` means `node tests/regress-test.js X`. Results of the last full run are at the end.
 
+## Conversations, connections and the second blind playtest
+
+Three fresh testers played two sessions each without being told anything. This is what changed afterwards.
+
+**New.** Guests can be asked about every clue you've found, about each other and about themselves (1,032 lines, none used twice in a week until a guest runs out). A challenge, a clearing or a question about motive needs two connected clues first, and the notebook takes you straight to the guest it concerns. "Show spots" is gone.
+
+| Severity | Issue | What was done | Verified by |
+|---|---|---|---|
+| High | Finished goals in the notebook, and "Here" and the minutes on the map, turned invisible | The rule that hides a solved puzzle's buttons now stays inside puzzles | `regress styles` |
+| Medium | The Magpie's page said tonight's treasure was still missing after it had been found | It says you've found it | By eye |
+| Medium | The poker close-up lay behind its own note | The note goes to the left when what matters is on the right | By eye |
+| Medium | What a connection proved was below the edge on small screens | The page moves to it | By eye |
+| Medium | Long answers were cut off on phones | The answer comes first, and the list of questions scrolls | `talk long`, 6 screens |
+| Medium | On phones, pinned clues shrank to "A…" | Two lines each | By eye |
+| Medium | The piano's hint couldn't be read, and didn't say what to do | Above the buttons, and it says to look for the page | By eye |
+| Low | Pencil labels overlapped or ran off the edge | They make room for each other | By eye |
+| Low | A thin line above every scented clue | Painted out in 12 pictures | By eye |
+| Low | "Lied to you as well" about somebody you never asked; "night 1" on the title after winning it; "Debts called in" beside "Debts paid off"; new gadgets never announced; the early ferry with a gentler clock; Tess's strip never leaving | Reworded, corrected, or added | By eye |
+
 ## Fixed: High
 
 | # | Issue | Steps to reproduce | Expected | Actual | What was done | Verified by |
@@ -85,9 +104,4 @@ None of these stops anybody finishing or solving a night.
 
 ## Last full run
 
-After fixes 41 to 43, on 29 December 2026, in Chromium on Linux, on the version this report was committed with.
-
-- **Every suite,** 84 parts, passed first time, including 500 generated weeks.
-- One older test was changed on purpose: it expected Esc to walk away from a puzzle that had just been solved, and Esc now brings the clue.
-- **Desktop app:** the self-check passed on Linux. The Mac app itself is built by GitHub and hasn't been opened on a Mac here.
-- **Not checked by a person yet:** fixes 41 to 43 haven't been back to the testers, and the announcements haven't been heard through a real screen reader.
+RUNRESULT

@@ -12,9 +12,9 @@ A point-and-click mystery for the Mac. Lady Gullwick is selling her treasures on
 
 Behind the five thefts is one person: **the Magpie**. For four nights they slip a letter into somebody's coat, wire a clockwork timer to the fuse box and let that guest do the stealing. On the fifth night nobody will fall for it, so the Magpie has to steal the last treasure alone.
 
-1. Search the eight rooms. Looking, asking and walking use up minutes. Plenty of what you can tap is only there to be poked at: that's free, and some of the lamps have switches.
-2. Question the guests. Everyone tells the truth about what they saw and heard. The thief lies about where they were, and from night 2 somebody else does too, to hide something silly.
-3. In the notebook, pin two clues together. If one proves or disproves the other, names cross themselves off.
+1. Search the eight rooms. Nothing marks what's worth a look, so use your eyes. Looking, asking and walking use up minutes. Plenty of what you can tap is only there to be poked at: that's free, and some of the lamps have switches.
+2. Question the guests. Everyone tells the truth about what they saw and heard. The thief lies about where they were, and from night 2 somebody else does too, to hide something silly. You can also show anybody the clues you've found, or just talk. What they say depends on the clue, on who they are, on what it has to do with them and on which night it is, and nobody says the same thing twice in a week until they've run out of things to say.
+3. In the notebook, pin two clues together. If one proves or disproves the other, names cross themselves off. A connection is also what lets you **put something to a guest**: catch them in a lie, tell them they're in the clear, or ask how they come to fit the evidence. Somebody you've proved right usually has something for you.
 4. Make your accusation. A wrong answer costs one of three candles, but you hear how many parts were right.
 5. Keep the **Magpie's page** up to date. Each timer gives away one thing about them (hair, height, hand, scent or where they come from), and gossip helps too: the Magpie never points at the real thief.
 
@@ -41,6 +41,8 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `js/talk.js` | Conversations as you see them: the guest standing in the room, their changing face and blinking, the panel, the pause in a confrontation |
 | `js/cast.js` | Which face goes with which line for each guest, and how quickly they move. It never knows who did it. |
 | `js/guide.js` | Tess's notes: a line of help at a time for a new player. Each one stops for good once the player has done the thing it's about. |
+| `js/lines.js` | Everything the guests can say about a clue, each other, themselves and your connections. Only words, with the face that goes with them |
+| `js/dialogue.js` | Which of those lines comes next: what can be asked, what a connection lets you challenge, and what isn't said twice. It never looks at who did it |
 | `js/outline.js` | The outline of every guest in every room, so pressing any part of them starts a talk. Made by `art-src/people-and-props/outline.py`. |
 | `js/house.js` | The house map: the cutaway picture, where each room sits on it, and the doors that open when you walk somewhere. The room positions are written by `art-src/rooms/house.py`. |
 | `js/closeup.js` | The close-up view the puzzles and the evidence are built on. It stops everything it started as soon as you step away. |
@@ -61,6 +63,7 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `node tests/puzzle-test.js` | The puzzles: every moving part answers to the real puzzle, progress is kept when you step away, nothing is given twice, and they work by mouse, touch and keyboard |
 | `node tests/examine-test.js` | Evidence close-ups: every clue shows its own picture and nothing that contradicts it, looking again is free, and they work by mouse, touch and keyboard |
 | `node tests/talk-test.js` | Conversations: costs and answers are right, asking again is free, a guest's face never gives anyone away, and nothing is left open when somebody moves |
+| `node tests/dialogue-test.js` | A thousand made-up nights of conversation without a browser: every line can come up, nobody repeats themselves, nothing depends on who did it, and nobody can be challenged without a connection |
 | `node tests/scene-test.js` | Walking from room to room when the pictures are slow: the room, its name, its guest and its spots always change together, and nothing is left over from another night |
 | `node tests/guide-test.js` | Tess's notes: 600 first nights followed in code, one followed with real presses, never over anything that can be pressed, and gone for good once they're not needed |
 | `node tests/regress-test.js` | One check for each fault the final QA found (`docs/qa-report.md`), so none of them comes back. Name a part to run just that one, for example `node tests/regress-test.js accuse`. |

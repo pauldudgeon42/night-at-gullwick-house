@@ -261,7 +261,7 @@
     const item = x => B('bring', x.id, x.label, x.hot ? 'new hot' : 'new', price(x.id === 'confront' ? 'ask' : x.id.startsWith('put:') ? 'put' : 'chat')), old = k => m.said.filter(e => e.id.startsWith({ clues: 'clue:', talk: 'talk:', put: 'put:' }[k])).map(e => B('bring', e.id, e.label, 'got', hearing)).join('');
     if (branch && !m[branch].length && !old(branch)) branch = '';
     const door = k => m[k].length || old(k) ? B('branch', k, theirs(BRANCH[k][0], who), `${m[k].length ? 'new' : 'got'} door`, `<small>${m[k].length || 'all said'}</small>`) : '', why = m.held || (has(`alibi:${who}`) && !m.put.length && !old('put') && !has(`confront:${who}`) ? `To challenge ${him(who)} or clear ${him(who)}, connect two clues about ${him(who)} in your notebook first.` : '');
-    const main = () => `${q('alibi')}${q('heard')}${q('watch')}${C.last ? '' : q('worry')}${door('clues')}${door('talk')}${m.put.length === 1 ? item({ ...m.put[0], hot: true }) : m.put.length ? B('branch', 'put', theirs(BRANCH.put[0], who), 'new hot', `<small>${m.put.length}</small>`) : old('put') ? door('put') : ''}${has(`confront:${who}`) ? q('confront') : ''}${gear('handbook') && !S.spent.handbook && has(`alibi:${who}`) ? '<button class="new" data-a="guide"><span>Check the Lie-Spotter’s Guide</span></button>' : ''}${why ? `<p class="tk-why">${why}</p>` : ''}`;
+    const main = () => `${m.put.length === 1 ? item({ ...m.put[0], hot: true }) : m.put.length ? B('branch', 'put', theirs(BRANCH.put[0], who), 'new hot', `<small>${m.put.length}</small>`) : ''}${q('alibi')}${q('heard')}${q('watch')}${C.last ? '' : q('worry')}${door('clues')}${door('talk')}${old('put') && !m.put.length ? door('put') : ''}${has(`confront:${who}`) ? q('confront') : ''}${gear('handbook') && !S.spent.handbook && has(`alibi:${who}`) ? '<button class="new" data-a="guide"><span>Check the Lie-Spotter’s Guide</span></button>' : ''}${why ? `<p class="tk-why">${why}</p>` : ''}`;
     const asks = S.late ? '<p class="tk-late">Outside, the ferry sounds its whistle. There’s no time for another question.</p>' : branch ? m[branch].map(item).join('') + old(branch) + (branch === 'clues' && why ? `<p class="tk-why">${why}</p>` : '') : main();
     const foot = `${branch && !S.late ? '<button data-a="branch" data-v="">Ask something else</button>' : heard(who).length ? `<button data-a="history" data-v="${who}">What’s been said</button>` : ''}<button data-a="hush">${S.late ? 'Hurry to the door' : 'Leave them to it'}</button>`;
     Talk.open({ who, name: V.name, role: V.role, from: [x / 16, (y - h * .8) / 9], asks, foot, cls: branch && !S.late ? 'list' : '', asked: branch ? theirs(BRANCH[branch][0], who) : '', ...view, ...(view.again ? { press: null, note: '' } : {}) }); $('guest').innerHTML = ''; save(); nudge();
@@ -356,10 +356,15 @@
     const last = walk && S.used + walk >= budget();
     openSheet('map', House.html({ rooms, close: shut, note: !walk ? 'Where next?' : last ? `<b>Walking anywhere takes ${walk}&nbsp;minutes, and the ferry leaves first.</b>` : `<span class="hm-when">It’s ${clock(now())}. </span>Walking to another room takes ${walk}&nbsp;minutes.`, count: gear('glass'), dog: ask ? `<button class="btn dog" data-a="biscuit">${Art.icon('biscuit')} Ask Biscuit where to look</button>` : '' }), 'dim');
   }
-  function go(r) {
+  /* From a connection in the notebook straight to the person it's about, wherever they are. */
+  function seek(who) {
+    const r = Object.keys(homes()).find(q => homes()[q] === who); if (!r) return toast(`${nm(who)} could be anywhere. Try the map.`); if (r === S.room) { closeSheet(); return act.talk(who); }
+    go(r, () => { if (S.room !== r || sheet || talk || S.late) return; homes()[r] === who ? openTalk(who) : toast(`${nm(who)} has just gone.`); });
+  }
+  function go(r, then) {
     if (r === S.room) return closeSheet();
     if (C.locked === r && !has('item:key')) { Sound.play('nope'); return toast('Locked. The key must be somewhere in the house.'); }
-    S.room = r; hush(); closeSheet(); Sound.play('step'); spend('move'); save(); render(); House.enter($('stage'), D.ROOMS[r].name, D.ROOMS[r].level, ready); arrive();
+    S.room = r; hush(); closeSheet(); Sound.play('step'); spend('move'); save(); render(); House.enter($('stage'), D.ROOMS[r].name, D.ROOMS[r].level, ready); arrive(); if (then) { const wait = () => $('stage').classList.contains('turning') ? setTimeout(wait, 80) : then(); ready.then(wait); }
   }
   function biscuit() {
     const worth = (r, id) => { const k = spotClue(r, id); return k && !has(k) ? { trait: 5, touch: 4, topic: 4, item: 4, secret: 4, mag: 3, fate: 4, grudge: 3, tone: 3, level: 3, mark: 3, size: 2, metal: 2 }[clue(k).type] || 1 : 0; }, all = r => Object.keys(D.SPOTS[r]), rank = r => all(r).reduce((n, id) => n + worth(r, id), 0);
@@ -515,7 +520,7 @@
   }
   const ready2 = () => pairId() && !linkOf(pairId()) && !S.tried[pairId()];      // two clues on the table, and nothing tried yet: the button to join them is in the bar, where it can't scroll away
   /* Who this ought to be put to. A connection is only half of it: the other half is what they say. */
-  const putTo = id => { const L = C.cast.filter(s => { const k = Dialogue.bears(C, S, s, linkOf(id)), p = Dialogue.menu(C, S, s).put; return k && (p.some(x => x.link === id) || ['confront', 'secret'].includes(k) && p.some(x => x.id === 'confront')); }); return L.length && !S.late ? `<div class="hit put"><b>Put it to them:</b>${L.map(s => chip(`who.${s}`)).join('')}</div>` : ''; };
+  const putTo = id => { const L = C.cast.filter(s => { const k = Dialogue.bears(C, S, s, linkOf(id)), p = Dialogue.menu(C, S, s).put; return k && (p.some(x => x.link === id) || ['confront', 'secret'].includes(k) && p.some(x => x.id === 'confront')); }); return L.length && !S.late ? `<div class="hit put"><b>Put it to them:</b>${L.map(s => { const r = Object.keys(homes()).find(q => homes()[q] === s); return `<button class="goto" data-a="seek" data-v="${s}"><span class="cp">${Art.por(s)}</span><span>${nm(s)}<i>${r === S.room ? 'right here' : r ? D.ROOMS[r].in.replace(/^./, c => c.toLowerCase()) : 'somewhere in the house'}</i></span>${r === S.room ? '' : mins('move')}</button>`; }).join('')}</div>` : ''; };
   function table() {
     const id = pairId(), l = id && linkOf(id), f = nb.res, bad = id && !l && S.tried[id], fresh = f && f.fresh;
     const seen = v => v.map(chip).join('');
@@ -735,7 +740,7 @@
   const busy = () => S && (S.phase !== 'play' || S.late);
   const act = {
     look: v => busy() || look(v), examine: v => examine(v, { after: () => notebook() }), poke: v => busy() || poke(v), search: v => busy() || search(v), talk: v => { if (busy()) return; Sound.play('paper'); branch = ''; openTalk(v); }, ask: v => busy() || !talk || ask(v), guide: () => busy() || !talk || guide(), bring: v => busy() || !talk || bring(v), branch: v => { if (busy() || !talk) return; branch = v; Sound.play('paper'); openTalk(talk, { ...view, again: 1 }); }, goon: () => Talk.goon(), away: () => act.hush(), history: v => { Sound.play('paper'); history(v); }, hush: () => { hush(); if (S && S.late && S.phase === 'play' && !sheet) lateSheet(); },
-    map: () => busy() || (leave(), hush(), Sound.play('paper'), map()), go: v => busy() || go(v), biscuit: () => busy() || biscuit(),
+    map: () => busy() || (leave(), hush(), Sound.play('paper'), map()), go: v => busy() || go(v), seek: v => busy() || seek(v), biscuit: () => busy() || biscuit(),
     book: () => { if (talk) part(true); hush(); nb.note = nb.res = null; Sound.play('paper'); notebook(); }, tab: v => turnTo(v), read, unread, pin, connect, link: showLink, compare: () => turnTo('links'), clear: () => { nb.a = nb.b = nb.res = null; notebook(); },
     suspect: v => { nb.who = v; nb.tab === 'suspects' && !nb.note ? (Sound.play('paper'), notebook({ to: '.pg.r', narrow: 1 })) : turnTo('suspects', { who: v }); }, why: v => { nb.note = { cell: v }; Sound.play('paper'); notebook(); }, set: setMark, sort: v => { nb.sort = v; notebook(); }, tray: v => { nb.tray = v; notebook(); },
     think: () => S.late || think(), mark: cycle,
@@ -749,7 +754,7 @@
     ease: () => { if (S.mode !== 'timed') return; S.mode = 'gentle'; S.candles += MODES.gentle.candles - MODES.timed.candles; save(); hud(); Sound.play('paper'); prefSheet(); toast(`The ferry leaves at ${clock(budget())} now.`); },
   };
   /* The second half of a double press lands on whatever has just appeared under the finger. It mustn't choose anything there, or pay for the same thing twice. */
-  let press = { t: -1e4 }; const PAID = ['think', 'search', 'ask', 'bring', 'go', 'point', 'force'];
+  let press = { t: -1e4 }; const PAID = ['think', 'search', 'ask', 'bring', 'go', 'seek', 'point', 'force'];
   function again(ev, b) {
     if (!ev.detail) return false; const p = press, a = b && b.dataset.a;      // Enter and the space bar have no place on the screen
     if (ev.timeStamp - p.t < 500 && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 16 && b !== p.b && (a !== p.a || PAID.includes(a))) return true;

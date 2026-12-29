@@ -1,5 +1,5 @@
 /* Tests Tess's notes: the help a new player gets on the first night. node tests/guide-test.js [parts...]  Needs Playwright, except for `logic`. */
-const assert = require('assert'), path = require('path'), Case = require('../js/case.js'), D = require('../js/data.js'), Guide = require('../js/guide.js');
+const assert = require('assert'), path = require('path'), Case = require('../js/case.js'), D = require('../js/data.js'), Guide = require('../js/guide.js'), Dialogue = require('../js/dialogue.js');
 const URL_ = 'file://' + path.join(__dirname, '..', 'index.html');
 const SIZES = [['desktop', 1440, 870], ['small Mac', 1180, 660], ['tablet', 1024, 768, 1], ['tablet upright', 820, 1180, 1], ['phone', 390, 780, 1], ['small phone', 360, 640, 1], ['phone on its side', 844, 390, 1]];
 async function open(b, { w = 1180, h = 660, mob, prefs, book } = {}) { const c = await b.newContext({ viewport: { width: w, height: h }, ...(mob ? { isMobile: true, hasTouch: true } : {}) }), pg = await c.newPage(); pg.errors = []; pg.setDefaultTimeout(15000); pg.on('pageerror', e => pg.errors.push(e.message)); await c.addInitScript(([p, k]) => { if (p && !localStorage.getItem('gullwick.prefs')) localStorage.setItem('gullwick.prefs', JSON.stringify(p)); if (k) localStorage.setItem('gullwick.casebook', JSON.stringify(k)); }, [prefs, book]); await pg.goto(URL_); return pg; }
@@ -12,7 +12,7 @@ const parts = {
   async logic() {
     let most = 0; const N = 600;
     for (let i = 0; i < N; i++) {
-      const C = Case.make('NOTE' + i, 1), S = { known: [], pins: {}, marks: {}, tried: {}, done: {}, room: 'gallery', solvedCount: 0, night: 1 }, at = C.homes(0), learnt = {}, said = [], tag = 'seed NOTE' + i; let steps = 0, tab = 'case', a = null, b = null, t = 0, compared = null;
+      const C = Case.make('NOTE' + i, 1), S = { seed: 'NOTE' + i, talks: {}, visits: {}, spoken: {}, lies: {}, known: [], pins: {}, marks: {}, tried: {}, done: {}, room: 'gallery', solvedCount: 0, night: 1 }, at = C.homes(0), learnt = {}, said = [], tag = 'seed NOTE' + i; let steps = 0, tab = 'case', a = null, b = null, t = 0, compared = null;
       const learn = id => { if (id && !S.known.includes(id)) S.known.push(id); }, look = id => { const s = D.SPOTS[S.room][id]; assert(s, `${tag}: no such spot as ${S.room}.${id}`); S.done[`${S.room}.${id}`] = 1; t += 3; learn(s.kind === 'mark' ? 'mark' : s.kind === 'state' ? `state:${S.room}` : s.kind === 'slot' ? C.slotClue[`${S.room}.${id}`] : null); };
       for (;;) {
         Object.assign(learnt, Guide.shown(C, S)); const n = Guide.next({ C, S, at, learnt, tab, a, b }); assert(steps++ < 60, `${tag}: going round in circles at ${n && n.say}`); if (!n || n.id === 'accuse') break; if (said[said.length - 1] !== n.id) said.push(n.id);
@@ -23,6 +23,7 @@ const parts = {
         else if (n.id === 'find' || n.id === 'room' || n.id === 'askall') { S.room = n.at[1].match(/"(.+)"/)[1]; t += 5; assert(D.ROOMS[S.room]); }
         else if (n.id === 'watch') { learn('watch:' + at[S.room]); t += 2; } else if (n.id === 'ask') { learn('alibi:' + at[S.room]); t += 4; } else if (n.id === 'state') look(n.at[0].match(/"(.+)"/)[1]);
         else if (n.id === 'fuse') { if (S.room !== 'boathouse') { S.room = n.at[1].match(/"(.+)"/)[1]; assert.strictEqual(S.room, 'boathouse'); } else { assert(D.SPOTS.boathouse[n.at[0].match(/"(.+)"/)[1]].puzzle === 'wires'); S.done['boathouse.fuse'] = 1; } }
+        else if (n.id === 'put') { if (n.at[0] === '.h-map') { S.room = n.at[1].match(/"(.+)"/)[1]; t += 5; } else { const w = at[S.room], m = Dialogue.menu(C, S, w).put; assert(m.length, `${tag}: nothing to put to ${w}`); if (m[0].id === 'confront') learn('confront:' + w); else assert(Dialogue.answer(C, S, w, m[0].id, [])); t += 2; } }
         else if (n.id === 'compare' || n.id === 'story') {
           if (tab !== 'links') { assert.deepStrictEqual(n.at, ['.h-book', '.index [data-v=links]']); tab = 'links'; continue; }
           if (n.id === 'compare') { const m = n.at[1].match(/data-v="(.+)"/); if (m) { if (!a) a = m[1]; else b = m[1]; continue; } assert.strictEqual(n.at[1], '[data-a=connect]'); }
@@ -31,9 +32,9 @@ const parts = {
           S.pins[r.id] = { a, b }; for (const [c, x] of r.cross) S.marks[`${c}.${x}`] = 'x'; a = b = null; tab = 'case';
         } else assert.fail(`${tag}: ${n.id}`);
       }
-      assert(learnt.look && learnt.compare && learnt.story && (learnt.fuse || C.locked === 'boathouse'), `${tag}: stopped early after ${said}`); assert(compared <= 45, `${tag}: ${compared} minutes to the first name`); most = Math.max(most, compared); assert(S.marks['who.' + C.culprit] !== 'x');
+      assert(learnt.look && learnt.compare && learnt.story && learnt.put && (learnt.fuse || C.locked === 'boathouse'), `${tag}: stopped early after ${said}`); assert(compared <= 45, `${tag}: ${compared} minutes to the first name`); most = Math.max(most, compared); assert(S.marks['who.' + C.culprit] !== 'x');
     }
-    return `${N} first nights: every one leads to a mark, a name crossed off within ${most} minutes, a story settled, the fuse box opened, and then quiet`;
+    return `${N} first nights: every one leads to a mark, a name crossed off within ${most} minutes, a story settled and put to the guest, the fuse box opened, and then quiet`;
   },
   /* The same with real clicks, taking whatever is lit. */
   async clicks(b) {
