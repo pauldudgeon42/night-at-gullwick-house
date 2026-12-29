@@ -47,8 +47,8 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `js/house.js` | The house map: the cutaway picture, where each room sits on it, and the doors that open when you walk somewhere. The room positions are written by `art-src/rooms/house.py`. |
 | `js/closeup.js` | The close-up view the puzzles and the evidence are built on. It stops everything it started as soon as you step away. |
 | `js/puzzles.js` | The drawer lock, torn letter, cipher wheel, piano and fuse box |
-| `js/audio.js` | Rain, thunder, music box and effects, made in code apart from one recording |
-| `js/rain.js` | That recording: real rain on a window, public domain (CC0), heard in the glasshouse and the boathouse |
+| `js/audio.js` | Rain, thunder, music box and effects, made in code apart from a few recordings |
+| `js/rain.js` | Those recordings, all public domain (CC0): real rain on a window, for the glasshouse and the boathouse, and real waves for the boathouse |
 | `js/game.js` | Screens, clock, notebook, accusations, saving |
 | `img/` | The finished pictures |
 | `art-src/` | The scripts that made them, using Blender. Not needed to play or change the game. |

@@ -1,4 +1,4 @@
-/* The sound, nearly all of it made on the spot with Web Audio: rain (with one real recording, in rain.js), thunder, a music box and small effects. */
+/* The sound, nearly all of it made on the spot with Web Audio: rain (with a few real recordings, in rain.js), thunder, a music box and small effects. */
 (function () {
   let ctx, master, musicBus, rainBus, storm, where = 'title', falling = null, timer = null, next = 0, step = 0;
   const on = { sound: true, music: true };
@@ -23,26 +23,42 @@
   const RAIN = {
     title: { vol: .15 }, hall: { vol: .08 }, gallery: { vol: .07 }, kitchen: { vol: .07 }, library: { vol: .05 }, study: { vol: .07 }, attic: { vol: .10 },
     conservatory: { real: true, vol: .27, colour: [['highshelf', 3200, 6]] },                                                                             // nearer and brighter: glass on every side
-    boathouse: { real: true, vol: .27, colour: [['peaking', 470, 7, 5], ['peaking', 1180, 11, 6], ['peaking', 2140, 11, 7], ['peaking', 3350, 9, 7]] },      // a tin roof hums a little under steady rain
+    boathouse: { real: true, vol: .22, sea: 2.8, colour: [['peaking', 470, 7, 5], ['peaking', 1180, 11, 6], ['peaking', 2140, 11, 7], ['peaking', 3350, 9, 7]] },      // a tin roof hums a little under steady rain
   };
-  let wash = null, glass = null;
+  let wash = null, glass = null, sea = null;
+  const decode = text => new Promise((ok, no) => ctx.decodeAudioData(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer, ok, no));
   /* The recording, with its end faded into its start so the join can't be heard, and the two ears half a loop apart. Always the same loudness as the wash. */
   function onGlass() {
-    return glass = glass || new Promise((ok, no) => ctx.decodeAudioData(Uint8Array.from(atob(window.RAIN_ON_GLASS), c => c.charCodeAt(0)).buffer, ok, no)).then(a => {
+    return glass = glass || decode(window.RAIN_ON_GLASS).then(a => {
       const d = a.getChannelData(0).subarray(Math.round(a.sampleRate * .15), -Math.round(a.sampleRate * .15)), x = a.sampleRate, n = d.length - x, one = new Float32Array(n), b = ctx.createBuffer(2, n, a.sampleRate); let sum = 0;
       for (let i = 0; i < n; i++) { one[i] = i < x ? d[i] * Math.sqrt(i / x) + d[n + i] * Math.sqrt(1 - i / x) : d[i]; sum += one[i] * one[i]; }
       const k = .07 / Math.sqrt(sum / n); for (const c of [0, 1]) { const o = b.getChannelData(c); for (let i = 0; i < n; i++) o[i] = k * one[(i + c * (n >> 1)) % n]; } return b;
+    });
+  }
+  /* Three-quarters of a minute of sea: real waves, slowed so they're bigger and further off, breaking at uneven gaps, some nearer than others. New every game. */
+  function breakers() {
+    return sea = sea || Promise.all(window.WAVES.map(decode)).then(W => {
+      const rate = 22050, n = rate * 46, b = ctx.createBuffer(2, n, rate), L = b.getChannelData(0), R = b.getChannelData(1); let at = 0, was = -1;
+      while (at < 41) {
+        let k; do k = Math.floor(Math.random() * W.length); while (k === was); was = k; const d = W[k].getChannelData(0), slow = .55 + Math.random() * .2, step = W[k].sampleRate / rate * slow, len = Math.floor((d.length - 2) / step), edge = rate * .5, pan = .25 + Math.random() * .5; let top = 0, sum = 0;
+        for (let i = 0; i < d.length; i++) { sum += d[i] * d[i]; if (i % 4410 === 4409) { top = Math.max(top, sum / 4410); sum = 0; } }      // the loudest tenth of a second, so that every wave is set by its crash
+        const v = .07 / Math.sqrt(top) * (.55 + Math.random() * .6);
+        for (let i = 0; i < len; i++) { const p = i * step, j = Math.floor(p), x = v * (d[j] + (d[j + 1] - d[j]) * (p - j)) * Math.min(1, i / edge, (len - i) / edge), q = (Math.floor(at * rate) + i) % n; L[q] += x * Math.cos(pan * 1.57); R[q] += x * Math.sin(pan * 1.57); }
+        at += len / rate * .8 + .6 + Math.random() * 3.2;
+      }
+      return b;
     });
   }
   /* Fades one room's rain out and the next one's in. Rooms that share the same wash only change how loud it is. */
   function rainIn(id, fade = 1.1) {
     const W = RAIN[id], t = ctx.currentTime, old = falling; if (!W || old && old.id === id) return;
     if (old && !old.real && !W.real) { old.id = id; old.out.gain.setTargetAtTime(W.vol, t, fade / 3); return; }
-    if (old) { old.out.gain.setTargetAtTime(0, t, fade / 3); if (old.src) old.src.stop(t + fade * 2); }
-    const out = ctx.createGain(), me = falling = { id, out, real: !!W.real, src: null }; out.gain.setValueAtTime(0, t); out.gain.setTargetAtTime(W.vol, t, fade / 3); out.connect(rainBus);
-    const play = (buffer, colour) => { if (falling !== me) return; const s = me.src = ctx.createBufferSource(); s.buffer = buffer; s.loop = true; let last = s; for (const [type, hz, dB, q] of colour) { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.gain.value = dB; if (q) f.Q.value = q; last.connect(f); last = f; } last.connect(out); s.start(); };
+    if (old) { old.out.gain.setTargetAtTime(0, t, fade / 3); old.src.forEach(s => s.stop(t + fade * 2)); }
+    const out = ctx.createGain(), me = falling = { id, out, real: !!W.real, src: [] }; out.gain.setValueAtTime(0, t); out.gain.setTargetAtTime(W.vol, t, fade / 3); out.connect(rainBus);
+    const play = (buffer, colour, loud = 1) => { if (falling !== me) return; const s = ctx.createBufferSource(); me.src.push(s); s.buffer = buffer; s.loop = true; let last = s; for (const [type, hz, dB, q] of colour) { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.gain.value = dB; if (q) f.Q.value = q; last.connect(f); last = f; } const g = ctx.createGain(); g.gain.value = loud; last.connect(g); g.connect(out); s.start(); };
     const plain = () => play(wash = wash || noise(12), [['highpass', 500, 0]]);
     if (W.real) onGlass().then(b => play(b, W.colour)).catch(plain); else plain();
+    if (W.sea) breakers().then(b => play(b, [['lowpass', 1500, 0], ['peaking', 260, 4, .7]], W.sea)).catch(() => {});      // no sea is better than no rain
   }
   function tone(f, t, len, vol, type = 'sine', bus = master) { if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .05); }
   const box = (n, t, v) => { tone(hz(n), t, 1.6, v, 'sine', musicBus); tone(hz(n + 12), t, .7, v * .35, 'sine', musicBus); tone(hz(n + 24), t, .25, v * .12, 'triangle', musicBus); };

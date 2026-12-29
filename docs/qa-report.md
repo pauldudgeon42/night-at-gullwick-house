@@ -104,7 +104,7 @@ None of these stops anybody finishing or solving a night.
 
 ## Rain, thunder and lightning
 
-- **Rain:** the closed rooms keep the original rain at about half its loudness or less, quietest in the library. The glasshouse and the boathouse use a real public-domain recording of rain on a window, brightened for the glass and given a tinny colour for the boathouse roof. A first attempt, built from separate drops that rang, sounded like wood blocks and was thrown away.
+- **Rain:** the closed rooms keep the original rain at about half its loudness or less, quietest in the library. The glasshouse and the boathouse use a real public-domain recording of rain on a window, brightened for the glass and given a tinny colour for the boathouse roof. The boathouse also has real recorded waves breaking in the distance at uneven intervals. A first attempt, built from separate drops that rang, sounded like wood blocks and was thrown away.
 - **Lightning:** the flash was about a tenth of a second long and easy to miss. It now flickers twice and fades over about a second, with a bolt in the window when it is close. It still never flashes more than three times a second.
 - **Thunder:** it now follows its lightning, sooner and louder when close. The old thunder went past full volume and could crackle; it no longer does.
 - **With "reduce motion" on,** there is thunder but no flash.
