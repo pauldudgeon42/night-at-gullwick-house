@@ -73,6 +73,8 @@ function week(w, tag) {
     if (n < 4) { const k = Object.keys(w.talk[n])[0]; tally.tip[k] = (tally.tip[k] || 0) + 1; }
     if (n < 5) assert(c.liar !== w.magpie && c.liar !== w.twin, tag + ': the Magpie or the lookalike owned up to a secret early');
     const page = Case.standing(w, n).length; assert(page >= [0, 8, 4, 3, 3, 2][n], `${tag}: only ${page} names left on the Magpie’s page on night ${n}`);
+    if (n < 5) { const said = [1, 2, 3].filter(k => k < n).map(k => w.talk[k].not).filter(Boolean); assert(Case.useful(w, n, said), `${tag}: night ${n}'s timer rules nobody out`); }
+    if (n > 1 && n < 5) assert(c.why !== p.why, tag + ': the same reason two nights running');
     // Even with every fuse box opened, everybody looked over, every tip taken and every bit of gossip heard, there's still a question on the last night.
     const facts = []; for (let k = 1; k < n; k++) { const t = w.talk[k]; facts.push('mag:' + w.timers[k - 1]); if (t.not) facts.push('not:' + t.not); if (t.sign) facts.push('mag:' + t.sign); for (const s of w.nights[k].cast) if (Case.toldOn(w.nights[k], s)) facts.push(`pointed:${s}:${k}`); }
     assert(Case.magpieBoard(c, facts, Object.keys(w.who)).left.length > 1, `${tag}: the Magpie is known before night ${n}`);
@@ -87,6 +89,7 @@ for (let i = FROM; i < FROM + N; i++) for (let night = 1; night <= 5; night++) {
   const all = Case.infer(c, new Set(Object.keys(c.clue).filter(k => !k.startsWith('confront'))));
   assert(all.solved, tag + ' has no single answer');
   assert.deepStrictEqual([all.left.who[0], all.left.how[0], all.left.where[0], all.left.why[0]], [c.culprit, c.tool, c.hide, night === 1 ? null : c.why], tag + ' points to the wrong answer');
+  for (const k of Object.values(c.clue)) if (k.type === 'trait') assert(c.cast.some(s => c.traits[s][k.trait] !== k.value), `${tag}: ${k.id} fits everybody`);
   // The marks on their own are enough to name the thief, without any alibis. On the last night it takes the week's work on the Magpie as well,
   // or the alibis, so nobody is stuck if they skipped the fuse box.
   const only = re => Case.infer(c, new Set(Object.keys(c.clue).filter(k => re.test(k)))).left.who;

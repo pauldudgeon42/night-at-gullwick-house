@@ -50,6 +50,11 @@ Seven AI testers played the version before these fixes (commit `0c6b990`). A beg
 | 33 | Forcing a lock cost more than it said | Force a lock | 20 minutes | 23 | Fixed (`4052152`) | `puzzle-test force` |
 | 34 | A long search ran past the ferry unannounced | Search with four minutes left | A warning | The night ended, with the clock past the ferry | It warns you, and the clock stops at the ferry (`4052152`) | `regress truth` |
 | 35 | Pictures that disagreed with the words, or with each other: the hatpin’s head, the attic trunk’s labels, music on the piano before its page is found, the cushion and nameplate still in the music room, an oily glove with loose blobs, no candle wax in the attic, a candle by the library irons that wasn’t in the room, a hidden seventh orchid, and glasshouse bars that stopped in mid-air | Compare rooms, close-ups and descriptions | They agree | They didn’t | Sets corrected and photographed again. Words changed for the clock, chandelier and mirror | `picture-test`, `examine-test`, `regress count`, by eye |
+| 36 | Lines came back word for word by night 3 | Play three nights and compare | Fresh wording | The same clue words, statements and gossip, and in 31% of weeks the same reason two nights running | Two to four wordings for each clue and statement, new greetings, and never the same words or the same reason two nights running | `regress words`, `case-test` |
+| 37 | A Magpie clue ruled nobody out | Open the fuse box on nights 2 to 4 | Somebody comes off the page | Nobody new did on 51%, 99% and 60% of them | Weeks are planned so that every timer rules out somebody still in the running. The first timer now runs for two days, so being away on night 1 no longer clears anybody. A given case number makes a different week than it did. Weeks already in progress keep the old rules | `case-test`, `regress saved` |
+| 38 | Screen readers heard only "dialog", and nothing on walking into a room | Listen while moving about | A name for the page; the room and who's in it | Neither | Every page has a name, and each arrival is announced with the guest and how much is left to look at. Checked in the page itself, not with a real screen reader | `regress names` |
+| 39 | The notebook was cramped on a phone held sideways, and some questions started below the edge | 568×320 to 932×430 | Room to read; every question in sight | The page had 57 to 64% of the height | Tabs and tray stand at the sides, so the page has at least 90%. A long answer scrolls and the questions stay put | `regress sideways`, 5 screens |
+| 40 | The photograph with writing on the back trapped you | Turn it over, then press "Back to the notebook" | The notebook | Nothing (Esc still worked) | Two styles shared a name, so an invisible sheet lay over the button. Renamed | `examine-test papers` |
 
 ## Known and not fixed
 
@@ -57,11 +62,7 @@ None of these stops anybody finishing or solving a night.
 
 | Severity | Issue | Proposed solution |
 |---|---|---|
-| Medium | Lines repeat. By night 3 some gossip, clue words and reasons come back word for word | A second wording for each, and never the same reason two nights running |
-| Medium | A Magpie clue sometimes rules nobody out on nights 2 to 4 | Choose a fact that removes somebody still in the running |
 | Medium | Nothing shows which spots cost three minutes | Make the jokes free, or put the price on the label |
-| Medium | Screen readers: pages have no names, and arriving in a room isn't announced | Name every page and announce rooms |
-| Medium | The notebook is cramped on a phone held sideways, and some talk questions start below the fold | A layout for short screens |
 | Low | Night 5 is easier than night 4 | Tune once the other changes have settled |
 | Low | Small buttons on upright phones, some faint text, sound that carries on in a hidden tab | A polish pass |
 
@@ -81,13 +82,10 @@ None of these stops anybody finishing or solving a night.
 
 ## Last full run
 
-All on 28 December 2026, in Chromium on Linux, on the version this report was committed with or the one just before it.
+After fixes 36 to 40, on 28 and 29 December 2026, in Chromium on Linux, on the version this report was committed with.
 
-- **Case test:** 500 weeks, passed.
-- **Every other suite,** split into 77 parts: 71 passed first time. The six that didn't:
-  - `map sizes`, `map states`, `map shelf`: a real fault, made by the last fix. Tess's fuse box note was too long, so it covered a room on small screens, and its glow hid the keyboard focus. Fixed; all three pass.
-  - `spell`: took a page name in the code for a word. The checker was corrected; passes.
-  - `regress pages`, `scene nights`: faults in the tests, not the game (one didn't wait for the page to settle, the other overwrote its own save). Corrected; both pass.
-- After those corrections, the map, spelling, guide, scene, `regress truth` and `regress pages` tests were run again and passed. The other suites weren't repeated, as the only game changes were one line of Tess's words and one colour rule.
-- **Generated cases:** 750 nights compared with the version before the QA. All the same, except night 2's twenty extra minutes and some extra replies when a guest is asked twice.
+- **Case test:** 500 weeks, passed. It now also checks that every timer rules somebody out, that no reason comes up two nights running, and that none of the thief's marks fits every guest.
+- **Every other suite,** 80 parts: 79 passed. `regress people` ran out of time. That was the test's fault: it searched for suitable weeks while a press was waiting. It now finds them first, and has passed every time since.
+- An earlier run found two real faults, both put right before this one: the first version of fix 37 left some thief's marks that fitted everybody, and the photograph in fix 40. It also showed that three tests needed correcting for the new announcements, animations and cases.
+- **Weeks in progress:** 2,000 nights made with the old rules, all the same as in the version before.
 - **Desktop app:** the self-check passed on Linux. The Mac app itself is built by GitHub and hasn't been opened on a Mac here.

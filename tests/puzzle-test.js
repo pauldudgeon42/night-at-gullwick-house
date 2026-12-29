@@ -9,7 +9,7 @@ async function open(b, kind, { size = { width: 1440, height: 870 }, calm = false
   const pg = await (await b.newContext({ viewport: size, reducedMotion: calm ? 'reduce' : 'no-preference', hasTouch: touch })).newPage(); pg.errors = []; pg.on('pageerror', e => pg.errors.push(e.stack)); pg.on('console', m => m.type() === 'error' && pg.errors.push(m.text())); await pg.goto(PAGE);
   await js(pg, ([kind, room, more]) => {
     let c, seed; for (let i = 0; ; i++) { seed = 'LOCK' + i; c = Case.make(seed, 2); if (c.puzzles[kind] && !c.locked && !c.twists.includes('blackout') && (kind !== 'code' || c.code.every(n => n))) break; }
-    localStorage.setItem('gullwick.run4', JSON.stringify(Object.assign({ v: 3, seed, mode: 'timed', night: 2, candles: 3, gadgets: ['picks'], solvedCount: 1, facts: [], met: [], told: [], pacts: [], used: 40, room, known: Object.keys(c.clue).filter(i => i.startsWith('item')), done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, wrong: [], late: false, spent: {}, phase: 'play' }, more)));
+    localStorage.setItem('gullwick.run4', JSON.stringify(Object.assign({ v: 3, rules: 4, seed, mode: 'timed', night: 2, candles: 3, gadgets: ['picks'], solvedCount: 1, facts: [], met: [], told: [], pacts: [], used: 40, room, known: Object.keys(c.clue).filter(i => i.startsWith('item')), done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, wrong: [], late: false, spent: {}, phase: 'play' }, more)));
   }, [kind, ROOM[kind], more]);
   await pg.reload(); await pg.click('[data-a=resume]'); await lean(pg, kind); return pg;
 }

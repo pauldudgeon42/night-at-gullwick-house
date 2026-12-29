@@ -110,7 +110,7 @@
       ex.querySelectorAll('[data-leaf]').forEach((b, j) => b.setAttribute('aria-pressed', j === i)); draw();
     };
     const face = f => { f = clamp(f, 0, FRAMES.length - 1); if (f === frame) return; frame = f; ex.classList.toggle('aside', f !== REST); pic.querySelector('.rest').hidden = f !== REST; const t = pic.querySelector('.turned'), n = f < REST ? f : f - 1; t.hidden = f === REST; if (f !== REST) { t.dataset.f = f; t.style.backgroundPosition = `${n % 3 * 50}% ${n > 2 ? 100 : 0}%`; } Sound.play('lift'); };
-    const flip = () => { over = !over; ex.classList.toggle('over', over); $('.ex-over').textContent = over ? 'Turn it back' : 'Turn it over'; Sound.play('paper'); if (over) say('On the back, in capitals: I KNOW WHAT HAPPENED.'); };
+    const flip = () => { over = !over; ex.classList.toggle('flipped', over); $('.ex-over').textContent = over ? 'Turn it back' : 'Turn it over'; Sound.play('paper'); if (over) say('On the back, in capitals: I KNOW WHAT HAPPENED.'); };
     const lean = () => { if (z > 1.05) return glide(1, tall && notes()[0] && v.kind === 'room' ? notes()[0][0] : .5, .5); const n = notes()[0]; if (frame !== REST) face(REST); glide(2.2, n ? n[0] : .5, n ? n[1] : .5); };
     const near = i => { const n = notes()[i], q = clamp(.26 / n[2], 1.5, 3.4); if (Math.abs(z - q) < .1 && Math.abs(cx - n[0]) < .03) return glide(1, .5, .5); glide(q, n[0], n[1]); };
 

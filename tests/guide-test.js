@@ -38,12 +38,12 @@ const parts = {
   /* The same with real clicks, taking whatever is lit. */
   async clicks(b) {
     for (const [seed, o] of [['QA9', {}], ['QA10', { w: 360, h: 640, mob: 1 }]]) {
-      const pg = await open(b, o), notes = []; await begin(pg, seed); let n;
+      const pg = await open(b, o), notes = []; await begin(pg, seed); let n, poked = 0;
       for (let i = 0; i < 45; i++) {
         await pg.waitForSelector('#stage:not(.turning)'); await pg.waitForTimeout(120); n = await now(pg); if (n.note) notes.push(n.note); if (n.learnt.compare && n.note.startsWith('One name')) break;
-        if (await pg.locator('#ex .ex').count()) { await pg.click('.cu-tag[data-a=close]'); continue; }
+        if (await pg.locator('#sheet.s-close:not([hidden]) .cu-tag[data-a=close]').count()) { await pg.click('.cu-tag[data-a=close]'); continue; }
         if (n.lit.length) { const [a, v] = n.lit[0].split(/\.(.*)/), at = pg.locator(`.tip-on[data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`).first(), r = await at.boundingBox(), vp = pg.viewportSize(); assert(r && r.y + r.height / 2 > 0 && r.y + r.height / 2 < vp.height, `${seed}: ${n.lit[0]} is lit up off the screen`); await at.click(); if (a === 'ask') await pg.locator('#talk [data-a=hush]').last().click(); }
-        else if (await pg.locator('#say:not([hidden]) .x').count()) await pg.click('#say .x'); else await pg.locator('#spots [data-a=look]:not(.seen)').first().click({ force: true });
+        else if (await pg.locator('#say:not([hidden]) .x').count()) await pg.click('#say .x'); else { const left = pg.locator('#spots [data-a=look]:not(.seen)'); await left.nth(poked++ % await left.count()).click({ force: true }); }      // a lock can be walked away from
       }
       assert(n.learnt.look && n.learnt.compare, `${seed}: ${notes.join(' / ')}`); assert.strictEqual(await pg.evaluate(() => Object.keys(Game.S.pins).length), 1); assert.strictEqual(await pg.evaluate(() => Object.keys(Game.S.marks).filter(k => k.startsWith('who.') && Game.S.marks[k] === 'x').length), 1, 'one name crossed off'); assert.deepStrictEqual(pg.errors, []); await pg.context().close();
     }

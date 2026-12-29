@@ -5,7 +5,7 @@ const URL_ = 'file://' + path.join(__dirname, '..', 'index.html'), ROOMS = ['hal
 async function open(b, { still, slow, seed = 'SCENE1', night = 1, more = {} } = {}) {
   const ctx = await b.newContext({ viewport: { width: 1180, height: 660 }, ...(still ? { reducedMotion: 'reduce' } : {}) }), pg = await ctx.newPage(); pg.errors = []; pg.asked = []; pg.setDefaultTimeout(20000); pg.on('pageerror', e => pg.errors.push(e.message));
   pg.on('request', r => { if (/img\/rooms\/(?!.*-small)/.test(r.url())) pg.asked.push(r.url().match(/rooms\/(.+)\.webp/)[1]); });
-  await ctx.addInitScript(s => { if (window.name === 'begun') return; window.name = 'begun'; localStorage.setItem('gullwick.run4', JSON.stringify(s)); }, { v: 3, facts: [], met: [], told: [], pacts: [], seed, mode: 'calm', night, candles: 3, gadgets: [], solvedCount: night - 1, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, prog: {}, phase: 'play', ...more });
+  await ctx.addInitScript(s => { if (window.name === 'begun') return; window.name = 'begun'; localStorage.setItem('gullwick.run4', JSON.stringify(s)); }, { v: 3, rules: 4, facts: [], met: [], told: [], pacts: [], seed, mode: 'calm', night, candles: 3, gadgets: [], solvedCount: night - 1, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, prog: {}, phase: 'play', ...more });
   if (slow) await pg.route(/img\/rooms\/(?!.*-small)(?!title)/, async r => { await new Promise(k => setTimeout(k, slow)); r.continue().catch(() => {}); });
   await pg.goto(URL_); return pg;
 }

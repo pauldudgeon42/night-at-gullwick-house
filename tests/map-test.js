@@ -10,7 +10,7 @@ const seeds = {};
 async function open(b, { w = 1440, h = 870, mob, twist, more = {}, still } = {}) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, ...(mob ? { isMobile: true, hasTouch: true } : {}), ...(still ? { reducedMotion: 'reduce' } : {}) }), pg = await ctx.newPage(); pg.errors = []; pg.setDefaultTimeout(20000); pg.on('pageerror', e => pg.errors.push(e.message)); await pg.goto(URL_);
   const key = twist || '-'; seeds[key] ||= await pg.evaluate(t => { for (let i = 0; ; i++) { const c = Case.make('MAP' + i, 2); if (t ? c.twists.includes(t) : !c.twists.some(q => ['locked', 'restless', 'ferry'].includes(q))) return 'MAP' + i; } }, twist);
-  await ctx.addInitScript(s => { if (!localStorage.getItem('gullwick.run4')) localStorage.setItem('gullwick.run4', JSON.stringify(s)); }, { v: 3, facts: [], met: [], told: [], pacts: [], seed: seeds[key], mode: 'timed', night: 2, candles: 3, gadgets: [], solvedCount: 1, used: 20, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, prog: {}, phase: 'play', ...more });
+  await ctx.addInitScript(s => { if (!localStorage.getItem('gullwick.run4')) localStorage.setItem('gullwick.run4', JSON.stringify(s)); }, { v: 3, rules: 4, facts: [], met: [], told: [], pacts: [], seed: seeds[key], mode: 'timed', night: 2, candles: 3, gadgets: [], solvedCount: 1, used: 20, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, prog: {}, phase: 'play', ...more });
   await pg.reload(); await pg.click('[data-a=resume]'); await pg.waitForSelector('#hud [data-a=map]'); return pg;
 }
 const map = async pg => { await pg.click('#hud [data-a=map]'); await pg.waitForSelector('.s-map .cell'); };
@@ -25,7 +25,7 @@ const parts = {
     assert(/You are here/.test(c.gallery.text)); assert(/5 min/.test(c.library.text) && /5 minutes to walk there/.test(c.library.label));
     /* upstairs is higher than the ground floor, and the boathouse is lowest of all */
     const y = await pg.$$eval('.cell', a => Object.fromEntries(a.map(e => [e.dataset.v, e.getBoundingClientRect().y]))); assert(y.attic < y.library && y.library === y.study && y.study < y.kitchen && y.kitchen === y.hall && y.hall === y.gallery && y.boathouse > y.gallery);
-    let n = s.used; for (const r of ROOMS.filter(r => r !== 'gallery')) { await pg.click(`.cell[data-v=${r}]`); const t = await S(pg); assert.strictEqual(t.room, r); assert.strictEqual(t.used, n += 5, 'five minutes to the ' + r); assert(await pg.locator('#sheet').isHidden()); assert((await pg.textContent('#live')).startsWith(await pg.evaluate(r => D.ROOMS[r].name, r))); await map(pg); }
+    let n = s.used; for (const r of ROOMS.filter(r => r !== 'gallery')) { await pg.click(`.cell[data-v=${r}]`); const t = await S(pg); assert.strictEqual(t.room, r); assert.strictEqual(t.used, n += 5, 'five minutes to the ' + r); assert(await pg.locator('#sheet').isHidden()); await pg.waitForFunction(r => document.getElementById('live').textContent.startsWith(`You’re ${D.ROOMS[r].in}.`), r, { timeout: 4000 }); await map(pg); }
     const last = (await S(pg)).used; await pg.click('.cell.here'); assert.strictEqual((await S(pg)).used, last, 'staying put is free'); return [pg, 'eight rooms on the right floors, their own pictures, who is where, five minutes a walk'];
   },
   async locked(b) {

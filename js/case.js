@@ -27,58 +27,75 @@
   /* The five nights belong together. One guest is the Magpie, who pushes a different guest into stealing on each of the first four nights
      and has to do the fifth job alone. Thieves who've been caught are gone for good, and everybody's height, hair, hand, scent
      and weak spot stay the same all week. */
-  const runs = {};
-  function week(seed) {
-    if (runs[seed]) return runs[seed];
+  /* RULES says how a week is put together. A saved week keeps the rules it was started with, so nothing changes under somebody halfway through.
+     4: every timer rules out somebody still on the Magpie's page, and no reason comes up two nights running. 3: neither was promised. */
+  const RULES = 4, runs = {};
+  function week(seed, rules = RULES) {
+    const id = `${rules}/${seed}`; if (runs[id]) return runs[id];
     for (const k in runs) if (Object.keys(runs).length > 40) delete runs[k];
-    for (let t = 0; ; t++) { const w = plan(seed, t); if (w) return runs[seed] = w; }
+    for (let t = 0; ; t++) { const w = plan(seed, t, rules); if (w) return runs[id] = w; }
   }
   /* What gives the Magpie away. A timer in the fuse box shows one of these each night. */
   const SIGNS = ['hair', 'height', 'hand', 'scent', 'place'];
+  /* Was this guest away when the timer was wound? The first one runs for two days, so staying away on the first night proves nothing. */
+  const missed = (w, k, s) => (k > 1 || w.rules < 4) && w.away[k].includes(s);
+  /* Does each timer rule out somebody who's still on the page, not counting that night's thief? `said`: names already cleared by a thief who talked. */
+  const useful = (w, n, said = []) => standing(w, n).some(s => s !== w.thieves[n - 1] && !said.includes(s) && w.who[s][w.timers[n - 1]] !== w.who[w.magpie][w.timers[n - 1]]);
   /* Who could still be the Magpie at the start of night n, for somebody who found everything on the nights before. */
-  const standing = (w, n) => Object.keys(w.who).filter(s => !w.thieves.slice(0, n - 1).includes(s) && ![1, 2, 3, 4].some(k => k < n && (w.away[k].includes(s) || (w.nights[k] && toldOn(w.nights[k], s)))) && w.timers.slice(0, n - 1).every(a => w.who[s][a] === w.who[w.magpie][a]));
+  const standing = (w, n) => Object.keys(w.who).filter(s => !w.thieves.slice(0, n - 1).includes(s) && ![1, 2, 3, 4].some(k => k < n && (missed(w, k, s) || (w.nights[k] && toldOn(w.nights[k], s)))) && w.timers.slice(0, n - 1).every(a => w.who[s][a] === w.who[w.magpie][a]));
   const toldOn = (c, s) => { const k = c.clue[`heard:${s}`]; return !!k && k.type === 'gossip' && k.about === c.culprit; };
 
-  function plan(seed, t) {
+  function plan(seed, t, rules) {
     const R = rng(`${seed}/week/${t}`), V = D.SUSPECTS, magpie = rng(`${seed}/magpie`).pick(Object.keys(V)), others = R.shuffle(Object.keys(V).filter(s => s !== magpie)), same = (s, a) => V[s][a] === V[magpie][a], who = {}, grand = R.pick(Object.keys(D.GRAND));
     // One of the last night's innocents, the twin, matches every timer but the last, so the week never gives the Magpie away before the last night.
     // Somebody else, the third, matches the first three, so there's more than one other name on the Magpie's page until late in the week.
     const LOOKS = ['hair', 'height', 'place'], pairs = SIGNS.flatMap(a => others.filter(s => LOOKS.every(b => same(s, b) === (a !== b))).map(s => [a, s])); if (!pairs.length) return null;
     const lastSign = R.pick([...new Set(pairs.map(q => q[0]))]), twin = R.pick(pairs.filter(q => q[0] === lastSign))[1], timers = [...R.shuffle(SIGNS.filter(a => a !== lastSign)), lastSign], early = timers.slice(0, 3);
-    const third = others.find(s => s !== twin && LOOKS.every(a => !early.includes(a) || same(s, a))); if (!third) return null;
-    // Hands and scents are dealt out like cards, so they always tell some guests from others.
+    const fresh = rules > 3, off = a => fresh && a === timers[3];      // under the newer rules it's the fourth timer that rules the third out
+    const third = others.find(s => s !== twin && LOOKS.every(a => (!early.includes(a) || same(s, a)) && !(off(a) && same(s, a)))); if (!third) return null;
+    // Hands and scents are dealt out like cards, so they always tell some guests from others. Under the newer rules about half the house shares the Magpie's.
     const deal = a => {
+      if (fresh) { const V_ = D.TRAITS[a].values, mine = R.pick(V_), no = V_.filter(v => v !== mine), out = { [magpie]: mine }; for (const s of others) out[s] = (s === twin ? a !== lastSign : s === third ? !off(a) && (early.includes(a) || R() < .5) : R() < .5) ? mine : R.pick(no); return V_.every(v => Object.values(out).filter(x => x === v).length > 1) ? out : { [magpie]: null }; }
       const n = R.shuffle(D.TRAITS[a].values), pack = R.shuffle([magpie, ...others].map((_, i) => n[i % n.length])), out = {}, draw = ok => { const i = pack.findIndex(ok); return i < 0 ? null : pack.splice(i, 1)[0]; };
-      const mine = out[magpie] = draw(() => true); out[twin] = draw(v => (v === mine) === (a !== lastSign)); out[third] = draw(v => !early.includes(a) || v === mine); for (const s of others) if (!(s in out)) out[s] = draw(() => true); return out;
+      const mine = out[magpie] = draw(() => true); out[twin] = draw(v => (v === mine) === (a !== lastSign)); out[third] = draw(v => off(a) ? v !== mine : !early.includes(a) || v === mine); for (const s of others) if (!(s in out)) out[s] = draw(() => true); return out;
     };
     const hand = deal('hand'), scent = deal('scent'); if ([hand, scent].some(x => Object.values(x).includes(null))) return null;
     for (const s of [magpie, ...others]) who[s] = { hair: V[s].hair, height: V[s].height, place: V[s].place, hand: hand[s], scent: scent[s], worry: R.pick(['money', 'past', 'future']) };
     who[magpie].worry = grand === 'profit' ? 'money' : R.pick(['past', 'future']);   // what's on the Magpie's mind fits what the Magpie wants
-    const rest = others.filter(s => s !== twin && s !== third), queue = R() < .5 ? [...rest.slice(0, 3), third, ...rest.slice(3)] : [...rest, third], thieves = queue.slice(0, 4), spare = queue.slice(4), final = R.shuffle([twin, ...spare]), all = [magpie, ...others];
-    const w = { seed, magpie, thieves, final, who, grand, twin, third, timers, away: { 1: [], 2: [], 3: [], 4: [], 5: [] }, casts: {}, talk: {}, nights: {} };
+    const rest = others.filter(s => s !== twin && s !== third), queue = R() < .5 && !fresh ? [...rest.slice(0, 3), third, ...rest.slice(3)] : [...rest, third], thieves = queue.slice(0, 4), spare = queue.slice(4), final = R.shuffle([twin, ...spare]), all = [magpie, ...others];
+    const w = { seed, rules, magpie, thieves, final, who, grand, twin, third, timers, away: { 1: [], 2: [], 3: [], 4: [], 5: [] }, casts: {}, talk: {}, nights: {} };
     // Who stays away on the first three nights: never the Magpie, never that night's thief, and never that lookalike.
-    const roomy = () => standing(w, 2).length > 3 && standing(w, 3).length > 2 && standing(w, 4).length > 2;   // enough names left on the Magpie's page to keep the week interesting
+    const roomy = () => standing(w, 2).length > 3 && standing(w, 3).length > 2 && standing(w, 4).length > 2 && (!fresh || [1, 2, 3, 4].every(n => useful(w, n)));   // enough names left on the Magpie's page to keep the week interesting
+    if (fresh && ![1, 2, 3].every(n => rest.some(s => s !== thieves[n - 1] && !thieves.slice(0, n - 1).includes(s) && timers.findIndex(a => who[s][a] !== who[magpie][a]) === n - 1))) return null;
     for (let k = 0; ; k++) {
       if (k > 20) return null;
       for (const [n, k] of [[1, 3], [2, 1], [3, 1]]) w.away[n] = R.shuffle([...thieves.slice(n), ...spare]).slice(0, k);
-      if (!(w.away[1].includes(thieves[1]) && R() < .85) && roomy()) break;   // a thief who only just arrived shouldn't be the rule
+      if (!(w.away[1].includes(thieves[1]) && R() < .85) && !(fresh && (w.away[2].includes(thieves[2]) || w.away[3].includes(thieves[3])) && R() < .8) && roomy()) break;   // a thief who only just arrived shouldn't be the rule
     }
     for (let n = 1; n <= 5; n++) w.casts[n] = R.shuffle(all.filter(s => !thieves.slice(0, n - 1).includes(s) && !w.away[n].includes(s)));
     const used = { liars: [], hide: null, tool: null };
-    for (let n = 1; n <= 5; n++) { const c = build(w, n, used); if (!c) return null; w.nights[n] = c; if (c.liar) used.liars.push(c.liar); used.hide = c.hide; used.tool = c.tool; }
+    for (let n = 1; n <= 5; n++) { const c = build(w, n, used); if (!c) return null; w.nights[n] = c; if (c.liar) used.liars.push(c.liar); used.hide = c.hide; used.tool = c.tool; if (fresh) used.why = c.why; }
     if (!roomy()) return null;   // gossip can clear people too
     // What a thief will tell you if you let them talk: somebody it can't be, who's still on the page and was there that night, or something they noticed,
     // or a head start on the next night. None of it ever rules out the lookalike, or the last night would be over before it began.
     // The fourth knows what the Magpie has against Lady Gullwick.
-    for (const n of [1, 2, 3]) { const said = Object.values(w.talk).map(x => x.not), page = standing(w, n + 1).filter(s => !said.includes(s)), not = page.length > [0, 4, 3, 2][n] && R.shuffle(page).find(s => s !== twin && s !== magpie && w.casts[n].includes(s)); const a = w.timers[4], sign = !Object.values(w.talk).some(x => x.sign) && who[twin][a] === who[magpie][a];
+    for (const n of [1, 2, 3]) { const said = Object.values(w.talk).map(x => x.not), page = standing(w, n + 1).filter(s => !said.includes(s)), not = page.length > [0, 4, 3, 2][n] && R.shuffle(page)
+        .find(s => s !== twin && s !== magpie && w.casts[n].includes(s) && (!fresh || [2, 3, 4].every(k => k <= n || useful(w, k, [...said, s])))); const a = w.timers[4], sign = !Object.values(w.talk).some(x => x.sign) && who[twin][a] === who[magpie][a];
       w.talk[n] = not ? { not } : sign ? { sign: a } : { next: Object.values(w.talk).filter(x => x.next).length % 2 === (rng(seed)() < .5 ? 0 : 1) ? 'size' : 'metal' };
       const k = w.talk[n].next, c = w.nights[n + 1]; if (k) c.clue['tip:next'] = { id: 'tip:next', type: k, value: k === 'size' ? D.TOOLS[c.tool].size : D.HIDES[c.hide].metal, from: 'tip', by: thieves[n - 1] }; }
     w.talk[4] = { grudge: D.GRAND[grand].grudge };
     for (const s of spare) { const n = [1, 2, 3, 4].find(k => toldOn(w.nights[k], s)); if (n) { const c = w.nights[5]; c.clue[`pointed:${s}`] = { id: `pointed:${s}`, type: 'pointed', who: s, night: n }; } }
     for (const n of [1, 2, 3]) { const s = w.talk[n].not; if (s && final.includes(s)) w.nights[5].clue[`not:${s}`] = { id: `not:${s}`, type: 'not', who: s, by: thieves[n - 1] }; }
+    return turns(w);
+  }
+  const make = (seed, night, rules) => week(seed, rules).nights[night];
+  /* How often the same thing has been said or found earlier in the week, so it can be put another way each time. */
+  const SAID = { trait: k => k.trait + k.value, touch: k => k.value, mark: k => k.value, level: k => k.value, size: k => k.value, metal: k => k.value, tone: k => k.value, topic: k => k.value, state: k => k.room + k.value + !!k.two, tool: k => k.tool + k.value, noise: k => k.who + k.value, way: k => k.who + k.value, gossip: k => k.who, alibi: k => k.who + !!k.with };
+  function turns(w) {
+    const n = {};
+    for (let i = 1; i <= 5; i++) for (const k of Object.values(w.nights[i].clue)) if (SAID[k.type] && !k.from) { const key = `${k.type}/${SAID[k.type](k)}`; k.turn = n[key] = key in n ? n[key] + 1 : 0; }
     return w;
   }
-  const make = (seed, night) => week(seed).nights[night];
 
   function build(w, night, used) {
     const { seed } = w, last = night === 5, R = rng(`${seed}/${night}`), pool = Object.keys(D.TWISTS).filter(t => !(last && t === 'planted'));
@@ -96,6 +113,7 @@
       const need = planted ? 2 : 1, miss = s => marks.filter(m => tr[s][m.trait] !== m.value).length, left = inn.filter(s => miss(s) < need);
       if (last ? !left.length || left.some(s => w.timers.every(a => tr[s][a] === tr[culprit][a])) : left.length) continue;
       if (marks.some(m => cast.filter(s => tr[s][m.trait] === m.value).length < 2)) continue;   // no single mark gives it away
+      if (w.rules > 3 && marks.some(m => cast.every(s => tr[s][m.trait] === m.value))) continue;   // and none of them fits everybody
       break;
     }
     marks = R.shuffle(marks).map((c, i) => ({ id: `trait:${c.trait}`, type: 'trait', ...c, i }));
@@ -115,7 +133,7 @@
       let rest = inn.slice();
       // Everybody but the thief tells the truth about nine o'clock, apart from one guest a night with something silly to hide. Never the Magpie: that would stand out later.
       if (night > 1) {
-        const can = rest.filter(s => s !== w.magpie && !used.liars.includes(s) && (last || s !== w.twin)); liar = can[0]; if (!liar) return null;
+        const can = rest.filter(s => s !== w.magpie && !used.liars.includes(s) && (last || s !== w.twin) && (last || night > 3 || w.rules < 4 || w.final.some(x => x !== s && x !== w.twin && !used.liars.includes(x)))); liar = can[0]; if (!liar) return null;
         rest = rest.filter(s => s !== liar); const lr = take(); truth = take('hall'); alibi[liar] = { room: lr, lie: true, truth }; state[lr] = 'empty'; state[truth] = 'occupied';
       }
       pair(rest[0], rest[1]); rest = rest.slice(2);
@@ -145,7 +163,7 @@
       if (night > 1 && !last && !lay({ id: 'topic', type: 'topic', value: w.who[culprit].worry }, s => open(s) && s.room !== 'gallery', open)) continue;
       break;
     }
-    const T = D.TOOLS[tool], H = D.HIDES[hide], why = last ? null : R.pick(Object.keys(D.WHYS).filter(y => D.WHYS[y].topic === w.who[culprit].worry));
+    const T = D.TOOLS[tool], H = D.HIDES[hide], why = last ? null : R.pick(Object.keys(D.WHYS).filter(y => D.WHYS[y].topic === w.who[culprit].worry && y !== used.why));
     const missing = [tool, ...R.shuffle(Object.keys(D.TOOLS).filter(t => t !== tool)).slice(0, night === 1 ? 1 : 2)];
 
     /* 3. Locks and codes guard the Magpie's written orders. */
@@ -159,7 +177,7 @@
     if (last) {
       puzzles.wires = add({ id: 'fate', type: 'fate', value: grand.fate, room: 'boathouse', sign: `mag:${w.timers[4]}` }); for (let n = 1; n <= 5; n++) add(sign(n));
       add({ id: 'hint:fate', type: 'fate', value: grand.fate, from: 'page' }); add({ id: 'tip:grudge', type: 'grudge', value: grand.grudge, from: 'tip', by: w.thieves[3] });
-      for (const s of inn) { const n = [1, 2, 3].find(k => w.away[k].includes(s)); if (n) add({ id: `absent:${s}`, type: 'absent', who: s, night: n }); }
+      for (const s of inn) { const n = [1, 2, 3].find(k => missed(w, k, s)); if (n) add({ id: `absent:${s}`, type: 'absent', who: s, night: n }); }
     } else puzzles.wires = add(sign(night));
     const counts = {};
     for (const [r, c] of Object.entries(D.COUNTS)) counts[r] = R.int(c.min, c.max);
@@ -175,7 +193,9 @@
 
     /* 4. What everyone says. Everyone is truthful about what they saw, what they heard and what's worrying them; some lie about where they were.
           The Magpie never points at the real thief, and neither does the lookalike. Now and then somebody else does. */
-    const quiet = cast.filter(s => ![culprit, w.magpie, w.twin].includes(s) && !ears.includes(s) && s !== feet), tonight = w.timers[night - 1];
+    // Whoever does is cleared, so under the newer rules it can't be somebody a later timer needs.
+    const spares = s => w.rules < 4 || [2, 3, 4].every(k => k <= night || standing(w, k).filter(x => x !== s).length > [0, 0, 3, 2, 2][k] && useful(w, k, [s]));
+    const quiet = cast.filter(s => ![culprit, w.magpie, w.twin].includes(s) && !ears.includes(s) && s !== feet && spares(s)), tonight = w.timers[night - 1];
     const sharp = last || R() < (night === 4 ? .1 : .4) ? null : quiet.find(s => standing(w, night).includes(s) && w.who[s][tonight] === w.who[w.magpie][tonight]) || (R() < .35 ? quiet[0] : null);
     for (const s of R.shuffle(cast)) {
       add({ id: `alibi:${s}`, type: 'alibi', who: s, room: alibi[s].room, with: alibi[s].with });
@@ -204,7 +224,7 @@
     const S = D.SUSPECTS[c.culprit], n = S.name, T = D.TOOLS[c.tool], H = D.HIDES[c.hide], t = D.TREASURES[c.treasure].name, room = r => D.ROOMS[r].in, he = S.they, lie = c.alibi[c.culprit];
     const all = f => Object.keys(c.clue).filter(k => f(c.clue[k])), toolRoom = c.clue[`tool:${c.tool}`].room, marks = all(k => k.type === 'trait').map(k => c.clue[k]);
     const out = [];
-    out.push({ at: 'Supper', text: `${n} slips away during supper and borrows ${T.a} from ${D.ROOMS[toolRoom].the}. ${!c.last ? `${toolRoom === 'boathouse' ? 'Later, when the boathouse is empty again' : 'Down in the boathouse'}, the Magpie wires a clockwork timer to the fuse box.` : toolRoom === 'boathouse' ? `While ${he}’s there, ${he} wires a clockwork timer to the fuse box.` : `Then ${he} goes down to the boathouse and wires a clockwork timer to the fuse box.`}`, proof: [`tool:${c.tool}`, ...all(k => k.type === 'size'), c.puzzles.wires] });
+    out.push({ at: 'Supper', text: `${n} slips away during supper and borrows ${T.a} from ${D.ROOMS[toolRoom].the}. ${c.night === 1 && c.week.rules > 3 ? 'The Magpie’s clockwork timer has been ticking on the fuse box since the day before.' : !c.last ? `${toolRoom === 'boathouse' ? 'Later, when the boathouse is empty again' : 'Down in the boathouse'}, the Magpie wires a clockwork timer to the fuse box.` : toolRoom === 'boathouse' ? `While ${he}’s there, ${he} wires a clockwork timer to the fuse box.` : `Then ${he} goes down to the boathouse and wires a clockwork timer to the fuse box.`}`, proof: [`tool:${c.tool}`, ...all(k => k.type === 'size'), c.puzzles.wires] });
     out.push({ at: '9.00', text: 'The timer runs down and every light in the house goes out.', proof: [] });
     out.push({ at: '9.01', text: `${cap(he)} ${{ prised: 'bends the frame of the case until it springs open', picked: 'scratches away at the lock until it gives', clean: 'opens the lock without leaving a mark' }[T.mark]}. ${T.noise === 'loud' ? 'It makes a noise.' : 'It doesn’t make a sound.'}`, proof: ['mark', ...all(k => k.type === 'noise')] });
     out.push({ at: '9.03', text: H.room === 'gallery' ? `${cap(he)} runs out into the hall, hears voices, and doubles back into the music room.` : `${cap(he)} runs through the hall ${{ up: 'and up the stairs', ground: 'and keeps to the ground floor', out: 'and out of the front door into the storm' }[H.level]}.`, proof: ['level', ...all(k => k.type === 'way')] });
@@ -223,7 +243,7 @@
     w.thieves.slice(0, c.night - 1).forEach((s, i) => { out[s] = { why: 'caught', night: i + 1 }; });
     for (const s of Object.keys(w.who)) {
       if (out[s]) continue;
-      const n = [1, 2, 3, 4].find(k => k < c.night && w.away[k].includes(s)); if (n) { out[s] = { why: 'away', night: n }; continue; }
+      const n = [1, 2, 3, 4].find(k => k < c.night && missed(w, k, s)); if (n) { out[s] = { why: 'away', night: n }; continue; }
       if (F.has(`not:${s}`)) { out[s] = { why: 'word' }; continue; }
       const p = [1, 2, 3, 4].find(k => k < c.night && F.has(`pointed:${s}:${k}`)); if (p) { out[s] = { why: 'pointed', night: p }; continue; }
       const m = w.timers.find(a => F.has(`mag:${a}`) && (plain(a) || met.includes(s)) && w.who[s][a] !== w.who[w.magpie][a]); if (m) out[s] = { why: 'mark', trait: m };
@@ -376,6 +396,6 @@
     return best;
   }
 
-  const api = { EITHER, rng, newSeed, make, week, standing, toldOn, reasons, timeline, magpieBoard, EARSHOT, heardWay, infer, relate, hint, NIGHTS, COST, START, allSlots, roomOf, list, cap };
+  const api = { EITHER, RULES, useful, missed, rng, newSeed, make, week, standing, toldOn, reasons, timeline, magpieBoard, EARSHOT, heardWay, infer, relate, hint, NIGHTS, COST, START, allSlots, roomOf, list, cap };
   if (typeof module !== 'undefined') module.exports = api; else root.Case = api;
 })(this);

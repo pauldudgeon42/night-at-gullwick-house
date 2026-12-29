@@ -7,7 +7,7 @@ async function open(b, o = {}) { const pg = await (await b.newContext({ viewport
 /* Start on a night that has what the test needs: `want` is run in the page on each made-up night until it says yes. */
 async function begin(pg, want, { night = 1, mode = 'timed', used = 0, gadgets = [] } = {}) {
   const seed = await pg.evaluate(([w, n]) => { const f = eval(w); for (let i = 0; i < 4000; i++) { const c = Case.make('TALK' + i, n); if (!c.locked && f(c)) return 'TALK' + i; } }, [want.toString(), night]); assert(seed, 'a night to test with');
-  await pg.evaluate(([seed, mode, night, used, gadgets]) => localStorage.setItem('gullwick.run4', JSON.stringify({ v: 3, facts: [], met: [], told: [], pacts: [], seed, mode, night, candles: 3, gadgets, solvedCount: night - 1, used, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, prog: {}, phase: 'play' })), [seed, mode, night, used, gadgets]);
+  await pg.evaluate(([seed, mode, night, used, gadgets]) => localStorage.setItem('gullwick.run4', JSON.stringify({ v: 3, rules: 4, facts: [], met: [], told: [], pacts: [], seed, mode, night, candles: 3, gadgets, solvedCount: night - 1, used, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, wrong: [], late: false, spent: {}, prog: {}, phase: 'play' })), [seed, mode, night, used, gadgets]);
   await pg.reload(); await tap(pg, 'resume'); return seed;
 }
 const goTo = async (pg, r) => { if (await pg.evaluate(() => Game.S.room) !== r) { await tap(pg, 'map'); await tap(pg, 'go', r); } await pg.waitForSelector('#stage:not(.turning)'); };

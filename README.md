@@ -70,7 +70,7 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `node tests/spell-test.js` | Spelling of every line, against a British dictionary (needs `hunspell` with `en_GB`) |
 | `npm run smoke` | The desktop app starts |
 
-The play, notebook, puzzle, examine, talk, map, picture and lights tests need Playwright. Changing `case.js`, or adding guests, tools or rooms, changes what existing case numbers produce.
+The play, notebook, puzzle, examine, talk, map, picture and lights tests need Playwright. Changing `case.js`, or adding guests, tools or rooms, changes what existing case numbers produce. A saved week remembers which rules it was started under (`RULES` in `case.js`), so when they change, keep the old way working for weeks in progress.
 
 ## Credits
 

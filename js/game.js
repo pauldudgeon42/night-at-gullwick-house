@@ -24,44 +24,49 @@
   const mins = k => timed() ? `<small>${cost(k)} min</small>` : '';
   /* Where everybody is. A guest who is talking to you stays until you've finished, even on a restless night, and only then goes after the others. */
   const homes = () => { const at = C.homes(C.twists.includes('restless') ? Math.floor(S.used / 30) : 0), h = talk || paused && paused.who, r = S.room; if (h && at[r] !== h) { const to = Object.keys(at).find(q => at[q] === h); if (to) { if (at[r]) at[to] = at[r]; else delete at[to]; at[r] = h; } } return at; };
-  const fill = (t, o = {}) => t.replace(/\{in\}/g, D.ROOMS[o.room]?.in).replace(/\{true\}/g, D.ROOMS[C.truth]?.in).replace(/\{other\}|\{x\}/g, o.other ? nm(o.other) : '').replace(/\{t\}/g, (m, i, s) => i === 0 || /[.!?…“] ?$/.test(s.slice(0, i).slice(-2)) ? cap(T()) : T()).replace(/\{near\}/g, o.near || '').replace(/\{doing\}/g, o.doing || '').replace(/\{(oHe|ohe|ohim)\}/g, (m, k) => { const he = o.other && D.SUSPECTS[o.other].they === 'he'; return { oHe: he ? 'He' : 'She', ohe: he ? 'he' : 'she', ohim: he ? 'him' : 'her' }[k]; });
+  const fill = (t, o = {}) => t.replace(/\{(in|doing|ohe)\}/g, (m, k, i, s) => { const v = k === 'in' ? D.ROOMS[o.room]?.in : k === 'doing' ? o.doing || '' : o.other && (D.SUSPECTS[o.other].they === 'he' ? 'he' : 'she'); return v && (i === 0 || /[.!?…] $/.test(s.slice(0, i))) ? cap(v) : v; }).replace(/\{true\}/g, D.ROOMS[C.truth]?.in).replace(/\{other\}|\{x\}/g, o.other ? nm(o.other) : '').replace(/\{t\}/g, (m, i, s) => i === 0 || /[.!?…“] ?$/.test(s.slice(0, i).slice(-2)) ? cap(T()) : T()).replace(/\{near\}/g, o.near || '').replace(/\{(oHe|ohe|ohim)\}/g, (m, k) => { const he = o.other && D.SUSPECTS[o.other].they === 'he'; return { oHe: he ? 'He' : 'She', ohe: he ? 'he' : 'she', ohim: he ? 'him' : 'her' }[k]; });
   const about = (t, who) => { const V = D.SUSPECTS[who], m = V.they === 'he' ? ['he', 'him', 'his'] : ['she', 'her', 'her']; return t.replace(/\{name\}/g, V.name).replace(/\{Name\}/g, V.name).replace(/\{they\}/g, m[0]).replace(/\{They\}/g, cap(m[0])).replace(/\{them\}/g, m[1]).replace(/\{their\}/g, m[2]); };
   const why = (y, who) => about(reasons()[y].a, who);
   const reasons = () => Case.reasons(C);
   let elsewhere = false; const save = () => { if (S && !elsewhere) store.set(SAVE, S); };
 
   /* ---------- what each clue says ---------- */
+  /* The first wording, or another one if this has come up already this week. */
+  const phrase = (k, first, more) => { const n = more ? (k.turn || 0) % (more.length + 1) : 0; return n ? more[n - 1] : first; };
+  const reword = (k, set, kind) => { const w = phrase(k, null, D.AGAIN[kind][k.value]); return w ? { ...set[k.value], ...(w.text ? w : { text: w }) } : set[k.value]; };
+  const speech = (k, key) => phrase(k, D.SUSPECTS[k.who][key], D.MORE[k.who][key]);
+  const orders = k => k.type === 'metal' && C.last ? D.METAL_LAST[k.value] : reword(k, { size: D.SIZE, metal: D.METAL, tone: D.TONE }[k.type], k.type);
   const nextTip = (k, t) => ({ title: `${nm(k.by)}’s tip`, text: `There was a second letter on the back of ${nm(k.by)}’s, half rubbed out and meant for tonight’s thief. “${t[k.value].next}”`, short: t[k.value].short });
   const signSaid = k => { const tip = S.facts.map(f => f.split(':')).find(f => f[0] === 'sign' && f[1] === k.trait); return tip && (k.night !== S.night || !S.solved.wires) ? tip : null; };       // a sign heard from a thief, and not found on a timer
   function describe(k) {
     const V = k.who && D.SUSPECTS[k.who];
     switch (k.type) {
-      case 'trait': { const t = D.TRAITS[k.trait]; return { title: t.title[k.value], text: fill(t.text(k.value), k), short: t.list(k.value) }; }
-      case 'touch': return D.TOUCH[k.value];
-      case 'level': return k.from ? nextTip(k, D.LEVELS) : D.LEVELS[k.value];
-      case 'mark': return D.MARKS[k.value];
-      case 'size': return k.from ? nextTip(k, D.SIZE) : D.SIZE[k.value];
-      case 'metal': return k.from ? nextTip(k, D.METAL) : (C.last ? D.METAL_LAST : D.METAL)[k.value];
-      case 'state': return { title: `${D.ROOMS[k.room].name} at nine`, text: D.STATES[k.room][k.two ? 'pair' : k.value], short: { empty: 'Nobody was here at nine', occupied: k.two ? 'Two people were here at nine' : 'Somebody was here at nine', unclear: 'No way to tell who was here', passed: 'Somebody was in and out after nine' }[k.value] };
-      case 'tool': return { title: D.TOOLS[k.tool].name, text: D.TOOLS[k.tool][k.value], short: k.value === 'there' ? 'Hasn’t been moved tonight' : 'Missing from its place' };
+      case 'trait': { const t = D.TRAITS[k.trait]; return { title: t.title[k.value], text: fill(phrase(k, t.text, D.AGAIN.trait[k.trait])(k.value), k), short: t.list(k.value) }; }
+      case 'touch': return reword(k, D.TOUCH, 'touch');
+      case 'level': return k.from ? nextTip(k, D.LEVELS) : reword(k, D.LEVELS, 'level');
+      case 'mark': return reword(k, D.MARKS, 'mark');
+      case 'size': return k.from ? nextTip(k, D.SIZE) : orders(k);
+      case 'metal': return k.from ? nextTip(k, D.METAL) : orders(k);
+      case 'state': return { title: `${D.ROOMS[k.room].name} at nine`, text: phrase(k, D.STATES[k.room][k.two ? 'pair' : k.value], D.AGAIN.state[k.room][k.two ? 'pair' : k.value]), short: { empty: 'Nobody was here at nine', occupied: k.two ? 'Two people were here at nine' : 'Somebody was here at nine', unclear: 'No way to tell who was here', passed: 'Somebody was in and out after nine' }[k.value] };
+      case 'tool': return { title: D.TOOLS[k.tool].name, text: phrase(k, D.TOOLS[k.tool][k.value], D.AGAIN.tool[k.tool][k.value]), short: k.value === 'there' ? 'Hasn’t been moved tonight' : 'Missing from its place' };
       case 'secret': return { title: 'An odd thing to find', text: `Hidden ${k.near}: ${V.item}. It has nothing to do with the theft, but somebody will be blushing.`, short: `${V.name} was here at nine` };
       case 'item': return k.item === 'key' ? { title: 'A spare door key', text: `A brass key, found ${k.near}. The tag says “${D.ROOMS[k.opens].name}”.`, short: `Opens the ${D.ROOMS[k.opens].name.toLowerCase()}` }
         : k.item === 'code' ? { title: 'A reminder', text: `A note, found ${k.near}: “Drawer, in case I forget. ${k.rooms.map((q, i) => ['First', 'then', 'then'][i] + ' the number of ' + D.COUNTS[q].what).join(', ')}.”`, short: 'Three numbers for a locked drawer' }
         : { title: 'A page of music', text: `Six notes on a torn page, found ${k.near}. “For the piano. Play it right and she opens up.”`, short: 'A tune for the piano' };
-      case 'alibi': return { title: `${V.name}’s story`, text: `“${fill(k.with ? V.pair : V.alone, { room: k.room, other: k.with, doing: V.doing[k.room] })}”`, short: `Says: ${D.ROOMS[k.room].in}${k.with ? `, with ${nm(k.with)}` : ', alone'}` };
-      case 'noise': return { title: `What ${V.name} heard`, text: `“${V[k.value]}”`, short: k.value === 'loud' ? 'The theft was noisy' : 'The theft was silent' };
-      case 'way': return { title: `What ${V.name} noticed`, text: `“${V[k.value]}”`, short: { up: 'The thief went upstairs', ground: 'In the dark, the thief kept to the ground floor', out: 'The thief went outside' }[k.value] };
-      case 'gossip': return { title: `${V.name}’s gossip`, text: `“${fill(V.gossip, { other: k.about })}”`, short: `Points at ${nm(k.about)}` };
+      case 'alibi': return { title: `${V.name}’s story`, text: `“${fill(speech(k, k.with ? 'pair' : 'alone'), { room: k.room, other: k.with, doing: V.doing[k.room] })}”`, short: `Says: ${D.ROOMS[k.room].in}${k.with ? `, with ${nm(k.with)}` : ', alone'}` };
+      case 'noise': return { title: `What ${V.name} heard`, text: `“${speech(k, k.value)}”`, short: k.value === 'loud' ? 'The theft was noisy' : 'The theft was silent' };
+      case 'way': return { title: `What ${V.name} noticed`, text: `“${speech(k, k.value)}”`, short: { up: 'The thief went upstairs', ground: 'In the dark, the thief kept to the ground floor', out: 'The thief went outside' }[k.value] };
+      case 'gossip': return { title: `${V.name}’s gossip`, text: `“${fill(speech(k, 'gossip'), { other: k.about })}”`, short: `Points at ${nm(k.about)}` };
       case 'watch': return { title: `${V.name}, looked over`, text: `${V.name} is ${k.height}, with ${k.hair} hair. Reaches for things with the ${k.hand} hand, is wearing ${D.TRAITS.shoes.say[k.shoes]} and smells of ${k.scent}.`, short: `${cap(k.hand)}-handed, ${D.TRAITS.shoes.say[k.shoes]}, ${k.scent}` };
       case 'worry': return { title: `${V.name}’s worry`, text: `“${V.worry[k.value]}”`, short: cap(D.TOPIC[k.value].mind) };
-      case 'topic': return { ...D.TOPIC[k.value], text: fill(D.TOPIC[k.value].text, k) };
-      case 'tone': return D.TONE[k.value];
+      case 'topic': return { ...D.TOPIC[k.value], text: fill(reword(k, D.TOPIC, 'topic').text, k) };
+      case 'tone': return orders(k);
       case 'fate': { if (k.from) return { title: 'A page of the catalogue', text: `From your notes on night 4. ${D.WEDGE[k.value].text}`, short: D.WEDGE[k.value].short }; const f = D.FATE[k.value], t = clue(k.sign); return { ...f, text: `${f.text} Wired to the fuses is one last timer, still warm. ${D.TIMER[t.trait].text(t.value)}` }; }
       case 'grudge': return k.from ? { title: `${nm(k.by)}’s tip`, text: `${nm(k.by)} once wrote back, and asked what the Magpie had against Lady Gullwick. The answer: “${D.GRUDGE[k.value].said}”`, short: D.GRUDGE[k.value].short } : D.GRUDGE[k.value];
       case 'mag': {
         const t = D.TIMER[k.trait], old = k.night !== S.night, said = signSaid(k), tip = said;
         if (said) return { title: `${nm(tip[2])}’s tip`, text: `“${D.SIGN[k.trait](k.value, D.SUSPECTS[tip[2]].place === 'staff')}”`, short: t.short(k.value) };
-        return { title: old ? `The timer from night ${k.night}` : C.last ? 'The last timer' : 'A clockwork timer', text: `${old ? `From your notes on night ${k.night}.` : C.last ? 'Wired to the fuses, and still warm.' : D.TIMER.text} ${t.text(k.value)}${k.wedge && !old ? ` ${D.WEDGE[k.wedge].text}` : ''}`, short: t.short(k.value) }; }
+        return { title: old ? `The timer from night ${k.night}` : C.last ? 'The last timer' : 'A clockwork timer', text: `${old ? `From your notes on night ${k.night}.` : C.last ? 'Wired to the fuses, and still warm.' : k.night === 1 ? (C.week.rules > 3 ? D.TIMER.first : D.TIMER.text) : D.TIMER.more[k.night - 2]} ${t.text(k.value)}${k.wedge && !old ? ` ${D.WEDGE[k.wedge].text}` : ''}`, short: t.short(k.value) }; }
       case 'absent': return { title: `${V.name} was away`, text: `${V.name} wasn’t in the house on night ${k.night}. Somebody wound the timer in the boathouse that evening, so it wasn’t ${V.name}.`, short: 'Can’t be the Magpie' };
       case 'not': return { title: `${nm(k.by)}’s tip`, text: `${nm(k.by)} and ${V.name} were hanging up their coats together when the Magpie’s letter turned up. So it isn’t ${V.name}.`, short: `Clears ${V.name}` };
       case 'pointed': return { title: `${V.name} pointed the right way`, text: `On night ${pointedOn(k.who)} ${V.name} dropped a hint about ${nm(C.week.thieves[pointedOn(k.who) - 1])}, who turned out to be the thief. The Magpie would never give away a thief who could talk.`, short: 'Can’t be the Magpie' };
@@ -76,31 +81,31 @@
 
   /* ---------- saving and starting ---------- */
   function newRun(mode, seed) {
-    S = { v: 3, seed: seed || Case.newSeed(), mode, night: 1, candles: MODES[mode].candles, gadgets: [], solvedCount: 0, facts: [], met: [], told: [], pacts: [], sealed: null };
+    S = { v: 3, rules: Case.RULES, seed: seed || Case.newSeed(), mode, night: 1, candles: MODES[mode].candles, gadgets: [], solvedCount: 0, facts: [], met: [], told: [], pacts: [], sealed: null };
     book.runs++; store.set(BOOK, book); startNight(1);
   }
   function startNight(n) {
     drop(); Lights.reset();
     Object.assign(S, { night: n, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, marks: {}, when: {}, proof: {}, tried: {}, prog: {}, wrong: [], late: false, spent: {}, phase: 'intro' });
-    C = Case.make(S.seed, n); pick = {}; nb = nbNew(); mend();
+    C = Case.make(S.seed, n, S.rules || 3); pick = {}; nb = nbNew(); mend();
     if (S.facts.includes(`next:${n}`)) S.known.push('tip:next');
     if (S.night > 1 && !C.last) for (const s of S.told) if (C.cast.includes(s)) S.known.push(`worry:${s}`);   // you remember what they told you
     if (C.last) for (const id of Object.keys(C.clue)) if (S.facts.includes(id) || id.startsWith('absent:') || (id.startsWith('pointed:') && pointedOn(C.clue[id].who))) { S.known.push(id); if (/^(absent|not|pointed):/.test(id)) mark('who', C.clue[id].who, 'x', { by: 'clue', id }); }
     save(); render(); intro();
   }
   /* A saved game this version can't read (damaged, or from a version whose cases came out differently) says so, and nothing else is touched. */
-  const sound = s => s && (s.v || 3) === 3 && s.seed && s.night >= 1 && s.night <= NIGHTS && MODES[s.mode] && D.ROOMS[s.room] && ['known', 'facts', 'met', 'told', 'pacts', 'gadgets', 'wrong'].every(k => Array.isArray(s[k])) && ['done', 'solved', 'searched', 'pins', 'marks', 'spent', 'lies'].every(k => s[k] && typeof s[k] === 'object');
+  const sound = s => s && (s.v || 3) === 3 && [3, Case.RULES].includes(s.rules || 3) && s.seed && s.night >= 1 && s.night <= NIGHTS && MODES[s.mode] && D.ROOMS[s.room] && ['known', 'facts', 'met', 'told', 'pacts', 'gadgets', 'wrong'].every(k => Array.isArray(s[k])) && ['done', 'solved', 'searched', 'pins', 'marks', 'spent', 'lies'].every(k => s[k] && typeof s[k] === 'object');
   function resume() {
-    try { const s = store.get(SAVE, null); if (!sound(s)) throw 0; const c = Case.make(s.seed, s.night); if (!s.known.every(k => c.clue[k])) throw 0; }
+    try { const s = store.get(SAVE, null); if (!sound(s)) throw 0; const c = Case.make(s.seed, s.night, s.rules || 3); if (!s.known.every(k => c.clue[k])) throw 0; }
     catch (err) { S = null; return openSheet('broken', `<div class="paper small"><h2>This page won’t open</h2><p>The game you were in the middle of can’t be read. It may come from an older version. Your casebook is safe, but this week has to be started again.</p><button class="btn main" data-a="new">New run</button><button class="btn" data-a="title">Back to the title</button></div>`, 'dim'); }
     carryOn();
   }
-  function carryOn() { drop(); S = store.get(SAVE, null); if (!S) return title(); C = Case.make(S.seed, S.night); pick = {}; nb = nbNew(); mend(); render(); if (S.phase === 'intro') intro(); else if (S.unread && ['gadget', 'choice'].includes(S.phase)) winPage(); else if (S.phase === 'gadget') gadgets(); else if (S.phase === 'dealt') S.deal ? dealPage() : startNight(S.night + 1); else if (S.phase === 'choice') choice(); else if (S.phase === 'over' || S.phase === 'won') finale(); else if (S.late) lateSheet(); else { closeSheet(); House.enter($('stage'), D.ROOMS[S.room].name, D.ROOMS[S.room].level, ready); say(null, S.searched[C.hide] ? `Back to it. ${cap(T())} is safe where you found it. Now for the thief.` : `Back to it. ${cap(T())} is still missing.`); } }
+  function carryOn() { drop(); S = store.get(SAVE, null); if (!S) return title(); C = Case.make(S.seed, S.night, S.rules || 3); pick = {}; nb = nbNew(); mend(); render(); if (S.phase === 'intro') intro(); else if (S.unread && ['gadget', 'choice'].includes(S.phase)) winPage(); else if (S.phase === 'gadget') gadgets(); else if (S.phase === 'dealt') S.deal ? dealPage() : startNight(S.night + 1); else if (S.phase === 'choice') choice(); else if (S.phase === 'over' || S.phase === 'won') finale(); else if (S.late) lateSheet(); else { closeSheet(); arrive(); House.enter($('stage'), D.ROOMS[S.room].name, D.ROOMS[S.room].level, ready); say(null, S.searched[C.hide] ? `Back to it. ${cap(T())} is safe where you found it. Now for the thief.` : `Back to it. ${cap(T())} is still missing.`); } }
 
   let lateT;
   function spend(k) {
     if (S.used === undefined) return; const before = Math.floor(S.used / 30); S.used += cost(k);
-    if (C.twists.includes('restless') && Math.floor(S.used / 30) !== before) { toast('You hear doors. The guests are on the move.'); guest(); }
+    if (C.twists.includes('restless') && Math.floor(S.used / 30) !== before) { const was = $('guest').innerHTML; toast('You hear doors. The guests are on the move.'); guest(); if (!talk && $('guest').innerHTML !== was) arrive(); }
     hud(); if (timed() && !S.late && S.used >= budget()) { S.late = true; save(); clearTimeout(lateT); lateT = setTimeout(() => { if (!talk && !sheet && !$('say').hidden) lateT = setTimeout(lateSheet, 4500); else lateSheet(); }, talk ? 7000 : 1500); }
   }
   function learn(id) { if (has(id)) return false; S.known.push(id); S.when[id] = { t: S.used, r: S.room }; const k = clue(id); if (k.type === 'tool' && k.value === 'there') mark('how', k.tool, 'x', { by: 'clue', id }); if (k.type === 'mag') for (const f of [id, ...(k.wedge ? ['hint:fate'] : [])]) if (!S.facts.includes(f)) { S.facts.push(f); S.noted[f] = { n: S.night, t: S.used }; } if (k.sign) learn(k.sign); if (k.type === 'watch' && !S.met.includes(k.who)) S.met.push(k.who); if (k.type === 'worry' && !S.told.includes(k.who)) S.told.push(k.who); hud(true); return true; }
@@ -186,7 +191,7 @@
   function examine(id, { fresh, box, after } = {}) {
     const k = clue(id), V = examined(k); if (!V) return false; hush(); quiet();
     const st = $('stage').getBoundingClientRect(), d = describe(k), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
-    openSheet('close', `<div class="cu-box" role="dialog" aria-label="${d.title}"><div id="ex"></div><nav class="cu-tags">${tag('close', after ? 'Back to the notebook' : 'Step back')}</nav></div>`);
+    openSheet('close', `<div class="cu-box" aria-label="${d.title}"><div id="ex"></div><nav class="cu-tags">${tag('close', after ? 'Back to the notebook' : 'Step back')}</nav></div>`);
     Examine.open($('ex'), Closeup.begin({ keep() {}, done() {} }), { views: V, d, fresh, noted: noted(k), after, where: source(id), here: !after && foundIn(id) === S.room, stage: st, spot: box && { x: st.left + (box[0] + box[2] / 2) * st.width / 1600, y: st.top + (box[1] + box[3] / 2) * st.height / 900 } }); return true;
   }
   const noted = k => { const a = Guide.about(k); return `Added to your notebook${a ? `: a clue to <b>${a}</b>` : ''}`; };
@@ -232,7 +237,9 @@
   /* The conversation itself is drawn by js/talk.js. What can be asked, what it costs and what is learned are all decided here. */
   const ASK = { alibi: ['Where were you at nine?', 'ask'], heard: ['Did you notice anything?', 'ask'], watch: ['Look them over', 'watch'], worry: ['What’s on your mind?', 'watch'], confront: ['That wasn’t true, was it?', 'ask'] }, WEIGHTY = ['alibi', 'confession', 'caught', 'firm'];
   let view = null;
-  const greeting = who => { const V = D.SUSPECTS[who], key = C.last ? 'last' : S.night > 2 && S.hi[who] && S.hi[who] < S.night ? 'later' : 'hello'; return { line: `“${V[key]}”`, mood: Cast.mood(who, key) }; };
+  const greeting = who => { const V = D.SUSPECTS[who], met = S.hi[who] && S.hi[who] < S.night, key = C.last ? 'last' : S.night > 2 && met ? 'later' : 'hello', M = D.MORE[who]; return { line: `“${!C.last && met && S.night === 2 ? M.second : key === 'later' && S.night === 4 ? M.fourth : V[key]}”`, mood: Cast.mood(who, key) }; };
+  /* Where you are and who's here, for a screen reader. It's emptied first, so coming back to the same room is said again, and it waits until the map has closed. */
+  let liveT; function arrive() { const el = $('live'), said = () => { if (!S || S.phase !== 'play' || !document.body.classList.contains('playing')) return ''; const r = S.room, who = homes()[r], n = $('spots').querySelectorAll('[data-a=look]:not([data-low]):not(.seen)').length; return `You’re ${D.ROOMS[r].in}. ${who ? `${nm(who)} is here.` : 'Nobody else is here.'} ${n ? `${many(n, 'thing')} left to look at.` : 'Nothing left to look at.'}`; }; clearTimeout(liveT); el.textContent = ''; liveT = setTimeout(() => { el.textContent = said(); }, 250); }
   function openTalk(who, o) {
     const V = D.SUSPECTS[who], [x, y, h] = D.STAND[S.room]; closeSheet(); $('say').hidden = true; delete $('say').dataset.by; talk = who; S.hi = S.hi || {}; S.hi[who] = S.hi[who] || S.night; view = o || greeting(who);
     const q = id => { const got = has(`${id}:${who}`), m = mins(ASK[id][1]); return `<button class="${got ? 'got' : 'new'}${id === 'confront' && !got ? ' hot' : ''}" data-a="ask" data-v="${id}"><span>${ASK[id][0]}</span>${got ? '<small>asked<i>, hear again</i></small>' : m && m.replace('<small>', '<small class="cost">')}</button>`; };
@@ -271,7 +278,10 @@
 
   /* ---------- sheets: everything that covers the scene ---------- */
   let back = null; const behind = on => { $('hud').inert = $('play').inert = on; };      // the room behind an open page is out of reach, for the keyboard as well
-  function openSheet(name, html, cls = '', first) { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name, was = document.activeElement, near = still && was && was.dataset.a && `[data-a="${was.dataset.a}"]${was.dataset.v ? `[data-v="${was.dataset.v}"]` : ''}`; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.scrollTop = 0; b.tabIndex = -1; const same = near && b.querySelector(near); (same && !same.disabled ? same : first && matchMedia('(hover: hover)').matches && b.querySelector(first) || b).focus({ preventScroll: true }); behind(true); nudge(); }
+  /* What a screen reader calls the page that's open. */
+  const NAMES = { title: 'Night at Gullwick House', map: 'House map', wrong: 'Not this time', win: 'Case solved', gadgets: 'A small reward', choice: 'The last decision', broken: 'This page won’t open' };
+  const called = (name, b) => { const cu = b.querySelector('.cu-box'), h = b.querySelector('h1, h2'), text = h ? h.textContent.replace(/\s+/g, ' ').trim() : ''; return name === 'book' ? `Notebook, ${TABS[nb.tab][0]}` : cu ? cu.getAttribute('aria-label') : name === 'intro' ? `Night ${S.night}: ${text}` : name === 'win' ? `${NAMES.win}: ${text}` : NAMES[name] || text; };
+  function openSheet(name, html, cls = '', first) { Closeup.end(); Examine.drop(); if (!sheet) back = document.activeElement; const still = sheet === name, was = document.activeElement, near = still && was && was.dataset.a && `[data-a="${was.dataset.a}"]${was.dataset.v ? `[data-v="${was.dataset.v}"]` : ''}`; sheet = name; const b = $('sheet'); b.hidden = false; b.className = `${cls} s-${name}${still ? ' still' : ''}`; b.innerHTML = html; b.setAttribute('aria-label', called(name, b)); b.scrollTop = 0; b.tabIndex = -1; const same = near && b.querySelector(near); (same && !same.disabled ? same : first && matchMedia('(hover: hover)').matches && b.querySelector(first) || b).focus({ preventScroll: true }); behind(true); nudge(); }
   function closeSheet() { const stow = Examine.leave(); Closeup.end(); sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; behind(false); const to = back && (back.isConnected ? back : back.dataset.a && document.querySelector(`#play [data-a="${back.dataset.a}"][data-v="${back.dataset.v}"], #hud [data-a="${back.dataset.a}"]`)); if (to) to.focus({ preventScroll: true }); back = null; if (stow) stow(); nudge(); }
   const shut = '<button class="x" data-a="close" aria-label="Close">×</button>';
 
@@ -305,7 +315,7 @@
     const task = C.last ? `Tonight the thief <b>is the Magpie</b>. Find out <b>who</b>, with <b>what tool</b>, <b>where</b> it’s hidden, and <b>why</b> the Magpie did it all` : `Find out <b>who</b> took it, <b>what tool</b> they used${reasons() ? ', <b>where</b> it’s hidden and <b>why</b> they did it' : ' and <b>where</b> it’s hidden'}`;
     openSheet('intro', `<div class="paper wide"><div class="stolen">${Art.icon(C.treasure)}<small>Stolen at nine o’clock</small></div><div><p class="kick">Night ${S.night} of ${NIGHTS}</p><h2>The case of ${T()}</h2><p>${t1} Gone: ${T()}, ${D.TREASURES[C.treasure].blurb}.</p><p>${task}${timed() ? `, before the ferry leaves at <b>${clock(budget())}</b>` : ''}.</p>${tw ? `<ul class="tw">${tw}</ul>` : ''}<div class="lineup">${C.cast.map(s => `<figure><span class="ph">${Art.por(s)}</span><figcaption>${nm(s)}</figcaption></figure>`).join('')}</div><div class="go-bar"><button class="btn main" data-a="begin">Start in the music room</button></div></div></div>`);
   }
-  function begin() { S.phase = 'play'; save(); closeSheet(); Sound.play('thunder'); render(); say(Art.bust('tess'), `<h3>Tess Arkwright</h3><p>${S.night === 1 ? 'Right. The display case first. Then the rug in the hall, and then I start asking awkward questions.' : C.last ? 'Just you and me tonight, Magpie. Let’s see what my notes say about you.' : ['Here we go again. Display case first, then questions. And I want a look at that fuse box.', 'Third time. Somebody here is getting good at this, so I’d better be better.', 'Four nights, four empty cases. Fuse box, notebook, questions. In that order, if I can manage it.'][S.night - 2]}</p>`); $('say').dataset.by = 'tess'; }
+  function begin() { S.phase = 'play'; save(); closeSheet(); Sound.play('thunder'); render(); arrive(); say(Art.bust('tess'), `<h3>Tess Arkwright</h3><p>${S.night === 1 ? 'Right. The display case first. Then the rug in the hall, and then I start asking awkward questions.' : C.last ? 'Just you and me tonight, Magpie. Let’s see what my notes say about you.' : ['Here we go again. Display case first, then questions. And I want a look at that fuse box.', 'Third time. Somebody here is getting good at this, so I’d better be better.', 'Four nights, four empty cases. Fuse box, notebook, questions. In that order, if I can manage it.'][S.night - 2]}</p>`); $('say').dataset.by = 'tess'; }
 
   /* The house, cut open like a doll's house. js/house.js draws it. What a gadget would tell you only goes in once you own the gadget. */
   function map(dog) {
@@ -317,7 +327,7 @@
   function go(r) {
     if (r === S.room) return closeSheet();
     if (C.locked === r && !has('item:key')) { Sound.play('nope'); return toast('Locked. The key must be somewhere in the house.'); }
-    S.room = r; hush(); closeSheet(); Sound.play('step'); spend('move'); save(); render(); House.enter($('stage'), D.ROOMS[r].name, D.ROOMS[r].level, ready); $('live').textContent = `${D.ROOMS[r].name}.${homes()[r] ? ` ${nm(homes()[r])} is here.` : ''}`;
+    S.room = r; hush(); closeSheet(); Sound.play('step'); spend('move'); save(); render(); House.enter($('stage'), D.ROOMS[r].name, D.ROOMS[r].level, ready); arrive();
   }
   function biscuit() {
     const worth = (r, id) => { const k = spotClue(r, id); return k && !has(k) ? { trait: 5, touch: 4, topic: 4, item: 4, secret: 4, mag: 3, fate: 4, grudge: 3, tone: 3, level: 3, mark: 3, size: 2, metal: 2 }[clue(k).type] || 1 : 0; }, all = r => Object.keys(D.SPOTS[r]), rank = r => all(r).reduce((n, id) => n + worth(r, id), 0);
@@ -528,7 +538,7 @@
       <div class="leather"><div class="pages" data-keep="p"><section class="pg l" data-keep="l"><div class="in">${L}</div></section><section class="pg r" data-keep="r"><div class="in">${R}</div></section></div></div>
       <p class="tess-in" role="status" hidden></p>
       <div class="desk ${nb.a ? 'has' : ''}"><div class="held">${nb.a ? mini(nb.a, 1) + (nb.b ? mini(nb.b, 2) : '<span class="wait">Pin a second clue to compare them.</span>') + (nb.tab !== 'links' ? '<button class="btn main" data-a="compare">Compare</button>' : ready2() ? '<button class="btn main" data-a="connect">Connect these two</button>' : '') : `<span class="wait">${ui('pin', 'pp')} Press the pin on a clue to put it on the table.</span>`}</div>${S.late ? '' : `<button class="btn think" data-a="think">Think it over ${mins('think')}</button>`}</div>
-      ${note ? `<div class="over" data-a="unread"></div><div class="overpage" role="dialog" aria-label="Full page"><button class="x" data-a="unread" aria-label="Close">×</button><div class="in" data-keep="n${nb.note.clue || nb.note.cell}">${note}</div></div>` : ''}</div>`, 'dim');
+      ${note ? `<div class="over" data-a="unread"></div><div class="overpage" role="dialog" aria-label="${nb.note.clue ? plain(describe(clue(nb.note.clue)).title) : 'Your reasons'}"><button class="x" data-a="unread" aria-label="Close">×</button><div class="in" data-keep="n${nb.note.clue || nb.note.cell}">${note}</div></div>` : ''}</div>`, 'dim');
     if (!turn) document.querySelectorAll('.nb [data-keep]').forEach(e => { const k = e.dataset.keep; if (k in tops && !(k === 'r' && (was.read !== nb.read || was.who !== nb.who))) e.scrollTop = tops[k]; });
     shown = { tab: nb.tab, read: nb.read, who: nb.who, note: !!nb.note };
     const to = o.to && document.querySelector(o.to); if (to && !(wide() && o.narrow)) to.scrollIntoView({ block: 'start' });
@@ -566,10 +576,10 @@
 
   /* ---------- puzzles ---------- */
   function puzzle(kind) {
-    const h = Puzzles.TITLES[kind], k = clue(C.puzzles[kind]), lines = ({ size: D.SIZE, metal: D.METAL, tone: D.TONE, grudge: D.GRUDGE }[k.type]?.[k.value] || { lines: ['', ''] }).lines;
+    const h = Puzzles.TITLES[kind], k = clue(C.puzzles[kind]), lines = (k.type === 'grudge' ? D.GRUDGE[k.value] : ['size', 'tone'].includes(k.type) || k.type === 'metal' && !C.last ? orders(k) : k.type === 'metal' ? D.METAL[k.value] : { lines: ['', ''] }).lines;
     const picks = gear('picks') && !S.spent.picks, o = { keep: v => { if (v) S.prog[kind] = v; else delete S.prog[kind]; save(); }, done: paid => solved(kind, paid && paid()) };
     const id = Object.keys(D.SPOTS[S.room]).find(i => D.SPOTS[S.room][i].puzzle === kind), q = id && D.SPOTS[S.room][id].box, st = $('stage').getBoundingClientRect(), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
-    openSheet('close', `<div class="cu-box" role="dialog" aria-label="${h}"><div id="puz"></div><nav class="cu-tags">${tag('close', 'Step back')}${kind === 'wires' ? '' : tag('again', 'Start again')}${picks ? tag('pick', 'Use the lock picks') : ''}${tag('force', `Force it ${mins('force')}`, kind)}</nav></div>`);
+    openSheet('close', `<div class="cu-box" aria-label="${h}"><div id="puz"></div><nav class="cu-tags">${tag('close', 'Step back')}${kind === 'wires' ? '' : tag('again', 'Start again')}${picks ? tag('pick', 'Use the lock picks') : ''}${tag('force', `Force it ${mins('force')}`, kind)}</nav></div>`);
     const me = Closeup.begin(o); if (q) { const px = (q[0] + q[2] / 2) / 16, py = (q[1] + q[3] / 2) / 9; me.from = { px, py, x: st.left + st.width * px / 100, y: st.top + st.height * py / 100 }; }
     Puzzles.open[kind]($('puz'), C, has, me, lines, S.prog[kind]);
   }
@@ -642,7 +652,7 @@
     S.pacts.push(C.culprit); S.phase = 'dealt'; S.deal = t; save(); Sound.play('paper'); dealPage();
   }
   function dealPage() {
-    const t = S.deal, w = C.week, says = t.not && [1, 2, 3].some(k => k < S.night && w.talk[k].not) ? `I never saw who it was. But it wasn’t ${nm(t.not)}. My pocket was empty when the two of us sat down to cards. Neither of us left the table, and when I went for my coat, there was the letter.` : t.not ? `I never saw who it was. But it wasn’t ${nm(t.not)}. We were hanging up our coats together when I found the letter, and ${nm(t.not)} was as surprised as I was.` : t.sign ? D.SIGN[t.sign](w.who[w.magpie][t.sign], D.SUSPECTS[C.culprit].place === 'staff') : t.next ? `There’s another letter on the back of mine, half rubbed out. It isn’t for me. It’s for whoever’s next. ‘${(t.next === 'size' ? D.SIZE : D.METAL)[Case.make(S.seed, S.night + 1).clue['tip:next'].value].next}’` : `I wrote back once, and asked what they had against Lady Gullwick. The answer was in my pocket the next time I looked. ‘${D.GRUDGE[t.grudge].said}’`;
+    const t = S.deal, w = C.week, says = t.not && [1, 2, 3].some(k => k < S.night && w.talk[k].not) ? `I never saw who it was. But it wasn’t ${nm(t.not)}. My pocket was empty when the two of us sat down to cards. Neither of us left the table, and when I went for my coat, there was the letter.` : t.not ? `I never saw who it was. But it wasn’t ${nm(t.not)}. We were hanging up our coats together when I found the letter, and ${nm(t.not)} was as surprised as I was.` : t.sign ? D.SIGN[t.sign](w.who[w.magpie][t.sign], D.SUSPECTS[C.culprit].place === 'staff') : t.next ? `${['There’s another letter on the back of mine, half rubbed out. It isn’t for me. It’s for whoever’s next.', 'The Magpie is careful with paper. Hold my letter up to the lamp, and you can read what was written on the back and rubbed out. I think it’s for tomorrow.', 'Here’s my letter. I turned it over to see if there was a name. There wasn’t, but there were some rubbed-out words, and they weren’t meant for me.'][S.night - 1]} ‘${(t.next === 'size' ? D.SIZE : D.METAL)[Case.make(S.seed, S.night + 1, S.rules || 3).clue['tip:next'].value].next}’` : `I wrote back once, and asked what they had against Lady Gullwick. The answer was in my pocket the next time I looked. ‘${D.GRUDGE[t.grudge].said}’`;
     openSheet('deal', `<div class="paper wide reveal"><div class="caught">${Art.fig(C.culprit)}</div><div><p class="kick">In the study, with the door shut</p><h2>${nm(C.culprit)} talks</h2><p class="line">“${says}”</p><p>${t.next ? 'You copy it into the notebook, ready for tomorrow.' : 'You write it down on the Magpie’s page.'} The constable puts his handcuffs away.</p><div class="go-bar"><button class="btn main" data-a="next">On to night ${S.night + 1}</button></div></div></div>`, 'dim');
   }
   function finale(body) {
@@ -719,7 +729,7 @@
   for (const e of ['pointermove', 'pointerdown']) $('stage').addEventListener(e, ev => { const b = $('stage').getBoundingClientRect(), t = $('torch'); if (t.hidden) return; t.style.setProperty('--x', (ev.clientX - b.left) / b.width * 100 + '%'); t.style.setProperty('--y', (ev.clientY - b.top) / b.height * 100 + '%'); });
   $('spots').addEventListener('focusin', ev => { const t = $('torch'), s = ev.target.style; if (!t.hidden && s.left) { t.style.setProperty('--x', parseFloat(s.left) + parseFloat(s.width) / 2 + '%'); t.style.setProperty('--y', parseFloat(s.top) + parseFloat(s.height) / 2 + '%'); } });
 
-  window.Game = { get S() { return S; }, get C() { return C; }, get at() { return homes(); }, get talk() { return talk; } };
+  window.Game = { get S() { return S; }, get C() { return C; }, get at() { return homes(); }, get talk() { return talk; }, load: carryOn, tell: id => describe(clue(id)) };
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ playing: document.body.classList.contains('playing') }));
   title(); if (hot && hot.ready) hot.ready(d => { if (d && d.playing && store.get(SAVE, null)) resume(); });
