@@ -117,11 +117,32 @@ None of these stops anybody finishing or solving a night.
 - **Checked by measuring:** no tune note clashes with its chord on a strong beat, the tune sits above its accompaniment in the house, nothing overloads, four minutes play without stalling, and little is lost on a single speaker. An early version had a wrongly set echo that nearly cancelled itself out on one speaker; that was fixed.
 - **Loading:** about 3.5 MB, fetched in the background when first wanted.
 
+## Three blind playtests of a full week
+
+Three testers who had only seen the screen each played all five nights on the gentler clock: one on a desktop window, one on a small laptop, one on an imitated phone. All fifteen nights were solved at the first accusation, with 38 to 130 minutes to spare. Five of the fifteen would have run out of time on the normal clock. The clock, the costs and the clues were left alone.
+
+**Fixed, with a check for each in `tests/playtest-test.js` or `tests/talk-test.js`:**
+
+- **Kitchen:** two slates on the table some nights, because the list of picture strips no longer matched the pictures. The soapy floor was also there on nights when it meant nothing, and now shows only when it's a clue.
+- **Confrontations** moved on by themselves after a few seconds. They wait for the player now.
+- **The last night:** what you had learned earlier was offered as if you had just found it, and used up the reply to the real find. The Magpie page ruled guests out while Possibilities still had them in.
+- **The thief** could be listed as a witness to their own crime in the account at the end.
+- **"Your story checks out"** could be said to somebody who had never been asked for one.
+- **Let go or arrested:** some guests talked about a cell after you had sent the thief home.
+- **The torn letter** had different words, in different handwriting, from the one that went into the notebook. It is now the same letter.
+- **On phones:** the thief's face was cut off on the last page of the night, the notebook note was hidden behind the questions, and pinning a clue made the list jump.
+- **Labels** on close-up pictures drifted to the left, and one was cut off by the edge.
+- **Smaller:** a crossed-off choice was unreadable once chosen, the piano was both "hiding nothing" and missing its music, a "locked" drawer slid open, Tess called a photograph a letter, orders with new wording kept the old picture, wrong-code messages went too soon, and a few lines didn't fit where they came up.
+
+**Looked at and not found:** guests standing in front of things you need to press. In all 51 pairings of guest and room that came up, on a desktop and a phone, no guest covers more than two fifths of anything.
+
+**Left as it is:** how hard the game is, the same twist coming up on several nights of one week, and forcing a lock without being asked twice (the button says what it costs).
+
 ## Last full run
 
-On 29 December 2026, in Chromium on Linux.
+On 30 December 2026, in Chromium on Linux.
 
 - **Every suite,** 88 parts, passed on the finished code, with the new sound and music in place, as did the sound, lamps and spelling tests.
-- **Desktop app:** the self-check passed on Linux. The Mac app hasn't been rebuilt.
+- **Desktop app:** the self-check passed on Linux.
 - **Sound** was checked by measuring recordings of the game, not by a person listening to it on a Mac.
-- **Not checked by a person yet:** the new conversations haven't been back to blind testers, and nobody has measured how much harder the game is without "Show spots".
+- **Not checked by a person yet:** the fixes from the full-week playtests haven't been back to blind testers.

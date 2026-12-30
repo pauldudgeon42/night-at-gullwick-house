@@ -27,7 +27,7 @@
     /* Two clues that settle something. `close` says how closely to point at the pins. */
     const pair = (id, x, y, say, close, names) => {
       const T = names, both = [x, y].every(i => i === a || i === b), one = [x, y].find(i => i === a || i === b), other = one === x ? 1 : 0;
-      const book = tab !== 'links' ? { t: 'Connections is the page where I put two clues side by side.', at: ['.index [data-v=links]'] }
+      const book = tab !== 'links' ? { t: 'This is the page where I put two clues side by side.', at: ['.index [data-v=links]'] }
         : both ? { t: 'Now connect them, and see if one settles the other.', at: ['[data-a=connect]'] }
           : a && b ? null
             : one ? { t: `Now the pin on “${T[other]}”.`, at: [`.pg [data-a=pin][data-v="${[x, y][other]}"]`] }
@@ -41,7 +41,7 @@
       if (!has('mark')) return S.room === 'gallery' ? { id: 'case', say: 'Start with the glass case. That’s where it happened.', at: [pick('case')] } : { id: 'case', say: 'I never looked at the glass case in the music room.', at: ['.h-map', cell('gallery')] };
       if (S.room !== 'gallery') return { id: 'drop', say: 'The thief left in a hurry. What did they drop on the way? Behind things, under things…', at: [] };
       const drop = Object.keys(C.slotClue).find(k => k.startsWith('gallery.') && C.clue[C.slotClue[k]].type === 'trait'), id = drop && drop.split('.')[1], n = Object.keys(S.done).filter(k => k.startsWith('gallery.') && k !== 'gallery.case').length;
-      return n < 2 || !id ? { id: 'drop', say: 'So that’s how it was opened. Did the thief leave anything else behind in here?', at: [] } : { id: 'drop2', say: `Not there. What about ${D.SPOTS.gallery[id].label.toLowerCase()}?`, at: [pick(id)] };
+      return n < 2 || !id ? { id: 'drop', say: 'So that’s how it was opened. Did the thief leave anything else behind in here?', at: [] } : { id: 'drop2', say: `Not there. What about the ${D.SPOTS.gallery[id].label.toLowerCase()}?`, at: [pick(id)] };
     }
 
     /* 2. Hold it up against a guest, and cross off a name. */
@@ -79,7 +79,7 @@
     /* 4. From the second night: whose worry does the letter play on? */
     if (!learnt.why && C.night > 1 && !C.last && of('topic').length) {
       const t = of('topic')[0], w = of('worry').find(k => !out(k.who) && k.value !== t.value && !pinned(t.id, k.id) && !tried(t.id, k.id));
-      if (w) return { id: 'why', say: 'The letter was written to somebody with something on their mind. Whose worry doesn’t fit?', book: tab === 'links' ? 'A letter and a worry: put those together, and see who it wasn’t written to.' : null, at: [] };
+      if (w) return { id: 'why', say: `The Magpie sent ${{ money: 'that bill', past: 'that photograph', future: 'that calendar page' }[t.value] || 'that'} to somebody with something on their mind. Whose worry doesn’t fit?`, book: tab === 'links' ? 'What the Magpie sent, and a worry: put those together, and see who it wasn’t meant for.' : null, at: [] };
     }
     return ready1(C, S, learnt);
   }
@@ -92,7 +92,7 @@
 
   /* What a new clue helps to answer. Said once, when it goes into the notebook. */
   const ABOUT = { trait: 'the thief', mark: 'the tool', size: 'the tool', noise: 'the tool', tool: 'the tool', level: 'the hiding place', way: 'the hiding place', touch: 'the hiding place', metal: 'the hiding place', topic: 'the reason', tone: 'the reason', fate: 'the Magpie’s reason', grudge: 'the Magpie’s reason', state: 'who was where at nine', mag: 'the Magpie' };
-  const about = k => ABOUT[k.type] || '';
+  const about = k => k.value === 'unclear' ? '' : ABOUT[k.type] || '';
 
   const api = { SKILLS, next, shown, about };
   if (typeof module !== 'undefined') module.exports = api; else root.Guide = api;

@@ -73,6 +73,7 @@ Plain HTML, CSS and JavaScript, with no frameworks and nothing to build.
 | `node tests/picture-test.js` | Every clue has its own picture and none are missing |
 | `node tests/sound-test.js` | Rain is a steady wash with no knocking in it, quieter in the closed rooms and stronger in the glasshouse and the boathouse. Thunder follows its lightning, stays within what speakers can play, and everything stops when sound is off or the window is hidden. |
 | `node tests/lights-test.js` | Every room picture exists. Lamps flicker, always come back, never flash more than three times a second, and stay still when the Mac asks for reduced motion. |
+| `node tests/playtest-test.js` | One check for each fault three blind playtesters found over a full week each: pictures, labels, suspects and letters that disagreed, and words covered up on a phone |
 | `node tests/spell-test.js` | Spelling of every line, against a British dictionary (needs `hunspell` with `en_GB`) |
 | `npm run smoke` | The desktop app starts |
 

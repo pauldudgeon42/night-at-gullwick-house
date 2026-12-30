@@ -181,7 +181,7 @@ def suds(name, seed=0, w=1024, h=640):
     for k in range(6):       # the sweep of the mop, in arcs
         cx, cy = w * r.uniform(.25, .75), h * r.uniform(1.2, 1.9); d = np.hypot((xx - cx) * .8, yy - cy) + (n - .5) * 60; m = np.maximum(m, np.clip(1 - np.abs((d / 46) % 1 - .5) * 9, 0, 1) * .55 * (np.abs(d - h * 1.05) < 150))
     for k in range(260): x, y, q = r.uniform(.06, .94) * w, r.uniform(.08, .92) * h, r.uniform(4, 22); d = np.hypot(xx - x, yy - y); m = np.maximum(m, np.clip(1 - np.abs(d - q) / 2.2, 0, 1) * r.uniform(.4, .95))
-    e = np.clip(1.25 - np.hypot((xx / w - .5) * 2.05, (yy / h - .5) * 2.05) + (n - .5) * .9, 0, 1); m = np.clip(m + .20 * n, 0, 1) * np.clip(e * 3, 0, 1); o = np.zeros((h, w, 4), np.uint8); o[..., :3] = (206, 214, 206); o[..., 3] = np.clip(m * 215, 0, 255).astype(np.uint8); Image.fromarray(o).save(path(name)); return path(name)
+    e = np.clip(1.25 - np.hypot((xx / w - .5) * 2.05, (yy / h - .5) * 2.05) + (n - .5) * .9, 0, 1); m = np.clip(m + .20 * n, 0, 1) * np.clip(e * 3, 0, 1); b = np.minimum(np.minimum(xx, w - 1 - xx) / w, np.minimum(yy, h - 1 - yy) / h); t = np.clip((b + (n - .5) * .08) / .17, 0, 1); m = m * t * t * (3 - 2 * t); o = np.zeros((h, w, 4), np.uint8); o[..., :3] = (206, 214, 206); o[..., 3] = np.clip(m * 215, 0, 255).astype(np.uint8); Image.fromarray(o).save(path(name)); return path(name)
 def gingham(name, a=(150, 44, 40), b=(196, 184, 150), n=6, w=480):
     c = w // (2 * n); i, j = np.mgrid[0:w, 0:w] // c % 2; m = (i + j) / 2; m = m * (.9 + .2 * noise(w, w, 40, 1, 4)); return keep(name, Image.fromarray(np.clip(np.array(b) + (np.array(a) - np.array(b)) * m[..., None], 0, 255).astype(np.uint8)))
 def wreck(name, n, w=1500, h=880, seed=6):

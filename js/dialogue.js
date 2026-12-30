@@ -52,8 +52,9 @@
       case 'tone': add(k.id, 'The Magpie’s letter', one(S, who, `tone/${k.value}`, W.tone[k.value]), {}, 'You read the letter aloud.'); break;
       case 'topic': add(k.id, D.TOPIC[k.value].title, one(S, who, `letter/${k.value}`, W.letter[k.value]), {}, `You lay it on the table in front of ${him(who)}.`); break;
       case 'mag': if (k.night === S.night && !C.last) add(k.id, 'The clockwork timer', nth(S, who, 'timer', W.timer, S.night - 1), {}, 'You describe the timer in the fuse box.'); break;
-      case 'fate': add(k.id, 'The Magpie’s nest', one(S, who, `last/${k.value}`, W.last[k.value]), {}, 'You say what was behind the brick.'); break;
-      case 'grudge': add(k.id, 'The letter never sent', one(S, who, `last/${k.value}`, W.last[k.value]), {}, 'You read the letter aloud.'); break;
+      /* What you kept from earlier in the week isn't brought up here: it's the find itself that they answer. */
+      case 'fate': if (!k.from) add(k.id, 'The Magpie’s nest', one(S, who, `last/${k.value}`, W.last[k.value]), {}, 'You say what was behind the brick.'); break;
+      case 'grudge': if (!k.from) add(k.id, 'The letter never sent', one(S, who, `last/${k.value}`, W.last[k.value]), {}, 'You read the letter aloud.'); break;
       case 'secret': if (k.who !== who) add(k.id, 'An odd thing to find', choose(C, S, who, 'secret', W.secret), {}, `You describe it: ${V(k.who).item}. You don’t say whose it is.`); break;
       case 'gossip': if (k.about === who) add(k.id, `What ${nm(k.who)} said`, choose(C, S, who, 'gossip', W.gossip), { x: k.who }, `You say that ${nm(k.who)} has been talking about ${him(who)}.`); break;
     }
@@ -63,7 +64,7 @@
   const mine = (C, S, who, k) => { const a = C.clue[`alibi:${who}`]; return has(S, a.id) && a.room === k.room; };
   function held(C, S, who) {
     if (has(S, `confront:${who}`)) return ''; const a = `alibi:${who}`, pin = id => (S.pins || {})[[a, id].sort().join('+')];
-    for (const k of known(C, S)) { if (k.type === 'state' && k.value !== 'unclear' && k.value !== 'passed' && mine(C, S, who, k) && !pin(k.id)) return `You’ve seen ${D.ROOMS[k.room].the} for yourself since ${V(who).they} told you about it. Connect the two in your notebook before you bring it up.`; if (k.type === 'secret' && k.who === who && has(S, a) && !pin(k.id)) return `You’ve found something of ${he(who) ? 'his' : 'hers'}. Connect it with ${he(who) ? 'his' : 'her'} story in your notebook before you bring it up.`; }
+    for (const k of known(C, S)) { if (k.type === 'state' && k.value !== 'unclear' && k.value !== 'passed' && mine(C, S, who, k) && !pin(k.id)) return `${cap(V(who).they)} told you about ${D.ROOMS[k.room].the}, and you’ve seen it for yourself. Connect the two in your notebook before you bring it up.`; if (k.type === 'secret' && k.who === who && has(S, a) && !pin(k.id)) return `You’ve found something of ${he(who) ? 'his' : 'hers'}. Connect it with ${he(who) ? 'his' : 'her'} story in your notebook before you bring it up.`; }
     return '';
   }
 
@@ -96,7 +97,7 @@
   function put(C, S, who) {
     const W = L[who], out = [], done = k => said(S, who).some(e => e.kind === k), all = Object.entries(S.pins || {}).map(([id, p]) => ({ id, r: related(C, id, p) })).filter(l => l.r).map(l => ({ ...l, kind: bears(C, S, who, l.r) })).filter(l => l.kind), clear = all.some(l => l.kind === 'holds' || l.kind === 'notme') || (S.marks || {})[`who.${who}`] === 'x';
     if (!has(S, `confront:${who}`)) { const l = S.lies[who] || all.find(x => x.kind === 'confront'); if (l) out.push({ id: 'confront', kind: 'confront', label: 'That wasn’t true, was it?', hot: true }); else { const s = all.find(x => x.kind === 'secret'); if (s) out.push({ id: 'confront', kind: 'secret', label: 'I know where you really were.', hot: true }); } }
-    for (const kind of ['holds', 'notme']) { const l = all.find(x => x.kind === kind); if (l && !done('holds') && !done('notme') && !out.some(x => x.kind === 'holds')) out.push({ id: `put:${l.id}`, kind, link: l.id, label: kind === 'holds' ? 'Your story checks out.' : 'It can’t have been you.', use: choose(C, S, who, kind, W[kind], true), o: {}, q: Q[kind].replace('them', him(who)) }); }
+    for (const kind of ['holds', 'notme']) { const l = all.find(x => x.kind === kind); if (l && !done('holds') && !done('notme') && !out.some(x => x.kind === 'holds')) out.push({ id: `put:${l.id}`, kind, link: l.id, label: kind === 'notme' ? 'It can’t have been you.' : has(S, `alibi:${who}`) ? 'Your story checks out.' : 'I know where you were at nine.', use: choose(C, S, who, kind, W[kind], true), o: {}, q: kind === 'holds' && !has(S, `alibi:${who}`) ? `You haven’t asked, but somebody else has told you where ${V(who).they} was, and you’ve proved it.` : Q[kind].replace('them', him(who)) }); }
     if (!clear) for (const l of all) if ((l.kind === 'fits' && !done('fits') || l.kind === 'motive' && !done('motive'))) {
       const a = C.clue[l.r.a], b = C.clue[l.r.b], t = ['trait', 'mag'].includes(a.type) ? a : b, w = C.traits[who].worry;
       out.push({ id: `put:${l.id}`, kind: l.kind, link: l.id, label: l.kind === 'motive' ? 'That letter could have been written to you.' : `${t.type === 'mag' ? D.TIMER[t.trait].short(t.value) : D.TRAITS[t.trait].list(t.value)}. So could you explain that?`, use: l.kind === 'motive' ? choose(C, S, who, `motive/${w}`, W.motive[w], true) : choose(C, S, who, 'fits', W.fits, true), o: {}, q: (l.kind === 'motive' ? Q.motive.replace('they told', `${V(who).they} told`) : Q.fits) });

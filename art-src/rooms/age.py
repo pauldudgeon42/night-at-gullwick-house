@@ -93,7 +93,7 @@ def sole(o, u, v, s, z, toes, size, seed, c):
 def drops(x, y, r=.4, n=30, seed=0, z=.017, size=.012):
     R = np.random.RandomState(seed); m = clean(material('drop', (.03, .06, .07), .03, spec=.9))
     for i in range(n): a, q = R.uniform(0, 6.28), r * R.uniform() ** .6; s = size * R.uniform(.5, 1.6); t = np.linspace(0, 6.28, 9)[:-1]; mesh([(x + q * math.cos(a) + s * math.cos(w), y + q * .8 * math.sin(a) + s * math.sin(w), z) for w in t], [list(range(8))], m, name='drop')
-def suds(x, y, rx, ry, seed=0, z=.004, tex='suds'):
+def suds(x, y, rx, ry, seed=0, z=.004, tex='suds-soft'):
     """Dried soap rings on a mopped floor."""
     p = T.path(tex); 
     if not os.path.exists(p): T.suds(tex, seed)

@@ -106,7 +106,7 @@
       typewriter: { kind: 'slot', label: 'Typewriter', box: [630, 451, 119, 99], near: 'behind the typewriter', dud: 'Someone has typed “the quick brown fox” eleven times. The fox is not a suspect.' },
       cabinet:  { kind: 'slot', label: 'Filing cabinet', box: [1316, 337, 156, 329], near: 'at the back of the filing cabinet', dud: 'Filed under S for “Sandwich, emergency”. You leave it where it is.' },
       keys:     { kind: 'tool', tool: 'key', label: 'Key board', box: [1093, 196, 185, 153] },
-      desk:     { kind: 'puzzle', puzzle: 'code', label: 'Locked drawer', box: [806, 562, 122, 58], dud: 'The drawer slides open. Paper clips and a very old toffee.' },
+      desk:     { kind: 'puzzle', puzzle: 'code', label: 'Locked drawer', box: [806, 562, 122, 58], dud: 'It isn’t locked tonight, only stiff. Paper clips, and a very old toffee.' },
       count:    { kind: 'count', label: 'Stacked ledgers', box: [476, 420, 96, 132], text: 'A tower of household ledgers, waiting to be balanced in both senses.' },
     },
     attic: {
@@ -536,7 +536,7 @@
   };
 
   const TWISTS = {
-    blackout: { name: 'Lights out', text: 'The fuses have blown again. You’ll have to search by torchlight.' },
+    blackout: { name: 'Lights out', text: 'The fuses have blown again, and there are no more spares until the morning. Whatever you do to the fuse box, you’ll have to search by torchlight.' },
     planted:  { name: 'A planted clue', text: 'Something is off tonight. One of the four marks the thief left behind is a fake, meant to point at somebody else.' },
     ferry:    { name: 'An early ferry', text: 'The storm is clearing, and the last boat won’t wait for its proper time. It’s going half an hour early.' },
     locked:   { name: 'A locked room', text: 'Somebody locked one of the rooms after nine and hid the key. Find it.' },

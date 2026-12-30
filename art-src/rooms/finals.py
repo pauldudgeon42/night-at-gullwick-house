@@ -7,7 +7,7 @@ N = lambda box, a, b: {f'n{n}': (dict(n=n), [box]) for n in range(a, b + 1) if n
 SPEC = dict(
     hall={**N([560, 0, 370, 210], 3, 8), 'gone': (dict(gone=1), [[1080, 240, 160, 90]]), 'ground': (dict(level='ground'), [[250, 610, 1260, 280]]), 'out': (dict(level='out'), [[250, 610, 1260, 280]])},
     gallery={'prised': (dict(mark='prised'), [[640, 290, 360, 260]]), 'clean': (dict(mark='clean'), [[640, 290, 360, 260]])},
-    kitchen={**N([80, 240, 330, 90], 4, 9), 'gone': (dict(gone=1), [[1225, 290, 270, 150]]), **{s: (dict(state=s), [[520, 500, 260, 150], [330, 640, 1000, 260]]) for s in ('empty', 'pair', 'unclear', 'passed')}, 'sink': (dict(open='sink'), [[985, 400, 275, 280]])},
+    kitchen={**N([80, 240, 330, 90], 4, 9), 'gone': (dict(gone=1), [[1225, 290, 270, 150]]), **{s: (dict(state=s), [[520, 500, 260, 150]] + ([[330, 640, 1120, 260]] if s in ('empty', 'passed') else [])) for s in ('empty', 'pair', 'unclear', 'passed')}, 'sink': (dict(open='sink'), [[985, 400, 275, 280]])},
     library={**N([590, 85, 350, 235], 3, 8), 'gone': (dict(gone=1), [[940, 500, 130, 190]]), **{s: (dict(state=s), [[1000, 440, 170, 140]]) for s in ('empty', 'pair', 'unclear', 'passed')}},
     study={**N([460, 380, 135, 200], 3, 8), 'gone': (dict(gone=1), [[1180, 230, 80, 90]]), 'cabinet': (dict(open='cabinet'), [[1270, 310, 290, 380]]), 'desk': (dict(open='desk'), [[760, 540, 300, 150]])},
     attic={**N([1390, 340, 210, 410], 3, 7), 'gone': (dict(gone=1), [[270, 480, 110, 70]]), **{s: (dict(state=s), [[990, 430, 450, 235]] + ([[740, 665, 330, 235]] if s == 'passed' else [])) for s in ('empty', 'pair', 'unclear', 'passed')}, 'trunk': (dict(open='trunk'), [[1050, 480, 420, 410]])},

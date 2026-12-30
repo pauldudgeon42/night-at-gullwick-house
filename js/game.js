@@ -76,7 +76,7 @@
     }
   }
   const pointedOn = s => [1, 2, 3, 4].find(n => S.facts.includes(`pointed:${s}:${n}`));
-  const icon = k => k.type === 'mag' && signSaid(k) ? Art.icon('letter') : Art.clueIcon(k, C.last);
+  const icon = k => k.type === 'mag' && signSaid(k) || !k.from && !C.last && ['size', 'metal', 'tone'].includes(k.type) && phrase(k, null, D.AGAIN[k.type][k.value]) ? Art.icon('letter') : Art.clueIcon(k, C.last);
   const kindOf = k => ['alibi', 'noise', 'way', 'gossip', 'confession', 'caught', 'firm', 'worry', 'not', 'pointed'].includes(k.type) || k.from === 'tip' ? 'said' : k.type === 'watch' ? 'people' : k.type === 'tool' ? 'tools' : k.type === 'item' ? 'items' : 'found';
 
   /* ---------- saving and starting ---------- */
@@ -86,11 +86,11 @@
   }
   function startNight(n) {
     drop(); Lights.reset();
-    Object.assign(S, { night: n, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, talks: {}, visits: {}, marks: {}, when: {}, proof: {}, tried: {}, prog: {}, wrong: [], late: false, spent: {}, phase: 'intro' });
+    Object.assign(S, { night: n, used: 0, room: 'gallery', known: [], done: {}, solved: {}, searched: {}, pins: {}, lies: {}, talks: {}, visits: {}, marks: {}, when: {}, proof: {}, tried: {}, prog: {}, tinkered: {}, wrong: [], late: false, spent: {}, phase: 'intro' });
     C = Case.make(S.seed, n, S.rules || 3); pick = {}; nb = nbNew(); mend();
     if (S.facts.includes(`next:${n}`)) S.known.push('tip:next');
     if (S.night > 1 && !C.last) for (const s of S.told) if (C.cast.includes(s)) S.known.push(`worry:${s}`);   // you remember what they told you
-    if (C.last) for (const id of Object.keys(C.clue)) if (S.facts.includes(id) || id.startsWith('absent:') || (id.startsWith('pointed:') && pointedOn(C.clue[id].who))) { S.known.push(id); if (/^(absent|not|pointed):/.test(id)) mark('who', C.clue[id].who, 'x', { by: 'clue', id }); }
+    if (C.last) for (const id of Object.keys(C.clue)) if (S.facts.includes(id) || id.startsWith('absent:') || (id.startsWith('pointed:') && pointedOn(C.clue[id].who))) { S.known.push(id); if (/^(absent|not|pointed):/.test(id)) mark('who', C.clue[id].who, 'x', { by: 'clue', id }); } agree();
     save(); render(); intro();
   }
   /* A saved game this version can't read (damaged, or from a version whose cases came out differently) says so, and nothing else is touched. */
@@ -108,7 +108,9 @@
     if (C.twists.includes('restless') && Math.floor(S.used / 30) !== before) { toast('You hear doors. The guests are on the move.'); guest(); }
     hud(); if (timed() && !S.late && S.used >= budget()) { S.late = true; save(); clearTimeout(lateT); lateT = setTimeout(() => { if (!talk && !sheet && !$('say').hidden) lateT = setTimeout(lateSheet, 4500); else lateSheet(); }, talk ? 7000 : 1500); }
   }
-  function learn(id) { if (has(id)) return false; S.known.push(id); S.when[id] = { t: S.used, r: S.room }; const k = clue(id); if (k.type === 'tool' && k.value === 'there') mark('how', k.tool, 'x', { by: 'clue', id }); if (k.type === 'mag') for (const f of [id, ...(k.wedge ? ['hint:fate'] : [])]) if (!S.facts.includes(f)) { S.facts.push(f); S.noted[f] = { n: S.night, t: S.used }; } if (k.sign) learn(k.sign); if (k.type === 'watch' && !S.met.includes(k.who)) S.met.push(k.who); if (k.type === 'worry' && !S.told.includes(k.who)) S.told.push(k.who); hud(true); return true; }
+  function learn(id) { if (has(id)) return false; S.known.push(id); S.when[id] = { t: S.used, r: S.room }; const k = clue(id); if (k.type === 'tool' && k.value === 'there') mark('how', k.tool, 'x', { by: 'clue', id }); if (k.type === 'mag') for (const f of [id, ...(k.wedge ? ['hint:fate'] : [])]) if (!S.facts.includes(f)) { S.facts.push(f); S.noted[f] = { n: S.night, t: S.used }; } if (k.sign) learn(k.sign); if (k.type === 'watch' && !S.met.includes(k.who)) S.met.push(k.who); if (k.type === 'worry' && !S.told.includes(k.who)) S.told.push(k.who); agree(); hud(true); return true; }
+  /* On the last night the Magpie's page and the list of possibilities are about the same person, so what rules a guest out on one rules them out on the other. */
+  function agree() { if (C.last) for (const [s, o] of Object.entries(Case.magpieBoard(C, S.facts, S.met).out)) if (o.why === 'mark' && C.cast.includes(s) && !S.proof[`who.${s}`]?.magpie) mark('who', s, 'x', { by: 'clue', id: `mag:${o.trait}`, magpie: 1 }); }
   /* A mark made by the evidence remembers why. The player's own marks don't have a reason, so the notebook can tell them apart. */
   function mark(col, id, m, why) { const v = `${col}.${id}`; S.marks[v] = m; if (why && !(S.proof[v] && S.proof[v].m === m)) S.proof[v] = { m, ...why }; }
 
@@ -338,7 +340,7 @@
   function intro() {
     const tw = twists().map(t => `<li><b>${D.TWISTS[t].name}.</b> ${D.TWISTS[t].text}${t === 'ferry' && S.mode === 'gentle' ? ' Your gentler clock still gives you the extra hour on top of that.' : ''}</li>`).join('');
     const was = S.night > 1 && C.week.thieves[S.night - 2];
-    const gone = was && (S.pacts.includes(was) ? `${nm(was)} has gone home with a flea in ${D.SUSPECTS[was].they === 'he' ? 'his' : 'her'} ear and a promise to behave.` : `${nm(was)} has gone across on the ferry with the constable, still talking about a letter with a magpie’s feather on it.`);
+    const gone = was && (S.pacts.includes(was) ? `${nm(was)} ${[`has gone home with a flea in ${D.SUSPECTS[was].they === 'he' ? 'his' : 'her'} ear and a promise to behave`, 'has gone home, very quietly, and has promised to behave', `has gone home. ${cap(D.SUSPECTS[was].they)} shook your hand twice and promised to behave`][S.pacts.indexOf(was) % 3]}.` : `${nm(was)} has gone across on the ferry with the constable, still talking about a letter with a magpie’s feather on it.`);
     const t1 = [`On Saturday Lady Gullwick is selling her treasures. Until then she’s showing them to her friends, one a night, for five stormy nights. On the first night, at nine on the dot, every light in the house goes out. When they come back on, a glass case is empty.`,
       `${gone} Lady Gullwick won’t hear of cancelling. “I will not be frightened out of my own music room,” she says. “And whoever stays away tomorrow will look very guilty indeed.” So nobody dares to. The constable looks over the fuse box at seven, and finds nothing wrong with it. At nine, out go the lights.`,
       `${gone} That’s two thieves, both put up to it by somebody who signs with a magpie’s feather, and that somebody is still in the house. Lady Gullwick sits beside the case herself, until a note calls her upstairs at five to nine. Nobody will admit to writing it. The constable has nailed the fuse box shut. By nine the nails are in a neat row on the workbench, and it all goes dark.`,
@@ -461,7 +463,7 @@
     for (const l of pairs) { const [x, y] = l.odd.map(v => v.slice(4)); if (open(x) && open(y)) add(`${nm(x)} and ${nm(y)} can’t both be right. Which of them is lying?`, 'link', l.id); }
     for (const s of C.cast) { if (S.lies[s] && open(s) && !out(s) && !pairs.some(l => l.odd.includes(`who.${s}`))) add(`Why did ${nm(s)} lie about where ${D.SUSPECTS[s].they} was?`, 'suspect', s); if (has(`confront:${s}`) && clue(`confront:${s}`).type === 'caught') add(`What is ${nm(s)} hiding?`, 'suspect', s); }
     for (const s of C.cast) { const p = Dialogue.menu(C, S, s).put.find(x => x.link); if (p && q.length < 4) add(p.kind === 'holds' || p.kind === 'notme' ? `What will ${nm(s)} tell you, now that you’ve proved ${D.SUSPECTS[s].they === 'he' ? 'his' : 'her'} innocence?` : `What does ${nm(s)} say to what you’ve pieced together?`, 'link', p.link); }
-    if (has('item:code') && !S.solved.code) add('Which three numbers open the locked drawer?', 'read', 'item:code'); if (S.tinkered && S.tinkered.piano && !has('item:sheet') && !S.solved.piano) add('Where’s the page of music that belongs on the piano?', 'tab', 'evidence'); if (has('item:sheet') && !S.solved.piano) add('What happens when somebody plays that page of music?', 'read', 'item:sheet');
+    if (has('item:code') && !S.solved.code) add('Which three numbers open the locked drawer?', 'read', 'item:code'); if (C.puzzles.piano && S.tinkered && S.tinkered.piano && !has('item:sheet') && !S.solved.piano) add('Where’s the page of music that belongs on the piano?', 'tab', 'evidence'); if (has('item:sheet') && !S.solved.piano) add('What happens when somebody plays that page of music?', 'read', 'item:sheet');
     if (C.locked) { if (!has('item:key')) add(`${cap(the(C.locked))} is locked. Where’s the key?`, 'tab', 'evidence'); else if (!S.known.some(i => S.when[i] && S.when[i].r === C.locked)) add(`What’s behind the locked door of ${the(C.locked)}?`, 'read', 'item:key'); }
     if (!has('mark')) add('How did the thief open the display case?', 'tab', 'evidence'); if (!has('level')) add('Which way did the thief run?', 'tab', 'evidence');
     for (const i of S.known) if (clue(i).type === 'state' && clue(i).value === 'passed' && !linked(i).length) add(`Who was in and out of ${the(clue(i).room)} soon after nine?`, 'read', i);
@@ -572,7 +574,7 @@
   const PAGES = { case: pageCase, suspects: pageSuspects, evidence: pageEvidence, links: pageLinks, grid: pageGrid, magpie: pageMagpie };
   let shown = {};
   function notebook(o = {}) {
-    const el = document.activeElement, key = el && el.dataset && el.dataset.a && el.closest('#sheet') ? [el.dataset.a, el.dataset.v || ''] : null, was = shown, tops = {}; document.querySelectorAll('.nb [data-keep]').forEach(e => { tops[e.dataset.keep] = e.scrollTop; });
+    const el = document.activeElement, key = el && el.dataset && el.dataset.a && el.closest('#sheet') ? [el.dataset.a, el.dataset.v || ''] : null, was = shown, tops = {}, hit = [press.b, el].find(e => e && e.isConnected && e.dataset && e.dataset.a === 'pin' && e.closest('.clip')), held = hit && [hit.dataset.v, hit.getBoundingClientRect().top]; document.querySelectorAll('.nb [data-keep]').forEach(e => { tops[e.dataset.keep] = e.scrollTop; });
     for (const k of ['a', 'b', 'read']) if (nb[k] && !has(nb[k])) nb[k] = null; if (!nb.a && nb.b) { nb.a = nb.b; nb.b = null; }
     const [L, R] = PAGES[nb.tab](), turn = sheet === 'book' && was.tab !== nb.tab, mini = (id, n) => id ? `<button class="mini on" data-a="read" data-v="${id}" aria-label="${n === 1 ? 'First' : 'Second'} clue: ${plain(describe(clue(id)).title)}. Read it">${ui('pin', 'pp')}<span class="cp">${icon(clue(id))}</span><span><i>${n === 1 ? 'First clue' : 'Second clue'}</i><b>${describe(clue(id)).title}</b></span></button><button class="off" data-a="pin" data-v="${id}" aria-label="Take it off the table">×</button>` : '';
     const note = nb.note && (nb.note.clue ? detail(nb.note.clue) : (() => { const v = nb.note.cell, q = option(v); return `<article class="full"><div class="cellhead"><span class="cp">${q.pic}</span><div><h2>${q.name}</h2>${q.sub ? `<p class="src">${q.sub}</p>` : ''}${stamp(v)}</div></div>${because(v)}<h3>Your own mark</h3>${marker(v)}</article>`; })());
@@ -585,6 +587,7 @@
     shown = { tab: nb.tab, read: nb.read, who: nb.who, note: !!nb.note };
     const to = o.to && document.querySelector(o.to); if (to && !(wide() && o.narrow)) to.scrollIntoView({ block: o.near ? 'nearest' : 'start' });
     const f = nb.note && !was.note ? document.querySelector('.overpage .x') : key && [...document.querySelectorAll('#sheet [data-a]')].find(e => e.dataset.a === key[0] && (e.dataset.v || '') === key[1]); if (f) f.focus({ preventScroll: true });
+    if (held && !to && !turn && !nb.note) { const now = document.querySelector(`.nb .clip [data-a=pin][data-v="${held[0]}"]`), box = now && [...document.querySelectorAll('.nb .pages, .nb .pg')].find(e => e.contains(now) && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)); if (box) box.scrollTop += now.getBoundingClientRect().top - held[1]; }      // the clue just pinned stays under the finger, whatever has opened above it
   }
   const turnTo = (tab, o = {}) => { Object.assign(nb, { note: null }, o, { tab }); Sound.play('paper'); notebook(); };
   /* Reading never touches what's on the table. */
@@ -624,10 +627,10 @@
     const id = Object.keys(D.SPOTS[S.room]).find(i => D.SPOTS[S.room][i].puzzle === kind), q = id && D.SPOTS[S.room][id].box, st = $('stage').getBoundingClientRect(), tag = (a, l, v = '') => `<button class="cu-tag" data-a="${a}"${v && ` data-v="${v}"`}>${l}</button>`;
     openSheet('close', `<div class="cu-box" aria-label="${h}"><div id="puz"></div><nav class="cu-tags">${tag('close', 'Step back')}${kind === 'wires' ? '' : tag('again', 'Start again')}${picks ? tag('pick', 'Use the lock picks') : ''}${tag('force', `Force it ${mins('force')}`, kind)}</nav></div>`);
     const me = Closeup.begin(o); if (q) { const px = (q[0] + q[2] / 2) / 16, py = (q[1] + q[3] / 2) / 9; me.from = { px, py, x: st.left + st.width * px / 100, y: st.top + st.height * py / 100 }; }
-    Puzzles.open[kind]($('puz'), C, has, me, lines, S.prog[kind]);
+    me.text = (describe(k).text.match(/“([^”]*)”/) || [])[1] || ''; me.own = k.type === 'grudge'; Puzzles.open[kind]($('puz'), C, has, me, lines, S.prog[kind]);
   }
   /* It's done. Say what has happened, and leave one thing to press: whatever was inside. */
-  const OPENED = { code: ['The drawer slides open. There’s something inside.', 'Look inside'], letter: ['Every piece fits. There’s more of it written on the back.', 'Turn it over'], cipher: ['It makes sense now. There’s more of it in plain words, underneath.', 'Read the rest'], piano: ['A panel drops open. There’s something behind it.', 'Look inside'], wires: ['The bulb lights and the hatch drops open. There’s something in there.', 'Look inside'] };
+  const OPENED = { code: ['The drawer slides open. There’s something inside.', 'Look inside'], letter: ['Every piece fits.', 'Read it'], cipher: ['It makes sense now. There’s more of it in plain words, underneath.', 'Read the rest'], piano: ['A panel drops open. There’s something behind it.', 'Look inside'], wires: ['The bulb lights and the hatch drops open. There’s something in there.', 'Look inside'] };
   function unlocked(kind, me) {
     const [text, label] = OPENED[kind], nav = document.querySelector('.cu-tags'), tag = (a, l) => `<button class="cu-tag${a === 'inside' ? ' take' : ''}" data-a="${a}">${l}</button>`;
     nav.classList.add('won'); nav.innerHTML = (me.paid ? tag('close', 'Step back') : '') + tag('inside', label); nav.querySelector('.take').focus({ preventScroll: true }); if (me.mutter) me.mutter(me.paid && kind === 'wires' ? 'The hatch gives way. There’s something in there.' : text, true);
